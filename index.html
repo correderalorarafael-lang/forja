@@ -391,6 +391,8 @@ body:has(#rest.show) main{padding-bottom:200px}
 }
 
 .demo.fig{aspect-ratio:1.28;margin:0 0 16px}.exercise-technique{box-shadow:none}.exercise-technique h3{margin-top:0}.exercise-note{margin-top:12px}.btn:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
+.routine-tools{margin:18px 0;border-top:1px solid var(--line)}
+.routine-tools summary{padding:14px 0;cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -420,7 +422,7 @@ body:has(#rest.show) main{padding-bottom:200px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="ejercicios.js"></script><script src="muneco.js"></script><script src="muneco3d.js"></script>
 <script>
-const VERSION = 50; // súbelo junto con C en sw.js
+const VERSION = 51; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -603,16 +605,18 @@ function pEntreno() {
       <button class="btn" data-a="startRoutine" data-id="${r.id}">Empezar rutina <span aria-hidden="true">→</span></button></div>`;
     const loose = S.routines.filter(r => !S.folders.some(f => f.id === r.folder));
     return ['Entrenamiento', `
-      <section class="home-hero training-hero"><div class="hero-copy"><small class="home-kicker">TU PRÓXIMA SESIÓN</small><h2>Entrena a tu manera.</h2><p>Retoma una rutina o empieza desde cero.</p>
-        <button class="btn" data-a="startEmpty">+ Entreno libre</button></div></section>
-      <div class="quick-actions"><button class="tile" data-a="newRoutine">${uiIcon('add')}<span>Nueva rutina</span></button><button class="tile" data-a="importStart">${uiIcon('down')}<span>Importar</span></button><button class="tile" data-a="newFolder">${uiIcon('folder')}<span>Carpeta</span></button></div>
-      <div class="section-head"><h2>Mis rutinas</h2><small>${S.routines.length} en total</small></div>
+      <button class="btn ghost wide" data-a="startEmpty">Empezar sin rutina</button>
+      <div class="section-head"><h2>Mis rutinas</h2><button class="btn sm" data-a="newRoutine">Crear rutina</button></div>
       ${[...S.folders].sort((x, y) => !!y.on - !!x.on).map(f => { const rs = S.routines.filter(r => r.folder === f.id).sort((x, y) => (dayOf(x) + 8) % 8 - (dayOf(y) + 8) % 8); return `<div class="folder ${f.on ? 'isOn' : ''} ${fresh === `folder:${f.id}` ? 'fresh' : ''}">
         <div class="row between"><button class="fhead" data-a="folderToggle" data-id="${f.id}" aria-expanded="${!f.closed}">${f.closed ? '▸' : '▾'} ${esc(f.name)} <small>(${rs.length})</small>${f.on ? ` <span class="onbadge">${uiIcon('star')} Activo</span>` : ''}</button>
           <button class="icon dots" data-a="folderMenu" data-id="${f.id}" aria-label="Opciones de la carpeta">⋮</button></div>
         ${f.closed ? '' : rs.map(rCard).join('') || '<p class="muted">Carpeta vacía. Mueve rutinas aquí desde su menú ⋮.</p>'}</div>`; }).join('')}
       ${loose.length ? (S.folders.length ? `<div class="fhead">Mis rutinas <small>(${loose.length})</small></div>` : '') + loose.map(rCard).join('') : ''}
-      ${S.routines.length ? '' : `<div class="home-empty"><span class="empty-mark" aria-hidden="true">${uiIcon('weight')}</span><div><b>Aún no tienes rutinas</b><p>Crea una, impórtala o guarda como rutina un entreno terminado.</p></div></div>`}`];
+      ${S.routines.length ? '' : '<p class="muted">Guarda tus ejercicios en una rutina para repetirla otro día.</p>'}
+      <details class="routine-tools"><summary>Organizar rutinas</summary>
+        <button class="btn ghost" data-a="importStart">Importar rutina</button>
+        <button class="btn ghost" data-a="newFolder">Crear carpeta</button>
+      </details>`];
   }
   return ['Entreno en curso', `
     <div class="card">
@@ -849,31 +853,20 @@ const ago = t => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new D
 const delta = (a, b) => { if (!b) return a ? '<span class="dl up">nuevo</span>' : ''; const p = pct(a, b); if (!p) return ''; return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '+' : ''}${p} %</span>`; };
 const setCount = a => a.items.reduce((t, it) => t + it.sets.length, 0), doneCount = a => a.items.reduce((t, it) => t + it.sets.filter(s => s.done).length, 0);
 function pInicio() {
-  const prs = prCounts(), now = Date.now(), h = new Date().getHours(), name = S.profile.name.split(' ')[0];
-  const span = (from, to) => S.workouts.filter(w => w.start > now - from * 864e5 && w.start <= now - to * 864e5);
-  const week = span(7, 0), prev = span(14, 7), sum = (l, f) => l.reduce((t, w) => t + f(w), 0);
-  const mon = monday(now), days = new Set(S.workouts.filter(w => w.start >= mon).map(w => (new Date(w.start).getDay() + 6) % 7)), todayI = (new Date().getDay() + 6) % 7;
-  const streak = streakWeeks(), a = S.active, nx = !a && nextRoutine(), r = nx?.r, af = activeFolder();
-  const planned = new Set(pool().map(dayOf).filter(d => d >= 0));
+  const a = S.active, nx = !a && nextRoutine(), r = nx?.r, af = activeFolder();
   const kicker = !nx ? '' : nx.when === 'hoy' ? 'HOY TOCA' : nx.doneToday ? `HOY HECHO · PRÓXIMA ${nx.when.toUpperCase()}` : `HOY DESCANSO · PRÓXIMA ${nx.when.toUpperCase()}`;
-  const focus = a ? `<section class="next live tap" data-tab="entreno"><div class="next-top"><small class="home-kicker"><i class="livedot"></i>EN CURSO</small><b id="elapsed" class="next-time"></b></div>
+  const focus = a ? `<section class="next live"><div class="next-top"><small class="home-kicker"><i class="livedot"></i>EN CURSO</small><b id="elapsed" class="next-time"></b></div>
       <h2>${esc(a.name)}</h2><div class="pbar"><i style="width:${setCount(a) ? doneCount(a) / setCount(a) * 100 : 0}%"></i></div>
-      <div class="row between"><small>${doneCount(a)} de ${setCount(a)} series · ${fmtKg(vol(a))}</small><span class="btn sm">Continuar ${uiIcon('arrow')}</span></div></section>`
+      <div class="row between"><small>${doneCount(a)} de ${setCount(a)} series · ${fmtKg(vol(a))}</small><button class="btn sm" data-tab="entreno">Continuar entreno ${uiIcon('arrow')}</button></div></section>`
     : r ? `<section class="next ${nx.when === 'hoy' ? '' : 'later'}"><div class="next-top"><small class="home-kicker">${kicker}</small>${af ? `<small class="prog-name">${uiIcon('folder')} ${esc(af.name)}</small>` : ''}</div><h2>${esc(r.name)}</h2>
-      <p>${r.items.length} ejercicios · ${r.items.reduce((t, it) => t + it.sets, 0)} series · ${lastDone(r.name) ? 'última vez ' + ago(lastDone(r.name)) : 'aún sin estrenar'}</p>
-      <div class="next-actions"><button class="btn ${nx.when === 'hoy' ? '' : 'ghost'}" data-a="startRoutine" data-id="${r.id}">${nx.when === 'hoy' ? 'Empezar' : 'Adelantarla'} ${uiIcon('arrow')}</button><button class="btn ghost" data-tab="entreno">Otra rutina</button></div></section>`
-    : `<section class="next"><small class="home-kicker">PRIMER PASO</small><h2>Empieza tu primer entreno</h2><p>Crea una rutina o entrena libre y FORJA irá aprendiendo de tus series.</p>
-      <div class="next-actions"><button class="btn" data-a="startEmpty">Entreno libre ${uiIcon('arrow')}</button><button class="btn ghost" data-a="newRoutine">Crear rutina</button></div></section>`;
+      <p>${r.items.length} ejercicios · ${r.items.reduce((t, it) => t + it.sets, 0)} series</p>
+      <div class="next-actions"><button class="btn ${nx.when === 'hoy' ? '' : 'ghost'}" data-a="startRoutine" data-id="${r.id}">${nx.when === 'hoy' ? 'Empezar rutina' : 'Entrenar hoy'} ${uiIcon('arrow')}</button><button class="btn ghost" data-tab="entreno">Ver rutinas</button></div></section>`
+    : `<section class="next"><small class="home-kicker">ENTRENAMIENTO</small><h2>¿Qué vas a entrenar hoy?</h2>
+      <div class="next-actions"><button class="btn" data-a="startEmpty">Empezar sin rutina ${uiIcon('arrow')}</button><button class="btn ghost" data-a="newRoutine">Crear rutina</button></div></section>`;
   return ['Inicio', `
-    <div class="greet"><div><small class="gdate">${new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
-      <h2>${h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'}${name ? ', ' + esc(name) : ''}</h2></div>
-      ${streak ? `<div class="streak" title="Semanas seguidas entrenando">${uiIcon('warm')}<b>${streak}</b><small>${streak === 1 ? 'semana' : 'semanas'}</small></div>` : ''}</div>
-    <div class="weekstrip">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="wd ${days.has(i) ? 'on' : ''} ${planned.has(i) ? 'plan' : ''} ${i === todayI ? 'today' : ''} ${i > todayI ? 'later' : ''}"><small>${d}</small><i>${days.has(i) ? uiIcon('check') : ''}</i></div>`).join('')}</div>
+    <div class="greet"><small class="gdate">${new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
     ${focus}
-    <div class="kpis"><div><small>Entrenos</small><b>${week.length}</b>${delta(week.length, prev.length)}</div>
-      <div><small>Series</small><b>${fmt(sum(week, nsets))}</b>${delta(sum(week, nsets), sum(prev, nsets))}</div>
-      <div><small>Volumen</small><b>${(sum(week, vol) / 1000).toLocaleString('es', { maximumFractionDigits: 1 })} t</b>${delta(sum(week, vol), sum(prev, vol))}</div></div>
-    ${S.workouts[0] ? `<button class="lastw" data-a="openW" data-id="${S.workouts[0].id}"><small>Último entreno</small><b>${esc(S.workouts[0].name)}</b><span>${ago(S.workouts[0].start)} · ${fmtKg(vol(S.workouts[0]))}</span>${uiIcon('chevron')}</button>` : ''}`];
+    <button class="tile wide" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ver ejercicios</button>`];
 }
 let pMetric = 'dur', histN = 5;
 function pPerfil() {
@@ -887,7 +880,6 @@ function pPerfil() {
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${acct ? `<p class="muted">${uiIcon('cloud')} Guardado en tu cuenta de Google (${esc(acct.email)})</p>` : `<div class="card"><h3>${uiIcon('cloud')} Guarda tu cuenta</h3>
       <p class="muted">Inicia sesión para guardar tus entrenos en la nube y recuperarlos si cambias de móvil.</p><div id="gbtn"></div></div>`}
-    ${weeklyChart(pMetric, true)}
     <h2>Información</h2>
     <div class="tiles"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario</button></div>
@@ -900,7 +892,7 @@ function pStats() {
   return ['Estadísticas', `
     <div class="card stats"><div><small>Entrenos</small><b>${ws.length}</b></div><div><small>Horas</small><b>${fmt(hours)}</b></div>
       <div><small>Volumen total</small><b>${fmtKg(ws.reduce((t, w) => t + vol(w), 0))}</b></div></div>
-    ${ws.length ? weeklyChart('vol') + muscleBars(ws.filter(w => w.start > Date.now() - 30 * 864e5)
+    ${ws.length ? weeklyChart(pMetric, true) + muscleBars(ws.filter(w => w.start > Date.now() - 30 * 864e5)
       .flatMap(w => w.items.map(it => ({ exId: it.exId, n: work(it.sets).length }))), 'Músculos · últimos 30 días') : '<p class="muted">Aún no hay datos.</p>'}`];
 }
 let calM = null; // primer día del mes que se muestra
