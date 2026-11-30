@@ -139,12 +139,12 @@ const FIG = (() => {
   }
 
   // --- material del gimnasio ---
-  const M = { pad: '#363556', padHi: '#4d4c78', metal: '#5d5c86', plate: '#232238', acc: '#B79AFF', cable: '#8b89b8' };
+  const M = { pad: '#35383b', padHi: '#65696d', metal: '#73777a', plate: '#25272a', acc: '#FF8B38', cable: '#a0a4a8' };
   let sink = null; // lista de objetos cuando se construye la escena 3D
   const put = o => { sink.push(o); return ''; };
-  const roller = (p, side) => sink ? put({ k: 'roller', p, side }) : `<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="9" fill="${M.pad}" stroke="${M.padHi}" stroke-width="1.2"/>`;
+  const roller = (p, side, single) => sink ? put({ k: 'roller', p, side, single }) : `<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="9" fill="${M.pad}" stroke="${M.padHi}" stroke-width="1.2"/>`;
   const wheel = p => sink ? put({ k: 'wheel', p }) : `<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="11" fill="${M.plate}" stroke="${M.acc}" stroke-width="2.4"/>`;
-  const sled = (p, calf) => sink ? put({ k: 'sled', p, calf }) : `<rect x="-6" y="-26" width="14" height="56" rx="4" fill="${M.pad}" stroke="${M.padHi}" stroke-width="1.2" transform="translate(${P(p)}) rotate(-38)"/>`;
+  const sled = (p, calf, single) => sink ? put({ k: 'sled', p, calf, single }) : `<rect x="-6" y="-26" width="14" height="56" rx="4" fill="${M.pad}" stroke="${M.padHi}" stroke-width="1.2" transform="translate(${P(p)}) rotate(-38)"/>`;
   const kpad = side => sink ? put({ k: 'kpad', side }) : '';
   const back = () => sink ? put({ k: 'back' }) : '';
   const armpad = () => sink ? put({ k: 'armpad' }) : '';
@@ -178,8 +178,8 @@ const FIG = (() => {
       bg: () => flatBench(140, 300), fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han) },
     benchClose: { an: ['hip', 252, 187], A: { t: -90, ua: 180, fa: 180, th: 78, sh: 12, ft: 90 }, B: { t: -90, ua: 64, uas: .85, fa: 176, fas: .95, th: 78, sh: 12, ft: 90 },
       bg: () => flatBench(140, 300), fg: J => plate(J.han) },
-    incline: { an: ['hip', 246, 198], A: { t: -138, ua: 172, fa: 174, th: 72, sh: 14, ft: 90 }, B: { t: -138, ua: 118, uas: .62, fa: 172, fas: .95, th: 72, sh: 14, ft: 90 },
-      bg: J => legs4(196, 280, 220) + pad2(off(J.hip, -6, 18), off(J.sho, -12, 14), 13) + rect(214, 212, 70, 12), fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han) },
+    incline: { an: ['hip', 246, 198], A: { t: -120, ua: 172, fa: 174, th: 72, sh: 14, ft: 90 }, B: { t: -120, ua: 118, uas: .62, fa: 172, fas: .95, th: 72, sh: 14, ft: 90 },
+      bg: () => pad2([235, 212], [235 - 72 * Math.cos(30 * D), 212 - 72 * Math.sin(30 * D)], 11, { push: [0, 1] }) + rect(235, 208, 49, 11), fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han) },
     flyDb: { an: ['hip', 252, 187], A: { t: -90, ua: 180, fa: 178, th: 78, sh: 12 }, B: { t: -90, ua: 128, uas: .42, fa: 112, fas: .45, th: 78, sh: 12 },
       bg: () => flatBench(140, 300), fg: J => db(J.han) },
     chestMachine: { an: ['hip', 200, 194], A: { t: 186, ua: -78, fa: 86, th: 86, sh: -3 }, B: { t: 186, ua: 90, fa: 90, th: 86, sh: -3 },
@@ -199,7 +199,7 @@ const FIG = (() => {
       bg: J => seat(156, 207, 52) + pad2(off(J.sho, 34, 4), off(J.hip, 34, -26), 13) + mach('row'),
       fg: J => handle(J.han) },
     barRow: { an: stand, A: { t: 116, ua: 0, fa: 0, th: 26, sh: -8 }, B: { t: 118, ua: -112, fa: 6, th: 26, sh: -8 }, fg: J => plate(J.han) },
-    dbRow: { an: stand, A: { t: 102, ua: 0, fa: 0, ua2: 22, fa2: 2, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 178] }, B: { t: 102, ua: -118, fa: 4, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 178] },
+    dbRow: { an: stand, A: { t: 102, ua: 0, fa: 0, ua2: 22, fa2: 2, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 172] }, B: { t: 102, ua: -118, fa: 4, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 172] },
       bg: (J, eq) => flatBench(240, 330, 178) + (eq === 'cable' ? tower(372) : ''), fg: (J, eq) => eq === 'cable' ? cable(J.han, [366, 240]) + handle(J.han) : db(J.han), farArmFront: false },
     pullover: { an: stand, A: { t: 162, ua: 150, fa: 152, th: 6, sh: -4 }, B: { t: 162, ua: 14, fa: 14, th: 6, sh: -4 },
       bg: () => tower(330), fg: J => cable(J.han, [330, 34]) + handle(J.han) },
@@ -244,7 +244,7 @@ const FIG = (() => {
         + sled(off(J.ank, 10, -4)) },
     legPress1: { an: ['hip', 138, 206], A: { t: -122, ua: 30, fa: 40, th: 152, sh: 84, ft: 168, th2: 96, sh2: 4, ft2: 90 }, B: { t: -122, ua: 30, fa: 40, th: 112, sh: 110, ft: 196, th2: 96, sh2: 4, ft2: 90 },
       bg: J => pad2([120, 226], [70, 150], 15) + rect(100, 218, 70, 12) + bar([140, 230], [140, FLOOR], 7, '#2c2b45')
-        + sled(off(J.ank, 10, -4)) },
+        + sled(off(J.ank, 10, -4), false, true) },
     calfPress: { an: ['hip', 138, 206], A: { t: -122, ua: 30, fa: 40, th: 112, sh: 112, ft: 210 }, B: { t: -122, ua: 30, fa: 40, th: 110, sh: 110, ft: 166 },
       bg: J => pad2([120, 226], [70, 150], 15) + rect(100, 218, 70, 12) + bar([140, 230], [140, FLOOR], 7, '#2c2b45')
         + sled(off(J.toe, 8, 0), 1) },
@@ -256,7 +256,7 @@ const FIG = (() => {
     legExt: { an: ['hip', 175, 196], A: { t: 186, ua: 16, fa: 60, th: 90, sh: 2, ft: 100 }, B: { t: 186, ua: 16, fa: 60, th: 90, sh: 82, ft: 150 },
       bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + mach('side'), fg: J => roller(off(J.ank, 3, -1), 1) },
     legExt1: { an: ['hip', 175, 196], A: { t: 186, ua: 16, fa: 60, th: 90, sh: 2, ft: 100, sh2: 2, ft2: 100 }, B: { t: 186, ua: 16, fa: 60, th: 90, sh: 82, ft: 150, sh2: 2, ft2: 100 },
-      bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + mach('side'), fg: J => roller(off(J.ank, 3, -1), 1) },
+      bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + mach('side'), fg: J => roller(off(J.ank, 3, -1), 1, true) },
     legCurlSeated: { an: ['hip', 175, 196], A: { t: 186, ua: 16, fa: 60, th: 90, sh: 80, ft: 150 }, B: { t: 186, ua: 16, fa: 60, th: 90, sh: -18, ft: 80 },
       bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + rect(J.kne[0] - 34, J.kne[1] - 22, 44, 12, 6, M.pad, { push: [0, -1], legs: 0 }) + mach('side'),
       fg: J => roller(off(J.ank, 0, 9), -1) },
@@ -297,7 +297,7 @@ const FIG = (() => {
   const G = {
     bench: { '*': { pr: 180, A: { hTt: [8, 90] }, B: { hTt: [15, 7] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 17 }, B: { hz: 46, ez: 56, hTt: [12, 2] } } },
     benchClose: { '*': { pr: 180, hz: 26, A: { hTt: [12, 90] }, B: { hTt: [22, 7], ez: 32 } } },
-    incline: { '*': { pr: 180, A: { hTt: [-52, 72] }, B: { hTt: [9, 7] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 17 }, B: { hz: 46, ez: 56, hTt: [8, 2] } } },
+    incline: { '*': { pr: 180, A: { hTt: [-45, 80] }, B: { hTt: [10, 12] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 17 }, B: { hz: 46, ez: 56, hTt: [8, 2] } } },
     flyDb: { '*': { pr: 90, A: { hz: 15, hTt: [8, 88] }, B: { hz: 76, ez: 70, hTt: [6, 22] } } },
     chestMachine: { '*': { pr: 180, hz: 36, ez: 50, A: { hTt: [10, 16] }, B: { hTt: [10, 86] } } },
     dips: { '*': { pr: 90, hz: 33, ez: 36 } },
@@ -307,7 +307,7 @@ const FIG = (() => {
     seatedRow: { '*': { pr: 90, hz: 5, ez: 30 } },
     machineRow: { '*': { pr: 90, hz: 22, ez: 30 } },
     barRow: { '*': { pr: 180, hz: 38, ez: 40 } },
-    dbRow: { '*': { pr: 90, hz: 24, ez: 28, hand2: 'flat' } },
+    dbRow: { '*': { pr: 90, hz: 24, hz2: 12, ez: 28, hand2: 'flat' } },
     pullover: { '*': { pr: 180, hz: 24 } },
     deadlift: { '*': { pr: 180, hz: 33 } },
     rdl: { '*': { pr: 180, hz: 31 } }, slDL: { '*': { pr: 180, hz: 24 } },
@@ -384,8 +384,8 @@ const FIG = (() => {
   }
 
   // --- escena completa ---
-  const DEFS = `<defs><linearGradient id="fBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25233d"/><stop offset="1" stop-color="#141422"/></linearGradient>
-    <radialGradient id="fGl" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#B79AFF" stop-opacity=".2"/><stop offset="1" stop-color="#B79AFF" stop-opacity="0"/></radialGradient>
+  const DEFS = `<defs><linearGradient id="fBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35383b"/><stop offset="1" stop-color="#1b1d1f"/></linearGradient>
+    <radialGradient id="fGl" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#FF8B38" stop-opacity=".2"/><stop offset="1" stop-color="#FF8B38" stop-opacity="0"/></radialGradient>
     <linearGradient id="fSk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eceef6"/><stop offset="1" stop-color="#b9bfd7"/></linearGradient>
     <linearGradient id="fSkT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3c9de"/><stop offset=".45" stop-color="#f4f5fa"/><stop offset=".8" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3ef"/></linearGradient>
     <linearGradient id="fSkT2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3c9de"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef0f7"/><stop offset="1" stop-color="#bfc5da"/></linearGradient>
@@ -407,7 +407,7 @@ const FIG = (() => {
     const J = side(p, tp.an), sx = (Math.min(J.toe[0], J.toe2[0], J.hip[0]) + Math.max(J.toe[0], J.toe2[0], J.hip[0], J.han[0])) / 2;
     return { J, svg: (tp.bg ? tp.bg(J, eq) : '') + `<ellipse cx="${r1(sx)}" cy="${FLOOR}" rx="78" ry="7" fill="#000" opacity=".35"/>` + drawSide(J, p) + (tp.fg ? tp.fg(J, eq) : '') };
   }
-  const ground = `<rect x="-200" y="-200" width="800" height="700" fill="url(#fBg)"/><ellipse cx="200" cy="140" rx="210" ry="150" fill="url(#fGl)"/><rect x="-200" y="${FLOOR}" width="800" height="200" fill="#121220"/><path d="M-200 ${FLOOR}H600" stroke="#2f2d4d" stroke-width="1.5"/>`;
+  const ground = `<rect x="-200" y="-200" width="800" height="700" fill="url(#fBg)"/><ellipse cx="200" cy="140" rx="210" ry="150" fill="url(#fGl)"/><rect x="-200" y="${FLOOR}" width="800" height="200" fill="#191b1d"/><path d="M-200 ${FLOOR}H600" stroke="#383b3e" stroke-width="1.5"/>`;
   // Escena 400×300 en el instante k (0 = inicio, 1 = final).
   function scene(id, eq, k) { return DEFS + ground + body(id, eq, k).svg; }
 
