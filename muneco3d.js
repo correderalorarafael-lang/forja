@@ -321,13 +321,24 @@ const FIG3D = (() => {
     turnWorld(H, new THREE.Quaternion().setFromAxisAngle(ax, ang * .3)); fig.updateMatrixWorld(true);
   }
   function chestPressPivot() {
-    return V3(bonePos('Hips').x - 38, bonePos('Head').y + 66, 0);
+    return V3(bonePos('Hips').x + 29, bonePos('RightArm').y + 125, 0);
   }
   function chestPressTarget(target) {
     const pivot = chestPressPivot();
     const radial = V3(target.x - pivot.x, target.y - pivot.y, 0).normalize();
     return pivot.addScaledVector(radial, 137).setZ(target.z);
   }
+  // Orientar el eje de los nudillos con el mango después de resolver el codo.
+  function alignGrip(side, axis) {
+    const current = gripAxis(side);
+    const target = axis.clone().normalize();
+    if (current.dot(target) < 0) target.negate();
+    const angle = current.angleTo(target);
+    if (angle < .001) return;
+    const turn = new THREE.Quaternion().setFromUnitVectors(current, target);
+    turnWorld(B[side + 'Hand'], new THREE.Quaternion().slerp(turn, Math.min(1, .42 / angle)));
+  }
+
   function placeBody(P) {
     for (const [b, q] of REST) b.quaternion.copy(q);
     const op = h => h === 'open' || h === 'flat'; fists(op(P.p.hand), op(P.p.hand2 ?? P.p.hand));
@@ -365,9 +376,53 @@ const FIG3D = (() => {
         const target = W(h, width != null ? width * sg : g0.z);
         const chestPress = P.eq.some(part => part.k === 'mach' && part.kind === 'press');
         const fly = P.eq.some(part => part.k === 'pecdeck');
-        const lock = fly ? .96 : s === 'Left' && p.lock2 != null ? p.lock2 : p.lock;
-        armIK(s, chestPress ? chestPressTarget(target) : target,
-          W(e, p.ez != null ? p.ez * sg : e0.z), flat, chestPress ? 0 : lock);
+        let lock = fly ? .96 : s === 'Left' && p.lock2 != null ? p.lock2 : p.lock;
+        const pole = W(e, p.ez != null ? p.ez * sg : e0.z);
+        const shoulder = bonePos(s + 'Arm');
+        if (P.id === 'dbRow' && s === 'Left') {
+          lock = 0;
+          target.set(64, 90, -11);
+          pole.copy(shoulder).add(V3(-15, -45, -5));
+        }
+        if (P.id === 'plank') {
+          const elbow = shoulder.clone().setY(7);
+          aim(B[s + 'Arm'], B[s + 'ForeArm'], elbow.sub(shoulder));
+          aim(B[s + 'ForeArm'], B[s + 'Hand'], V3(1, 0, -.12 * sg));
+          palmTo(s, V3(0, -1, 0));
+          continue;
+        }
+        if (P.id === 'facePull') pole.set(shoulder.x + 5, shoulder.y, sg * 72);
+        if (P.id === 'hack' || P.id === 'calfStanding') {
+          pole.copy(shoulder).add(V3(12, -42, sg * 28));
+          target.copy(shoulder).add(V3(34, 3, sg * 9));
+        }
+        if (['legExt', 'legExt1', 'legCurlSeated', 'legPress', 'legPress1', 'calfPress'].includes(P.id)) {
+          pole.copy(shoulder).add(V3(-23, -38, sg * 12));
+          target.copy(bonePos('Hips')).add(V3(6, 1, sg * 37));
+        }
+        if (P.id === 'rdl' || P.id === 'deadlift') {
+          target.x = W(J.ank).x + 27;
+          target.y = shoulder.y - FIG.L.ua - FIG.L.fa;
+        }
+        if (P.id === 'abWheel') {
+          target.y = 11;
+          lock = 0;
+        }
+        if (P.id === 'squat' || P.id === 'frontSquat' || P.eq.some(part => part.k === 'smith')) {
+          const frontRack = P.id === 'frontSquat';
+          target.set(shoulder.x + (frontRack ? 14 : -13), shoulder.y + 9, sg * (frontRack ? 33 : 54));
+          pole.set(shoulder.x + (frontRack ? 48 : -24), shoulder.y - (frontRack ? 2 : 32), sg * 43);
+        }
+        if (P.id === 'hipThrust') target.copy(bonePos('Hips')).add(V3(4, 19, sg * 38));
+        if (P.id === 'pulldown') {
+          target.x = shoulder.x + 23;
+          target.y = shoulder.y + 75 - 79 * P.phase;
+          pole.set(shoulder.x, shoulder.y - 40, sg * 66);
+        }
+        if (['bench', 'incline', 'benchClose'].includes(P.id)) {
+          pole.set(target.x, shoulder.y - 22, sg * (P.id === 'benchClose' ? 34 : 61));
+        }
+        armIK(s, chestPress ? chestPressTarget(target) : target, pole, flat, chestPress ? 0 : lock);
         fig.updateMatrixWorld(true);
         const fd = (flat ? bonePos(s + 'Hand') : grip(s)).sub(bonePos(s + 'ForeArm')).normalize();
         if (flat) { palmTo(s, V3(0, -1, 0)); aim(B[s + 'Hand'], B[s + 'HandIndex1'], V3(1, -.04, -sg * .12)); continue; }
@@ -375,6 +430,9 @@ const FIG3D = (() => {
         if (p.pv) want = V3(p.pv[0], p.pv[1], -sg * p.pv[2]);
         else { const r = (p.pr ?? 90) * Math.PI / 180, v0 = V3(-fd.y, fd.x, 0); if (v0.lengthSq() < .05) v0.set(0, 1, 0); want = v0.normalize().multiplyScalar(Math.cos(r)).add(V3(0, 0, -sg * Math.sin(r))); }
         palmTo(s, want);
+        if (fly || P.id === 'machineRow') alignGrip(s, V3(0, 1, 0));
+        else if (P.id === 'dips') alignGrip(s, X);
+        else if (P.equipment === 'bar' || ['pullup', 'legRaise', 'pulldown', 'chestMachine', 'abWheel', 'hipThrust'].includes(P.id)) alignGrip(s, Z);
       }
       }
       aim(B.RightUpLeg, B.RightLeg, dir2(J.hip, J.kne, FIG.L.th, .15)); aim(B.RightLeg, B.RightFoot, dir2(J.kne, J.ank, FIG.L.sh, 0)); aim(B.RightFoot, B.RightToeBase, dir2(J.ank, J.toe, 1e3, 0));
@@ -382,6 +440,14 @@ const FIG3D = (() => {
       // pies apoyados: el tobillo se queda a su altura sobre el suelo y la planta plana (o de puntillas si la plantilla lo pide)
       for (const [s, k, a, t] of [['Right', J.kne, J.ank, J.toe], ['Left', J.kne2, J.ank2, J.toe2]]) {
         fig.updateMatrixWorld(true); const az = bonePos(s + 'Foot').z, wa = W(a, az);
+        if (P.id === 'stepUp') {
+          const lift = Math.min(1, P.phase / .72);
+          const footHeight = s === 'Right' ? 71.5 : 9.5 + 62 * lift + 12 * Math.sin(Math.PI * P.phase);
+          const footX = s === 'Right' ? 36 : -32 + 58 * Math.max(0, (P.phase - .69) / .31);
+          legIK(s, V3(footX, footHeight, az), W(k, bonePos(s + 'Leg').z));
+          aim(B[s + 'Foot'], B[s + 'ToeBase'], V3(1, -.28, 0));
+          continue;
+        }
         const hack = P.eq.some(part => part.kind === 'hack');
         if (wa.y < 16 || hack) { legIK(s, V3(wa.x, hack ? 24.5 : 9.5, az), W(k, bonePos(s + 'Leg').z)); fig.updateMatrixWorld(true);
           const td = W(t).sub(W(a)); aim(B[s + 'Foot'], B[s + 'ToeBase'], td.y > 4 ? td : V3(td.x || 1, -.28 * Math.abs(td.x || 1), 0)); }
@@ -398,7 +464,17 @@ const FIG3D = (() => {
       const j = J[s];
       aim(B[side + 'Arm'], B[side + 'ForeArm'], fd(j.S, j.E).add(V3(4, 0, 0))); aim(B[side + 'ForeArm'], B[side + 'Hand'], fd(j.E, j.H).add(V3(6, 0, 0)));
       fig.updateMatrixWorld(true); // mismo alcance 3D que de perfil: el puño llega al punto de la plantilla, codo un poco hacia atrás
-      armIK(side, WF(j.H).add(V3(P.p.hx ?? 6, 0, 0)), WF(j.E).add(V3(-6, 0, 0)), false, P.p.lock);
+      if (seated) {
+        const sign = side === 'Right' ? 1 : -1;
+        armIK(side, V3(3, 70, sign * 38), V3(-35, 91, sign * 38), false);
+      } else if (P.id === 'crossover') {
+        const sign = side === 'Right' ? 1 : -1;
+        const shoulder = bonePos(side + 'Arm');
+        const angle = (78 - 89 * P.phase) * Math.PI / 180;
+        const reach = FIG.L.ua + FIG.L.fa - 3;
+        const target = shoulder.clone().add(V3(reach * Math.cos(angle), -10 - 8 * P.phase, sign * reach * Math.sin(angle)));
+        armIK(side, target, shoulder.clone().add(V3(0, -20, sign * 55)), false);
+      } else armIK(side, WF(j.H).add(V3(P.p.hx ?? 6, 0, 0)), WF(j.E).add(V3(-6, 0, 0)), false, P.p.lock);
       if (seated) {
         const kd = fd(j.Hp, j.K); aim(B[side + 'UpLeg'], B[side + 'Leg'], V3(1, -.05, kd.z / 40));
         aim(B[side + 'Leg'], B[side + 'Foot'], V3(.05, -1, kd.z / 120)); aim(B[side + 'Foot'], B[side + 'ToeBase'], V3(1, -.25, 0));
@@ -510,13 +586,37 @@ const FIG3D = (() => {
     };
     const customHandles = P.eq.some(o => o.k === 'pecdeck' || (o.k === 'mach' && ['press', 'shoulder', 'row'].includes(o.kind)));
     const solids = [];
+    if (P.id === 'stepUp') {
+      mesh(G.box, mats.frame, V3(54, 29, 0), V3(96, 58, 76));
+      mesh(G.box, mats.rubber, V3(54, 60, 0), V3(97, 4, 77));
+    }
+    if (['legExt', 'legExt1', 'legCurlSeated', 'legPress', 'legPress1', 'calfPress', 'legCurlLying', 'abductor', 'adductor'].includes(P.id)) {
+      for (const side of ['Right', 'Left']) {
+        const h = grip(side), axis = gripAxis(side);
+        gripBar(h, axis, 9);
+        const end = h.clone().addScaledVector(axis, axis.y > 0 ? -11 : 11);
+        const post = end.clone().setY(Math.max(8, h.y - 20));
+        tube(end, post, 4);
+        const base = bonePos('Hips');
+        tube(post, V3(base.x, base.y - 24, 0), 5);
+      }
+    }
     for (const o of P.eq) {
+      if (P.id === 'stepUp' && o.k === 'box') continue;
       if (o.k === 'box') { const c = w([o.x + o.w / 2, o.y + o.h / 2]); solids.push({ pos: c, size: F ? V3(44, o.h, o.w) : V3(o.w, o.h, 38), q: new THREE.Quaternion(), legs: o.legs ?? 4, push: o.push }); }
       else if (o.k === 'pad') { const a = w(o.a), b = w(o.b), d = b.clone().sub(a), q = new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), d.clone().normalize());
         solids.push({ pos: a.clone().add(b).multiplyScalar(.5), size: V3(d.length() + o.w, o.w, 36), q, legs: o.legs ?? 1, push: o.push, legAt: o.legAt }); }
       else if (o.k === 'bar') {
         const mat = o.metal ? mats.metal : mats.frame, r = o.w / 2;
-        if (o.z === 'sides') { const gz = Math.abs(hand(true).z) + 1; for (const z of [-gz, gz]) rod(at2(o.a, z), at2(o.b, z), Math.min(r, 3), mat); }
+        if (o.z === 'sides') {
+          const gz = Math.abs(hand(true).z);
+          for (const z of [-gz, gz]) {
+            const a = at2(o.a, z), b = at2(o.b, z);
+            a.y += 4;
+            if (b.y > 0) b.y += 4;
+            rod(a, b, Math.min(r, 3), mat);
+          }
+        }
         else if (o.z === 'across') { const g = hand(true).lerp(hand(false), .5), c = V3(g.x, g.y, 0); rod(V3(c.x, c.y, -90), V3(c.x, c.y, 90), 1.9, mats.metal); for (const z of [-90, 90]) rod(V3(c.x, c.y, z), V3(c.x, 0, z), 3.5, mats.frame); }
         else if (F && !(Math.abs(o.a[0] - o.b[0]) < 1 && o.b[1] >= FIG.FLOOR - 1 && o.b[1] - o.a[1] > 120)) rod(w(o.a), w(o.b), r, mat);
         else if (Math.abs(o.a[0] - o.b[0]) < 1 && o.b[1] >= FIG.FLOOR - 1) { if (o.b[1] - o.a[1] > 120) { const t = at2(o.a, 0); if (F) stack(t.x - 10, t.z, Math.max(t.y, 210), 26); else stack(t.x, 0, Math.max(t.y, 210)); } } // las patas cortas se ponen solas bajo cada pieza; los postes altos son torres de discos
@@ -530,7 +630,7 @@ const FIG3D = (() => {
         if (near !== null) dumbbell(hand(near), gAx(near));
         else for (const h of hands()) dumbbell(h, gAx(h.z > 0));
       }
-      else if (o.k === 'handle' && !customHandles) {
+      else if (o.k === 'handle' && !customHandles && !['facePull', 'ohTriceps'].includes(P.id)) {
         const hs = gripsFor(o.p);
         if (hs.length === 2 && hs[0].distanceTo(hs[1]) < 24) { // agarre en V (remo): dos asas paralelas unidas por delante en una anilla
           const m = hs[0].clone().lerp(hs[1], .5), f = hs[0].clone().sub(bonePos('RightForeArm')).normalize(), ring = m.clone().addScaledVector(f, 16);
@@ -541,7 +641,20 @@ const FIG3D = (() => {
         const q = F ? WF(o.q, -10) : W(o.q);
         const hs = gripsFor(o.h);
         let attachment = hs[0];
-        if (hs.length === 2) {
+        if (['facePull', 'cableCrunch', 'ohTriceps'].includes(P.id)) {
+          const center = hand(true).lerp(hand(false), .5);
+          attachment = center.clone().addScaledVector(q.clone().sub(center).normalize(), 33);
+          for (const h of [hand(true), hand(false)]) {
+            rod(h, attachment, 1.8, mats.rubber);
+            mesh(G.sphere, mats.rubber, h, V3(3.2, 3.2, 3.2));
+          }
+        } else if (P.id === 'crossover') {
+          const side = hs[0].z > 0 ? 'Right' : 'Left';
+          const axis = gripAxis(side);
+          gripBar(hs[0], axis);
+          attachment = hs[0].clone().lerp(q, .11);
+          for (const sign of [-1, 1]) rod(hs[0].clone().addScaledVector(axis, sign * 10), attachment, 1.2, mats.metal);
+        } else if (hs.length === 2) {
           attachment = hs[0].clone().lerp(hs[1], .5);
           if (P.eq.some(piece => piece.k === 'handle') && hs[0].distanceTo(hs[1]) < 24) {
             const direction = hs[0].clone().sub(bonePos('RightForeArm')).normalize();
@@ -562,7 +675,11 @@ const FIG3D = (() => {
           hub(V3(k.x, k.y, z), Z, 4, 6);
         } }
       else if (o.k === 'roller') { const c = w(o.p); solids.push({ pos: c, size: V3(16, 16, 48), q: new THREE.Quaternion(), roller: 1 }); }
-      else if (o.k === 'wheel') { const c = w(o.p); disc(c, 10, 6); rod(V3(c.x, c.y, -14), V3(c.x, c.y, 14), 1.6, mats.metal); }
+      else if (o.k === 'wheel') {
+        const c = hand(true).lerp(hand(false), .5);
+        disc(c, 11, 6);
+        rod(c.clone().addScaledVector(Z, -21), c.clone().addScaledVector(Z, 21), 1.6, mats.metal);
+      }
       else if (o.k === 'kpad') for (let [s_, z] of [['Right', 1], ['Left', -1]]) { // almohadillas de abductores (fuera) o aductores (dentro) y su brazo hasta el eje bajo el asiento
         const kn = bonePos(s_ + 'Leg'), hip = bonePos(s_ + 'UpLeg'), out = o.side === 'out' ? 1 : -1, d = kn.clone().sub(hip).normalize(); z = Math.sign(kn.z) || z;
         const c = kn.clone().addScaledVector(d, -9); c.z += z * out * 16; const q = new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), V3(d.x, d.y, 0).normalize());
@@ -639,7 +756,7 @@ const FIG3D = (() => {
           for (const offset of [11, 18]) disc(load.clone().add(V3(0, 0, sign * offset)), 25, 6);
           for (const x of [rear - 10, front]) mesh(G.box, mats.rubber, V3(x, 1.5, side), V3(15, 3, 13));
         }
-        tube(V3(rear + 17, top, -sideWidth), V3(rear + 17, top, sideWidth), 9, mats.frame);
+        tube(V3(pivotCenter.x, top, -sideWidth), V3(pivotCenter.x, top, sideWidth), 9, mats.frame);
         tube(V3(rear - 8, 8, -sideWidth), V3(rear - 8, 8, sideWidth), 8, mats.frame);
       }
       else if (o.k === 'mach' && o.kind === 'shoulder') { // press de pecho: asas horizontales en brazos de palanca que bajan desde un eje alto detrás del respaldo; torre de discos detrás
@@ -715,7 +832,7 @@ const FIG3D = (() => {
         }
       }
       else if (o.k === 'smith') { // multipower: dos guías verticales a los lados con la barra enganchada en sus carros
-        const g = hand(true).lerp(hand(false), .5), x = g.x - 2;
+        const g = hand(true).lerp(hand(false), .5), x = g.x;
         for (const z of [-74, 74]) { tube(V3(x, 0, z), V3(x, 300, z), 6); rod(V3(x, 300, z), V3(x, 300, z), 1, mats.metal); mesh(G.box, mats.steel, V3(x, g.y, z), V3(9, 16, 9)); foot(x, z - 18, z + 18, 6); }
         tube(V3(x, 302, -80), V3(x, 302, 80), 7); for (const z of [-80, 80]) { tube(V3(x - 44, 302, z), V3(x + 44, 302, z), 6); for (const dx of [-44, 44]) tube(V3(x + dx, 0, z), V3(x + dx, 302, z), 6); } }
       else if (o.k === 'mach' && o.kind === 'side') { // torre de discos al lado de la máquina (lado lejano) unida al bastidor del asiento
@@ -797,6 +914,7 @@ const FIG3D = (() => {
       box.expandByObject(eqGroup);
     }
     box.expandByScalar(13);
+    box.max.y += 14; // El cráneo sobresale por encima del último hueso.
     const c = box.getCenter(V3());
     const front = FIG.T[f.id].v === 'front', D = Math.PI / 180;
     const benchView = ['bench', 'benchClose', 'incline', 'flyDb', 'skull'].includes(f.id);
@@ -808,6 +926,8 @@ const FIG3D = (() => {
     if (f.id === 'abductor') direction = V3(-.34, .29, .9);
     if (f.id === 'adductor') direction = V3(.94, .42, .24);
     if (f.id === 'pulldown') direction = V3(-.72, .18, .56);
+    if (f.id === 'chestMachine') direction = V3(.88, .18, .45);
+    if (f.id === 'stepUp') direction = V3(.26, .15, .95);
     if (benchView) direction = V3(.52, .68, .69);
     direction.normalize();
     const right = V3(0, 1, 0).cross(direction).normalize();
@@ -826,7 +946,22 @@ const FIG3D = (() => {
     const r = { c, pos: c.clone().addScaledVector(direction, distance) };
     fits.set(key, r); return r;
   }
-  function pose(f, k, tags) { const P = FIG.pose(f.id, f.eq, k); placeBody(P); placeEquip(P); if (tags) paint(tags); return P; }
+  function pose(f, k, tags) {
+    const P = FIG.pose(f.id, f.eq, k);
+    placeBody(P);
+    fig.updateMatrixWorld(true);
+    // Las barras fijas son el punto de apoyo. El cuerpo se mueve con respecto a ellas.
+    if (['pullup', 'legRaise', 'dips', 'abWheel'].includes(f.id)) {
+      const center = grip('Right').lerp(grip('Left'), .5);
+      const anchor = W(P.J.han);
+      if (f.id === 'abWheel') anchor.y = 11;
+      fig.position.add(anchor.sub(center));
+      fig.updateMatrixWorld(true);
+    }
+    placeEquip(P);
+    if (tags) paint(tags);
+    return P;
+  }
   function shoot(renderer, f, aspect) { const r = fit(f, aspect); cam.aspect = aspect; cam.updateProjectionMatrix(); cam.position.copy(r.pos); cam.lookAt(r.c); renderer.render(scene, cam); }
 
   // Miniaturas: se dibujan poco a poco (una por fotograma) y se cambian en pantalla al estar listas.

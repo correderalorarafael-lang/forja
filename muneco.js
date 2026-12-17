@@ -186,7 +186,7 @@ const FIG = (() => {
       bg: J => seat(170, 205, 52) + pad2(off(J.hip, -18, 6), off(J.sho, -18, -10), 13) + mach('press'), fg: J => handle(J.han) },
     dips: { an: ['han', 215, 84], A: { t: 166, ua: 2, fa: 0, th: 18, sh: -62, ft: 40 }, B: { t: 158, ua: -62, fa: 76, th: 22, sh: -60, ft: 40 },
       bg: J => bar([J.han[0] - 60, J.han[1] + 4], [J.han[0] + 50, J.han[1] + 4], 7, M.metal, 'sides') + bar([J.han[0] - 50, J.han[1] + 4], [J.han[0] - 50, FLOOR], 6, '#2c2b45', 'sides') + bar([J.han[0] + 40, J.han[1] + 4], [J.han[0] + 40, FLOOR], 6, '#2c2b45', 'sides') },
-    pushup: { an: ['toe', 92, 259], A: { t: 116, th: -64, sh: -64, ft: -8, hT: [258, 252], hb: 1 }, B: { t: 94, th: -86, sh: -86, ft: -8, hT: [262, 252], hb: 1 } },
+    pushup: { an: ['toe', 92, 259], A: { t: 110, th: -70, sh: -70, ft: -8, hT: [269, 255], hb: 1 }, B: { t: 96, th: -84, sh: -84, ft: -8, hT: [269, 255], hb: 1 } },
     pullup: { an: ['han', 214, -86], A: { t: 180, ua: 180, fa: 180, th: 8, sh: -28, ft: 60 }, B: { t: 172, ua: 26, fa: 172, th: 10, sh: -32, ft: 60, h: -12 },
       bg: () => bar([120, -86], [300, -86], 6, M.metal, 'across') },
     pulldown: { an: ['hip', 196, 196], A: { t: 184, ua: 166, fa: 168, th: 88, sh: -4 }, B: { t: 194, ua: -8, fa: 158, th: 88, sh: -4 },
@@ -199,12 +199,12 @@ const FIG = (() => {
       bg: J => seat(156, 207, 52) + pad2(off(J.sho, 34, 4), off(J.hip, 34, -26), 13) + mach('row'),
       fg: J => handle(J.han) },
     barRow: { an: stand, A: { t: 116, ua: 0, fa: 0, th: 26, sh: -8 }, B: { t: 118, ua: -112, fa: 6, th: 26, sh: -8 }, fg: J => plate(J.han) },
-    dbRow: { an: stand, A: { t: 102, ua: 0, fa: 0, ua2: 22, fa2: 2, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 172] }, B: { t: 102, ua: -118, fa: 4, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [262, 172] },
+    dbRow: { an: stand, A: { t: 102, ua: 0, fa: 0, ua2: 22, fa2: 2, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [264, 172] }, B: { t: 102, ua: -118, fa: 4, th: 18, sh: -6, th2: -14, sh2: -14, hT2: [264, 172] },
       bg: (J, eq) => flatBench(240, 330, 178) + (eq === 'cable' ? tower(372) : ''), fg: (J, eq) => eq === 'cable' ? cable(J.han, [366, 240]) + handle(J.han) : db(J.han), farArmFront: false },
-    pullover: { an: stand, A: { t: 162, ua: 150, fa: 152, th: 6, sh: -4 }, B: { t: 162, ua: 14, fa: 14, th: 6, sh: -4 },
+    pullover: { an: stand, A: { t: 162, ua: 116, fa: 118, th: 6, sh: -4 }, B: { t: 162, ua: 14, fa: 14, th: 6, sh: -4 },
       bg: () => tower(330), fg: J => cable(J.han, [330, 34]) + handle(J.han) },
     deadlift: { an: stand, A: { t: 128, ua: 4, fa: 4, th: 62, sh: -26, hT: [214, 231] }, B: { t: 180, ua: 0, fa: 0, th: 2, sh: 0 }, fg: J => plate(J.han, 17) },
-    rdl: { an: stand, A: { t: 180, ua: 0, fa: 0, th: 2, sh: 0 }, B: { t: 108, ua: 2, fa: 2, th: 12, sh: -10 }, fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han, 17) },
+    rdl: { an: stand, A: { t: 180, ua: 0, fa: 0, th: 2, sh: 0 }, B: { t: 108, ua: 2, fa: 2, th: 37, sh: -9 }, fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han, 17) },
     slDL: { an: stand, A: { t: 180, ua: 0, fa: 0, th: 2, sh: 0, th2: 6, sh2: -20 }, B: { t: 104, ua: 2, fa: 2, th: 12, sh: -10, th2: -98, sh2: -98, ft2: 0 }, fg: J => db(J.han) },
     hyper: { an: ['hip', 205, 158], A: { t: 66, ua: 30, fa: 150, th: -44, sh: -44, ft: 40 }, B: { t: 136, ua: 100, fa: -60, th: -44, sh: -44, ft: 40 },
       bg: J => pad2(off(J.hip, 10, 12), off(J.hip, -50, 60), 14) + bar(off(J.ank, 4, 10), off(J.ank, 4, 60), 6, '#2c2b45') + rect(J.ank[0] - 10, J.ank[1] + 6, 26, 9, 4) + bar([195, 180], [195, FLOOR], 7, '#2c2b45') },
@@ -222,7 +222,7 @@ const FIG = (() => {
     preacher: { an: ['hip', 192, 196], A: { t: 172, ua: 50, fa: 58, th: 88, sh: -3 }, B: { t: 172, ua: 50, fa: 142, th: 88, sh: -3 },
       bg: J => seat(160, 207, 56) + armpad() + bar(off(J.elb, 4, 18), [J.elb[0] + 4, FLOOR], 6, '#2c2b45'), fg: J => plate(J.han, 13) },
     inclineCurl: { an: ['hip', 230, 198], A: { t: -152, ua: -2, fa: -2, th: 76, sh: 12 }, B: { t: -152, ua: -2, fa: 128, th: 76, sh: 12 },
-      bg: J => legs4(186, 270, 220) + pad2(off(J.hip, -6, 18), off(J.sho, -12, 12), 13) + rect(208, 212, 66, 12), fg: J => db(J.han) },
+      bg: J => legs4(186, 270, 220) + pad2(off(J.hip, -6, 18), off(J.head, -19, 10), 13) + rect(208, 212, 66, 12), fg: J => db(J.han) },
     bayesian: { an: stand, A: { t: 172, ua: -36, fa: -38, ua2: 2, fa2: 0 }, B: { t: 172, ua: -26, fa: 112, ua2: 2, fa2: 0 },
       bg: () => tower(80), fg: J => cable(J.han, [80, 246]) + handle(J.han) },
     pushdown: { an: stand, A: { t: 172, ua: 6, fa: 118 }, B: { t: 172, ua: 6, fa: 6 },
@@ -251,7 +251,7 @@ const FIG = (() => {
     lunge: { an: ['ank', 236, 252], A: { t: 180, ua: 0, fa: 0, th: 8, sh: -6, fT2: [140, 246], ft2: 70 }, B: { t: 178, ua: 2, fa: 2, th: 78, sh: -6, fT2: [150, 248], ft2: 60 }, fg: J => db(J.han) },
     bulgarian: { an: ['ank', 236, 252], A: { t: 176, th: 10, sh: -6, fT2: [118, 196], ft2: 110 }, B: { t: 170, ua: 4, fa: 4, th: 80, sh: -10, fT2: [118, 196], ft2: 110 },
       bg: (J, eq) => flatBench(70, 140, 202) + (eq === 'bar' && sink ? put({ k: 'smith' }) : ''), fg: (J, eq) => eq === 'bar' ? plate(off(J.sho, -6, -6), 15) : db(J.han) },
-    stepUp: { an: ['ank', 236, 192], A: { t: 176, th: 72, sh: -10, fT2: [176, 252], ft2: 90, fb2: -1 }, B: { t: 180, th: 2, sh: 0, fT2: [222, 216], ft2: 40, fb2: -1 },
+    stepUp: { an: ['ank', 236, 192], A: { t: 176, th: 87, sh: -18, fT2: [171, 252], ft2: 90, fb2: -1 }, B: { t: 180, th: 2, sh: 0, fT2: [218, 192], ft2: 90, fb2: -1 },
       bg: () => rect(206, 200, 96, 62, 6), fg: J => db(J.han) },
     legExt: { an: ['hip', 175, 196], A: { t: 186, ua: 16, fa: 60, th: 90, sh: 2, ft: 100 }, B: { t: 186, ua: 16, fa: 60, th: 90, sh: 82, ft: 150 },
       bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + mach('side'), fg: J => roller(off(J.ank, 3, -1), 1) },
@@ -260,7 +260,7 @@ const FIG = (() => {
     legCurlSeated: { an: ['hip', 175, 196], A: { t: 186, ua: 16, fa: 60, th: 90, sh: 80, ft: 150 }, B: { t: 186, ua: 16, fa: 60, th: 90, sh: -18, ft: 80 },
       bg: J => seat(140, 207, 92) + pad2(off(J.hip, -16, 4), off(J.sho, -18, -6), 13) + rect(J.kne[0] - 34, J.kne[1] - 22, 44, 12, 6, M.pad, { push: [0, -1], legs: 0 }) + mach('side'),
       fg: J => roller(off(J.ank, 0, 9), -1) },
-    legCurlLying: { an: ['hip', 202, 200], A: { t: 90, ua: 62, fa: 128, th: -90, sh: -90, ft: -180 }, B: { t: 90, ua: 62, fa: 128, th: -92, sh: -168, ft: -110 },
+    legCurlLying: { an: ['hip', 202, 200], A: { t: 90, ua: 62, fa: 128, th: -90, sh: -90, ft: -180 }, B: { t: 90, ua: 62, fa: 128, th: -90, sh: -168, ft: -110 },
       bg: () => legs4(110, 300, 228) + rect(110, 216, 190, 13) + mach('side'), fg: J => roller(off(J.ank, 2, -9), -1) },
     hipThrust: { an: ['sho', 158, 186], A: { t: -128, ua: 100, fa: 40, th: 150, sh: 14, h: -20, fT: [282, 252], fT2: [282, 252], fb: -1, fb2: -1 }, B: { t: -86, ua: 104, fa: 50, th: 96, sh: 6, h: -40, fT: [282, 252], fT2: [282, 252], fb: -1, fb2: -1 },
       bg: () => legs4(96, 160, 206) + rect(96, 196, 64, 14), fg: (J, eq) => eq === 'single' ? '' : plate(off(J.hip, 2, -18), 15) },
@@ -270,21 +270,21 @@ const FIG = (() => {
       bg: () => rect(200, 248, 60, 12, 3, M.pad, { push: [0, 1], legs: 0 }) + bar([150, 40], [150, FLOOR], 7, '#2c2b45') + shpads() },
     calfSeated: { an: ['toe', 268, 246], A: { t: 184, ua: 40, fa: 90, th: 88, sh: 0, ft: 80 }, B: { t: 184, ua: 40, fa: 90, th: 88, sh: 0, ft: 40 },
       bg: J => seat(J.hip[0] - 30, J.hip[1] + 11, 52) + rect(232, 248, 60, 12, 3), fg: () => kneepad() },
-    plank: { an: ['toe', 92, 259], A: { t: 100.5, th: -79.5, sh: -79.5, ft: -8, hTs: [46, 47], hb: -1 }, B: { t: 101.2, th: -78.8, sh: -78.8, ft: -8, hTs: [46, 46], hb: -1 } },
+    plank: { an: ['toe', 92, 259], A: { t: 99, th: -81, sh: -81, ft: -8, hTs: [46, 47], hb: 1 }, B: { t: 99.3, th: -80.7, sh: -80.7, ft: -8, hTs: [46, 46], hb: 1 } },
     crunch: { an: ['hip', 236, 240], A: { t: -92, ua: 96, fa: 98, th: 134, sh: 18, h: -4, fT: [298, 250], fT2: [298, 250], fb: -1, fb2: -1 }, B: { t: -116, ua: 122, fa: 120, th: 134, sh: 18, h: -18, fT: [298, 250], fT2: [298, 250], fb: -1, fb2: -1 } },
     cableCrunch: { an: ['kne', 196, 250], A: { t: 176, ua: 160, fa: 20, th: 0, sh: -90, ft: -66 }, B: { t: 92, ua: 100, fa: -30, th: 0, sh: -90, ft: -66 },
-      bg: () => tower(268), fg: J => cable(J.han, [266, 26]) },
+      bg: () => tower(360), fg: J => cable(J.han, [360, 26]) },
     legRaise: { an: ['han', 214, -86], A: { t: 180, ua: 180, fa: 180, th: 2, sh: 0, ft: 70 }, B: { t: 184, ua: 180, fa: 180, th: 88, sh: 84, ft: 150 },
       bg: () => bar([120, -86], [300, -86], 6, M.metal, 'across') },
-    abWheel: { an: ['kne', 150, 250], A: { t: 168, th: 0, sh: -90, ft: -66, hT: [196, 246], hb: 1 }, B: { t: 100, th: 52, sh: -90, ft: -66, hT: [304, 246], hb: 1 },
+    abWheel: { an: ['kne', 150, 250], A: { t: 136, th: 24, sh: -90, ft: -66, hT: [213, 251], hb: 1 }, B: { t: 103, th: -48, sh: -90, ft: -66, hT: [323, 251], hb: 1 },
       fg: J => wheel(off(J.han, 0, 4)) },
     russian: { an: ['hip', 200, 236], A: { t: -142, th: 124, sh: 66, ft: 115, tw: -42 }, B: { t: -142, th: 124, sh: 66, ft: 115, tw: 42 },
       fg: () => sink ? put({ k: 'db1' }) : '' },
     // de frente
-    lateral: { v: 'front', A: { ua: 6, fa: 8 }, B: { ua: 86, fa: 92 }, bg: (J, eq) => eq === 'cable' ? tower(J.cx - 96) + tower(J.cx + 96) : '', fg: (J, eq) => eq === 'cable' ? cable(J.R.H, [J.cx - 90, 250]) + cable(J.L.H, [J.cx + 90, 250]) + handle(J.R.H) + handle(J.L.H) : db(J.R.H) + db(J.L.H) },
-    lateral1: { v: 'front', A: { ua: 6, fa: 8 }, B: { ua: 86, fa: 92 }, one: 1, bg: (J, eq) => eq === 'cable' ? tower(J.cx - 92) : '', fg: (J, eq) => eq === 'cable' ? cable(J.R.H, [J.cx - 86, 250]) + handle(J.R.H) : db(J.R.H) },
+    lateral: { v: 'front', A: { ua: 6, fa: 8 }, B: { ua: 86, fa: 92 }, bg: (J, eq) => eq === 'cable' ? tower(J.cx - 145) + tower(J.cx + 145) : '', fg: (J, eq) => eq === 'cable' ? cable(J.R.H, [J.cx - 139, 250]) + cable(J.L.H, [J.cx + 139, 250]) + handle(J.R.H) + handle(J.L.H) : db(J.R.H) + db(J.L.H) },
+    lateral1: { v: 'front', A: { ua: 6, fa: 8 }, B: { ua: 86, fa: 92 }, one: 1, bg: (J, eq) => eq === 'cable' ? tower(J.cx - 126) : '', fg: (J, eq) => eq === 'cable' ? cable(J.R.H, [J.cx - 120, 250]) + handle(J.R.H) : db(J.R.H) },
     shrug: { v: 'front', A: { ua: 8, fa: 6, lift: 0 }, B: { ua: 8, fa: 6, lift: 16 }, fg: J => db(J.R.H) + db(J.L.H) },
-    crossover: { v: 'front', A: { ua: 80, fa: 88, hx: 4 }, B: { ua: 34, fa: -56, hx: 34 }, fg: J => cable(J.R.H, [J.cx + 150, 34]) + cable(J.L.H, [J.cx - 150, 34]), bg: J => tower(J.cx + 150) + tower(J.cx - 150) },
+    crossover: { v: 'front', A: { ua: 80, fa: 88, hx: 4 }, B: { ua: 34, fa: -56, hx: 34 }, fg: J => cable(J.R.H, [J.cx + 150, 55]) + cable(J.L.H, [J.cx - 150, 55]), bg: J => tower(J.cx + 150) + tower(J.cx - 150) },
     pecDeck: { an: ['hip', 196, 196], arc: [72, 80, -8, 4], A: { t: 182, th: 88, sh: -4, pv: [1, 0, 0] }, B: { t: 182, th: 88, sh: -4, pv: [.15, 0, 1] },
       bg: J => seat(166, 207, 52) + pad2(off(J.hip, -18, 6), off(J.sho, -18, -10), 13) + pecdeck(), fg: J => handle(J.han) },
     abductor: { v: 'front', A: { ua: 12, fa: 20, seat: 1, kx: 18 }, B: { ua: 12, fa: 20, seat: 1, kx: 46 }, bg: J => rect(J.cx - 46, J.hipY + 6, 92, 12) + back() + kpad('out') },
@@ -295,11 +295,11 @@ const FIG = (() => {
   // (de perfil: 0 = supina, 90 = neutra, 180 = prona; de frente: 0 = hacia el cuerpo, 90 = delante), hand = 'open' | 'flat'.
   // Medidas a escala del muñeco (≈1,36 unidades por cm): hombros en ±27.
   const G = {
-    bench: { '*': { pr: 180, A: { hTt: [8, 90] }, B: { hTt: [15, 7] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 17 }, B: { hz: 46, ez: 56, hTt: [12, 2] } } },
-    benchClose: { '*': { pr: 180, hz: 26, A: { hTt: [12, 90] }, B: { hTt: [22, 7], ez: 32 } } },
-    incline: { '*': { pr: 180, A: { hTt: [-45, 80] }, B: { hTt: [10, 12] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 17 }, B: { hz: 46, ez: 56, hTt: [8, 2] } } },
-    flyDb: { '*': { pr: 90, A: { hz: 15, hTt: [8, 88] }, B: { hz: 76, ez: 70, hTt: [6, 22] } } },
-    chestMachine: { '*': { pr: 180, hz: 36, ez: 50, A: { hTt: [10, 16] }, B: { hTt: [10, 86] } } },
+    bench: { '*': { pr: 180, A: { hTt: [8, 90] }, B: { hTt: [15, 25] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 24 }, B: { hz: 58, ez: 56, hTt: [12, 27] } } },
+    benchClose: { '*': { pr: 180, hz: 26, A: { hTt: [12, 90] }, B: { hTt: [22, 24], ez: 32 } } },
+    incline: { '*': { pr: 180, A: { hTt: [-45, 80] }, B: { hTt: [8, 24] } }, bar: { hz: 52, B: { ez: 60 } }, db: { A: { hz: 24 }, B: { hz: 58, ez: 56, hTt: [8, 26] } } },
+    flyDb: { '*': { pr: 90, A: { hz: 15, hTt: [8, 88] }, B: { hz: 104, ez: 70, hTt: [6, 22] } } },
+    chestMachine: { '*': { pr: 180, hz: 36, ez: 50, A: { hTt: [10, 16] }, B: { hTt: [10, 94] } } },
     dips: { '*': { pr: 90, hz: 33, ez: 36 } },
     pushup: { '*': { hand: 'flat', hz: 40, ez: 46 } },
     pullup: { '*': { pr: 180, hz: 54, ez: 62 } },
@@ -313,11 +313,11 @@ const FIG = (() => {
     rdl: { '*': { pr: 180, hz: 31 } }, slDL: { '*': { pr: 180, hz: 24 } },
     hyper: { '*': { hand: 'open', hz: 6, ez: 34 } },
     ohpBar: { '*': { pr: 180, hz: 40, ez: 40, A: { hTt: [-8, 20] }, B: { hTt: [-92, 2] } } },
-    ohpSeated: { '*': { pr: 180, A: { hTt: [-10, 10] }, B: { hTt: [-92, 2] } }, db: { A: { hz: 46, ez: 52 }, B: { hz: 20 } }, mach: { hz: 40, ez: 46 } },
-    frontRaise: { '*': { pr: 180, hz: 22 } },
+    ohpSeated: { '*': { pr: 180, A: { hTt: [-14, 17] }, B: { hTt: [-92, 2] } }, db: { A: { hz: 46, ez: 52 }, B: { hz: 25 } }, mach: { hz: 40, ez: 46 } },
+    frontRaise: { '*': { pr: 180, hz: 29 } },
     rearFlyDb: { '*': { pr: 90, A: { hz: 15, hTs: [4, 88] }, B: { hz: 88, ez: 86, hTs: [2, 8], pr: 150 } } },
     rearDeltMachine: { '*': { pr: 90, A: { hz: 12, hTs: [62, 4] }, B: { hz: 88, ez: 86, hTs: [6, 4] } } },
-    facePull: { '*': { pr: 90, A: { hz: 8, ez: 34, hTs: [80, 4] }, B: { hz: 30, ez: 64, hTs: [10, -10] } } },
+    facePull: { '*': { pr: 90, A: { hz: 8, ez: 34, hTs: [89, -4] }, B: { hz: 34, ez: 64, hTs: [19, -20] } } },
     curl: { '*': { pr: 0, hz: 27, ez: 24 }, hammer: { pr: 90 }, bar: { hz: 30 }, cable: { hz: 18 } },
     preacher: { '*': { pr: 0, hz: 26, ez: 22 } },
     inclineCurl: { '*': { pr: 0, hz: 30, ez: 26 } },
@@ -326,16 +326,16 @@ const FIG = (() => {
     katana: { '*': { pr: 90 } }, ohTriceps: { '*': { pr: 90, hz: 7, ez: 22 } },
     skull: { '*': { pr: 180, hz: 15, ez: 24 }, db: { pr: 90, hz: 16 } },
     squat: { '*': { pr: 180, hz: 54, ez: 50 } }, frontSquat: { '*': { pr: 180, hz: 30, ez: 32 } },
-    hack: { '*': { pr: 90, hz: 50, ez: 56, hTt: [-8, 6], hb: -1 } },
+    hack: { '*': { pr: 90, hz: 35, ez: 54, hTt: [3, 25], hb: -1 } },
     legPress: { '*': { pr: 90, hz: 42, ez: 40 } }, legPress1: { '*': { pr: 90, hz: 42, ez: 40 } }, calfPress: { '*': { pr: 90, hz: 42, ez: 40 } },
     lunge: { '*': { pr: 90, hz: 30 } }, stepUp: { '*': { pr: 90, hz: 30 } },
     bulgarian: { '*': { pr: 90, hz: 30 }, bar: { pr: 180, hz: 54, ez: 50, ua: -34, fa: 154 } },
-    legExt: { '*': { pr: 90, hz: 40, ez: 40, hTt: [50, 16], hb: -1 } }, legExt1: { '*': { pr: 90, hz: 40, ez: 40, hTt: [50, 16], hb: -1 } }, legCurlSeated: { '*': { pr: 90, hz: 40, ez: 40, hTt: [50, 16], hb: -1 } },
+    legExt: { '*': { pr: 90, hz: 34, ez: 37, hTt: [68, 14], hb: -1 } }, legExt1: { '*': { pr: 90, hz: 34, ez: 37, hTt: [68, 14], hb: -1 } }, legCurlSeated: { '*': { pr: 90, hz: 34, ez: 37, hTt: [68, 14], hb: -1 } },
     legCurlLying: { '*': { pr: 90, hz: 26, ez: 40 } },
-    hipThrust: { '*': { pr: 180, hz: 46, ez: 44 }, single: { hand: 'open' } }, hipThrust1: { '*': { hand: 'open', hz: 24, ez: 40, hTt: [50, 14], hb: -1 } },
-    calfStanding: { '*': { pr: 90, hz: 50, ez: 56, hTt: [-8, 6], hb: -1 } }, calfSeated: { '*': { pr: 180, hz: 20, ez: 34, hTk: [4, -16], hb: -1 } },
+    hipThrust: { '*': { pr: 180, hz: 38, ez: 44, hTt: [68, 20] }, single: { hand: 'open' } }, hipThrust1: { '*': { hand: 'open', hz: 24, ez: 40, hTt: [50, 14], hb: -1 } },
+    calfStanding: { '*': { pr: 90, hz: 35, ez: 54, hTt: [3, 25], hb: -1 } }, calfSeated: { '*': { pr: 180, hz: 20, ez: 34, hTk: [4, -16], hb: -1 } },
     plank: { '*': { pr: 90, hz: 12, ez: 22 } }, crunch: { '*': { hand: 'open', hz: 24, ez: 30 } },
-    cableCrunch: { '*': { pr: 90, hz: 7, ez: 26 } }, legRaise: { '*': { pr: 180, hz: 52, ez: 58 } },
+    cableCrunch: { '*': { pr: 90, hz: 19, ez: 30, hTt: [-20, 12] } }, legRaise: { '*': { pr: 180, hz: 52, ez: 58 } },
     abWheel: { '*': { pr: 180, hz: 13, ez: 24 } },
     lateral: { '*': { pr: 0 } }, lateral1: { '*': { pr: 0 } }, shrug: { '*': { pr: 0 } }, crossover: { '*': { pr: 0 } },
     abductor: { '*': { pr: 90 } }, adductor: { '*': { pr: 90 } },
@@ -461,7 +461,12 @@ const FIG = (() => {
   function pose(id, eq, k) {
     const tp = T[id], [A_, B_] = AB(tp, eq), p = arc(tp, lerp(A_, B_, ease(k)), ease(k));
     let J;
-    if (id === 'hack') {
+    if (id === 'bulgarian' && eq === 'bar') {
+      p.fT = [236, 252];
+      p.fb = -1;
+      p.fT2 = [125, 193];
+      J = side(p, ['hip', 210 - 6 * ease(k), 137 + 43 * ease(k)]);
+    } else if (id === 'hack') {
       const travel = 54 * ease(k);
       const hip = ['hip', 178 + travel * Math.sin(35 * D), 135 + travel * Math.cos(35 * D)];
       p.fT = p.fT2 = [230, 236];
@@ -478,7 +483,7 @@ const FIG = (() => {
       if (tp.one) J.L = front(tp.A).L;
     } else J = side(p, tp.an);
     sink = []; try { tp.bg && tp.bg(J, eq); tp.fg && tp.fg(J, eq); } finally { var eqp = sink; sink = null; }
-    return { J, p, front: tp.v === 'front', one: !!tp.one, eq: eqp };
+    return { id, equipment: eq, phase: ease(k), J, p, front: tp.v === 'front', one: !!tp.one, eq: eqp };
   }
   return { pick, scene, thumbUrl, demo, frame, pose, T, L, FLOOR, phase: t => phase(t) };
 })();
