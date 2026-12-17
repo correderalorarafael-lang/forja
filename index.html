@@ -142,7 +142,9 @@ nav button b{display:block;font-size:20px}nav button.on{color:var(--acc)}
 .tip{background:rgba(255,139,56,.1);border-radius:10px;padding:10px;margin:10px 0 0}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{border-radius:999px;padding:5px 12px;font-size:14px;background:var(--bg);border:1px solid var(--line)}
-.tag.main{background:#a52a38;color:#fff;border-color:#a52a38;font-weight:700}
+.tag.main{background:#b71930;color:#fff;border-color:#b71930;font-weight:700}
+.tag.secondary{background:#ffb1b1;color:#47131b;border-color:#ffb1b1}
+.muscle-label{display:block;margin-top:12px}
 .li{align-items:center;gap:12px}.li span{flex:1}
 h3{margin:0;font-size:16px}
 .mslides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -14px;overscroll-behavior-x:contain}
@@ -420,7 +422,7 @@ body:has(#rest.show) main{padding-bottom:200px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="ejercicios.js"></script><script src="muneco.js"></script><script src="muneco3d.js"></script>
 <script>
-const VERSION = 50; // súbelo junto con C en sw.js
+const VERSION = 52; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1110,7 +1112,9 @@ function pEjercicio() {
   const custom = S.custom.some(c => c.id === e.id);
   return [e.name, `
     ${FIG.pick(e.name) ? `<div class="demo fig" role="img" aria-label="Animación de ${esc(e.name)}">${FIG3D.ok ? FIG3D.demo(e) : FIG.demo(e.name)}</div>` : ''}
-    ${e.how ? `<div class="card"><h3>Qué trabaja</h3><div class="tags">${e.main.map(m => `<span class="tag main">${esc(m)}</span>`).join('')}${e.sec.map(m => `<span class="tag">${esc(m)}</span>`).join('')}</div></div>
+    ${e.how ? `<div class="card"><h3>Qué trabaja</h3>
+      <small class="muscle-label">Principales</small><div class="tags">${e.main.map(m => `<span class="tag main">${esc(m)}</span>`).join('')}</div>
+      ${e.sec.length ? `<small class="muscle-label">Secundarios</small><div class="tags">${e.sec.map(m => `<span class="tag secondary">${esc(m)}</span>`).join('')}</div>` : ''}</div>
     <div class="card exercise-technique"><h3>Técnica</h3><ol class="how">${e.how.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="tip">${esc(e.tip)}</p></div>` : ''}
     <input class="note exercise-note" aria-label="Tu nota para este ejercicio" data-note="${e.id}" value="${esc(S.notes[e.id] || '')}" placeholder="Tu nota para este ejercicio (asiento, agarre…)">
     ${all.length ? `<h2>Tus marcas</h2><div class="card stats">

@@ -18,6 +18,7 @@ const FIG3D = (() => {
     [/hombros? \(parte delantera/, ['deltoideAnterior']], [/hombros? \(parte trasera/, ['deltoidePosterior']],
     [/hombros? \(lateral/, ['deltoideLateral']], [/hombro/, ['deltoideAnterior', 'deltoideLateral', 'deltoidePosterior']],
     [/biceps/, ['biceps']], [/triceps/, ['triceps']], [/antebrazo/, ['antebrazo']], [/cuadriceps/, ['cuadriceps']], [/isquio/, ['isquios']],
+    [/flexores de la cadera/, ['flexores']], [/espalda \(parte alta/, ['espaldaAlta', 'trapecio']],
     [/gluteos? \(lateral/, ['gluteoLateral']], [/gluteo/, ['gluteos', 'gluteoLateral']], [/aductor/, ['aductores']], [/gemelo/, ['gemelos']],
     [/oblicuo/, ['oblicuos']], [/abdomen \(parte baja/, ['absBajos']], [/abdomen/, ['absAltos', 'absBajos']], [/lumbar/, ['lumbar']],
   ];
@@ -26,13 +27,13 @@ const FIG3D = (() => {
   }
 
   // --- zonas musculares de cada vértice (en la postura de reposo, mirando a +z) ---
-  const TAGS = ['', 'pechoAlto', 'pechoBajo', 'absAltos', 'absBajos', 'oblicuos', 'dorsales', 'trapecio', 'espaldaAlta', 'lumbar', 'gluteos', 'gluteoLateral', 'deltoideAnterior', 'deltoideLateral', 'deltoidePosterior', 'biceps', 'triceps', 'antebrazo', 'cuadriceps', 'isquios', 'aductores', 'gemelos', 'short', 'pecho', 'abs', 'hombros'];
+  const TAGS = ['', 'pechoAlto', 'pechoBajo', 'absAltos', 'absBajos', 'oblicuos', 'dorsales', 'trapecio', 'espaldaAlta', 'lumbar', 'gluteos', 'gluteoLateral', 'deltoideAnterior', 'deltoideLateral', 'deltoidePosterior', 'biceps', 'triceps', 'antebrazo', 'cuadriceps', 'isquios', 'aductores', 'gemelos', 'flexores', 'pecho', 'abs', 'hombros'];
   function regions(mesh) {
     const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = mesh.skeleton.bones, n = pos.count;
     const bp = {}; mesh.skeleton.bones.forEach((b, i) => { bp[b.name.replace('mixamorig', '')] = i; });
     const inv = mesh.skeleton.boneInverses, bpos = bones.map((b, i) => V3(0, 0, 0).applyMatrix4(new THREE.Matrix4().copy(inv[i]).invert()));
     const P = name => bpos[bp[name]];
-    const kneeY = (P('RightLeg').y + P('LeftLeg').y) / 2, upLegY = P('RightUpLeg').y, chestY = P('Spine2').y, spine1Y = P('Spine1').y, neckY = P('Neck').y;
+    const hipY = P('Hips').y, kneeY = (P('RightLeg').y + P('LeftLeg').y) / 2, upLegY = P('RightUpLeg').y, chestY = P('Spine2').y, spine1Y = P('Spine1').y, neckY = P('Neck').y;
     const midZ = P('Spine1').z, shoX = Math.abs(P('RightArm').x);
     const out = new Uint8Array(n), v = V3(0, 0, 0);
     for (let i = 0; i < n; i++) {
@@ -57,8 +58,8 @@ const FIG3D = (() => {
       // Se delimitan por su posición en la superficie de la malla de reposo.
       const chestHeight = (v.y - chestY) / (neckY - chestY);
       const chestEdge = shoX * (1.21 - .27 * Math.abs(chestHeight - .3));
-      const pec = v.z > midZ + shoX * .29 && ax < chestEdge && chestHeight > -.27 && chestHeight < .66;
-      if (pec) t = side(chestHeight > .13 ? 'pechoAlto' : 'pechoBajo');
+      const pec = v.z > midZ + shoX * .15 && ax < chestEdge && chestHeight > -.27 && chestHeight < .66;
+      if (pec) t = side(chestHeight > .05 ? 'pechoAlto' : 'pechoBajo');
       else if (TAGS[t] === 'pecho') t = 0;
       const shoulder = P(v.x < 0 ? 'RightArm' : 'LeftArm');
       const shoulderHeight = (v.y - shoulder.y) / shoX;
@@ -69,55 +70,64 @@ const FIG3D = (() => {
       if (region === 'gluteos' && ax > shoX * .53) t = side('gluteoLateral');
       if (region === 'hombros') {
         const depth = v.z - shoulder.z;
-        const edge = shoX * .23;
+        const edge = shoX * .32;
         t = side(depth > edge ? 'deltoideAnterior' : depth < -edge ? 'deltoidePosterior' : 'deltoideLateral');
       }
+      if (front && v.y < hipY && v.y > upLegY - .085 && ax > .065 && ax < .164) t = side('flexores');
       out[i] = t;
     }
     return out;
   }
-  const WHITE = [.95, .955, .975], RED = [.73, .012, .023], BLACK = [.007, .007, .01];
+  const WHITE = [.94, .96, 1], RED = [.72, .003, .009], LIGHT_RED = [1, .225, .235], BLACK = [.007, .007, .01];
+  function musclesFor(exercise) {
+    const main = tagsFor(exercise?.main);
+    const secondary = tagsFor(exercise?.sec);
+    const id = exercise && FIG.pick(exercise.name)?.id;
+    const activeSide = id === 'lateral1' ? 1 :
+      ['legPress1', 'legExt1', 'hipThrust1', 'slDL', 'dbRow', 'bayesian', 'katana', 'pushdown1'].includes(id) ? -1 : 0;
+    return { main, secondary, activeSide, key: [activeSide, ...main, '|', ...secondary].join() };
+  }
   function addSurface(mesh, baseColor, covered = false) {
     const mask = regions(mesh);
     const colors = new THREE.Float32BufferAttribute(new Float32Array(mask.length * 3), 3);
     mesh.geometry.setAttribute('color', colors);
-    surfaces.push({ mask, colors, baseColor, covered });
+    surfaces.push({ mask, colors, baseColor, covered, position: mesh.geometry.attributes.position });
   }
-  function paint(tags) {
-    const key = tags ? [...tags].sort().join() : ''; if (key === hlKey) return; hlKey = key;
-    for (const { mask, colors, baseColor, covered } of surfaces) {
+  function paint({ main, secondary, activeSide, key }) {
+    if (key === hlKey) return;
+    hlKey = key;
+    for (const { mask, colors, baseColor, covered, position } of surfaces) {
       for (let i = 0; i < mask.length; i++) {
         const tag = TAGS[mask[i]];
-        const visible = !covered || tag === 'gluteos' || tag === 'gluteoLateral';
-        const color = visible && tags?.has(tag) ? RED : baseColor;
+        const resting = activeSide && position.getX(i) * activeSide < 0 && !['absAltos', 'absBajos', 'lumbar', 'oblicuos', 'trapecio'].includes(tag);
+        const visible = !resting && (!covered || ['gluteos', 'gluteoLateral', 'flexores'].includes(tag));
+        let color = baseColor;
+        if (visible && main.has(tag)) color = RED;
+        else if (visible && secondary.has(tag)) color = LIGHT_RED;
         colors.setXYZ(i, ...color);
       }
       colors.needsUpdate = true;
     }
   }
 
-  // Superficie continua de sección variable. Filas (de arriba abajo): [y, centro x, delante, detrás, fuera, dentro].
-  function tube(rows, segU = 40, segV = 36) {
-    const n = rows.length, pos = [], idx = [];
-    const cr = (i, c, t) => { const p0 = rows[Math.max(i - 1, 0)][c], p1 = rows[i][c], p2 = rows[Math.min(i + 1, n - 1)][c], p3 = rows[Math.min(i + 2, n - 1)][c];
-      return .5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t); };
-    for (let a = 0; a <= segU; a++) {
-      const u = a / segU * (n - 1), i = Math.min(Math.floor(u), n - 2), t = u - i, v = c => cr(i, c, t);
-      const y = v(0), cx = v(1), fr = v(2), bk = v(3), la = v(4), me = v(5);
-      for (let b = 0; b < segV; b++) { const ph = b / segV * Math.PI * 2, c = Math.cos(ph), s = Math.sin(ph); pos.push(cx + c * (c >= 0 ? fr : bk), y, s * (s >= 0 ? la : me)); }
+  // El cuello conserva su contorno de unión al torso.
+  const bell = (value, center, width) => Math.exp(-Math.pow((value - center) / width, 2));
+  function sculptHead(mesh) {
+    const points = mesh.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const y = points.getY(i);
+      if (y < 1.54) continue;
+      const jaw = bell(y, 1.572, .024);
+      const skull = bell(y, 1.699, .076);
+      const front = Math.max(0, points.getZ(i) + .025);
+      points.setX(i, points.getX(i) * (1 + .095 * skull - .08 * jaw));
+      points.setZ(i, points.getZ(i) + front * (.08 * jaw + .035 * skull));
     }
-    const top = pos.length / 3; pos.push(rows[0][1], rows[0][0] + (rows[0][0] - rows[1][0]) * .08, 0);
-    for (let a = 0; a < segU; a++) for (let b = 0; b < segV; b++) { const v00 = a * segV + b, v01 = a * segV + (b + 1) % segV; idx.push(v00, v01, v00 + segV, v01, v01 + segV, v00 + segV); }
-    for (let b = 0; b < segV; b++) idx.push(top, (b + 1) % segV, b);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
   }
-  // Cabeza de maniquí lisa (cm, sobre el hueso de la cabeza): cráneo, pómulos, mandíbula, barbilla y cuello. Sin ojos, boca ni orejas.
-  const HEAD = [[18.6, -1, .4, .4, .4, .4], [17.2, -1, 4.6, 4.8, 4.4, 4.4], [14, -.6, 7.8, 8.6, 7.4, 7.4], [9.5, -.2, 8.8, 9.3, 7.7, 7.7], [5, .8, 9.1, 8.8, 7.5, 7.5],
-    [1, 1.6, 8.6, 7.8, 7, 7], [-2.8, 2.3, 7.6, 6.3, 6, 6], [-5.3, 2.8, 5.3, 4.6, 4.9, 4.9], [-6.8, 1.2, 5.7, 5.7, 5.9, 5.9], [-13, 0, 6.3, 6.6, 6.8, 6.8]];
 
-  // --- escena ---
-  // Adjust the torso silhouette in the rest mesh while preserving the joint locations.
-  function shapeGraphiteBody(mesh) {
+  function sculptBody(mesh) {
     const geometry = mesh.geometry;
     const points = geometry.attributes.position;
     geometry.computeBoundingBox();
@@ -125,7 +135,7 @@ const FIG3D = (() => {
     const height = max.y - min.y;
     const middle = (min.x + max.x) / 2;
     const centerDepth = (min.z + max.z) / 2;
-    const bell = (value, center, width) => Math.exp(-Math.pow((value - center) / width, 2));
+
     const attach = name => {
       const index = mesh.skeleton.bones.findIndex(bone => bone.name.replace('mixamorig', '') === name);
       return V3(0, 0, 0).applyMatrix4(mesh.skeleton.boneInverses[index].clone().invert());
@@ -141,17 +151,21 @@ const FIG3D = (() => {
       const y = (points.getY(i) - min.y) / height;
       const z = points.getZ(i) - centerDepth;
       const torso = bell(x / height, 0, .15);
-      const chest = bell(y, .76, .095) * torso;
-      const waist = bell(y, .59, .055) * torso;
+      const chest = bell(y, .865, .079) * torso;
+      const waist = bell(y, .698, .046) * torso;
       vertex.fromBufferAttribute(points, i);
       const { shoulder, axis } = arms[x < 0 ? 0 : 1];
       offset.copy(vertex).sub(shoulder);
       const along = offset.dot(axis) / axis.lengthSq();
       radial.copy(offset).addScaledVector(axis, -along);
-      const upperArm = bell(along, .35, .39) * bell(radial.length() / height, 0, .11);
-      vertex.addScaledVector(radial, .26 * upperArm);
-      vertex.x += x * (.12 * chest - .055 * waist);
-      vertex.z += z * (.15 * chest - .025 * waist);
+      const upperArm = bell(along, .46, .32);
+      const shoulderCap = bell(along, .12, .23);
+      const forearm = bell(along, 1.24, .24);
+      const thickness = .29 * upperArm + .22 * shoulderCap + .12 * forearm;
+      vertex.addScaledVector(radial, thickness * bell(radial.length() / height, 0, .105));
+      vertex.x += x * (.16 * chest - .075 * waist);
+      const pec = bell(Math.abs(x), .11, .073) * bell(y, .845, .057);
+      vertex.z += z * (.14 * chest - .05 * waist) + Math.max(z, 0) * .16 * pec;
       points.setXYZ(i, vertex.x, vertex.y, vertex.z);
     }
     points.needsUpdate = true;
@@ -209,8 +223,11 @@ const FIG3D = (() => {
     fig.traverse(o => {
       if (o.isSkinnedMesh && o.material === mats.shorts) addSurface(o, BLACK, true);
     });
-    shapeGraphiteBody(body);
-    paint(new Set());
+    sculptBody(body);
+    fig.traverse(o => {
+      if (o.isMesh && o.material === mats.eyes) sculptHead(o);
+    });
+    paint(musclesFor());
     scene.add(fig);
     fig.updateMatrixWorld(true);
     const wp = b => b.getWorldPosition(V3()), dist = (a, b) => wp(B[a]).distanceTo(wp(B[b]));
@@ -323,7 +340,8 @@ const FIG3D = (() => {
       turnWorld(B.Hips, new THREE.Quaternion().setFromUnitVectors(spineNow, V3(Math.sin(tilt), Math.cos(tilt), 0)));
       fig.updateMatrixWorld(true);
       fig.position.add(W(J.hip).sub(B.Hips.getWorldPosition(V3()))); fig.updateMatrixWorld(true);
-      aim(B.Neck, B.Head, W(J.head).sub(W(J.sho)));
+      // La malla ya tiene el cuello adelantado en reposo.
+      if (P.p.h) turnWorld(B.Neck, new THREE.Quaternion().setFromAxisAngle(Z, P.p.h * Math.PI / 180));
       if (P.p.tw != null) {
         // giro del tronco sobre su eje (russian twist): la mitad en cada vértebra y las manos juntas delante del pecho
         const axis = W(J.sho).sub(W(J.hip)).normalize(), half = new THREE.Quaternion().setFromAxisAngle(axis, P.p.tw * Math.PI / 360);
@@ -346,7 +364,8 @@ const FIG3D = (() => {
         const width = s === 'Left' ? p.hz2 ?? p.hz : p.hz;
         const target = W(h, width != null ? width * sg : g0.z);
         const chestPress = P.eq.some(part => part.k === 'mach' && part.kind === 'press');
-        const lock = s === 'Left' && p.lock2 != null ? p.lock2 : p.lock;
+        const fly = P.eq.some(part => part.k === 'pecdeck');
+        const lock = fly ? .96 : s === 'Left' && p.lock2 != null ? p.lock2 : p.lock;
         armIK(s, chestPress ? chestPressTarget(target) : target,
           W(e, p.ez != null ? p.ez * sg : e0.z), flat, chestPress ? 0 : lock);
         fig.updateMatrixWorld(true);
@@ -363,7 +382,8 @@ const FIG3D = (() => {
       // pies apoyados: el tobillo se queda a su altura sobre el suelo y la planta plana (o de puntillas si la plantilla lo pide)
       for (const [s, k, a, t] of [['Right', J.kne, J.ank, J.toe], ['Left', J.kne2, J.ank2, J.toe2]]) {
         fig.updateMatrixWorld(true); const az = bonePos(s + 'Foot').z, wa = W(a, az);
-        if (wa.y < 16) { legIK(s, V3(wa.x, 9.5, az), W(k, bonePos(s + 'Leg').z)); fig.updateMatrixWorld(true);
+        const hack = P.eq.some(part => part.kind === 'hack');
+        if (wa.y < 16 || hack) { legIK(s, V3(wa.x, hack ? 24.5 : 9.5, az), W(k, bonePos(s + 'Leg').z)); fig.updateMatrixWorld(true);
           const td = W(t).sub(W(a)); aim(B[s + 'Foot'], B[s + 'ToeBase'], td.y > 4 ? td : V3(td.x || 1, -.28 * Math.abs(td.x || 1), 0)); }
         else { fig.updateMatrixWorld(true); const toe = bonePos(s + 'ToeBase'); if (toe.y < 2) { const f = bonePos(s + 'Foot'), d = toe.sub(f); d.y = Math.max(d.y, 2 - f.y); aim(B[s + 'Foot'], B[s + 'ToeBase'], d); } }
       }
@@ -434,6 +454,14 @@ const FIG3D = (() => {
   // torre de discos: base, dos guías, pila de placas con su pasador, placa superior y travesaño con polea; devuelve el punto de la polea alta
   function stack(x, z, top = 250, w = 30) {
     foot(x - 14, z - w / 2 - 8, z + w / 2 + 8, 6); foot(x + 14, z - w / 2 - 8, z + w / 2 + 8, 6);
+    for (const sign of [-1, 1]) {
+      const rail = z + sign * (w / 2 + 4);
+      tube(V3(x - 14, 5, rail), V3(x + 14, 5, rail), 6);
+      tube(V3(x - 14, 6, rail), V3(x, 48, rail), 4, mats.frame);
+    }
+    mesh(roundGeo(23, 10, w + 14), mats.frame, V3(x, top, z), V3(1, 1, 1));
+    mesh(G.box, mats.acc, V3(x + 13, top, z), V3(1, 2, w * .55));
+    pulley(V3(x, top - 8, z));
     for (const s of [-1, 1]) tube(V3(x, 0, z + s * (w / 2 + 4)), V3(x, top, z + s * (w / 2 + 4)), 6);
     tube(V3(x, top + 3, z - w / 2 - 7), V3(x, top + 3, z + w / 2 + 7), 7);
     for (const s of [-1, 1]) rod(V3(x, 6, z + s * 8), V3(x, top - 6, z + s * 8), .9, mats.metal);
@@ -446,7 +474,16 @@ const FIG3D = (() => {
   function mesh(geo, mat, pos, scale, quat) { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.scale.copy(scale); if (quat) m.quaternion.copy(quat); m.castShadow = true; m.receiveShadow = true; eqGroup.add(m); return m; }
   function rod(a, b, r, mat) { if (mat === mats.frame) return tube(a, b, Math.max(4, r * 1.7)); const d = b.clone().sub(a), len = d.length(); if (len < .1) return; const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()); mesh(G.cyl, mat, a.clone().add(b).multiplyScalar(.5), V3(r, len, r), q); }
   const ZQ = new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2);
-  function disc(c, r, w) { mesh(G.cyl, mats.plate, c, V3(r, w, r), ZQ); mesh(G.cyl, mats.acc, c, V3(r * 1.02, w * .4, r * 1.02), ZQ); }
+  function disc(c, r, w) {
+    mesh(G.cyl, mats.plate, c, V3(r, w, r), ZQ);
+    hub(c, Z, r * .27, w + 1);
+    for (const sign of [-1, 1]) {
+      const face = c.clone().addScaledVector(Z, sign * w / 2);
+      mesh(G.cyl, mats.steel, face, V3(r * .83, .6, r * .83), ZQ);
+      mesh(G.cyl, mats.plate, face, V3(r * .76, .9, r * .76), ZQ);
+    }
+    hub(c, Z, 2.4, w + 2);
+  }
   // Barra olímpica a escala (2,2 m, discos de 45 cm) y mancuerna (mango de 13 cm).
   function barbell(c, r) {
     rod(V3(c.x, c.y, -150), V3(c.x, c.y, 150), 1.9, mats.metal);
@@ -541,6 +578,16 @@ const FIG3D = (() => {
         for (const sg of [-1, 1]) { rod(V3(c.x + 2, c.y - 4, sg * 30), V3(c.x + 2, c.y - 4, sg * 44), 2, mats.metal); disc(V3(c.x + 2, c.y - 4, sg * 38), 18, 4); } }
       else if (o.k === 'shpads') { // almohadillas sobre los hombros con su asa delante
         const up = bonePos('Neck').sub(bonePos('Spine2')).normalize();
+        if (!P.eq.some(part => part.kind === 'hack')) {
+          const carriage = bonePos('Neck').addScaledVector(up, 13).setZ(0);
+          const mast = W([150, 40]);
+          tube(V3(mast.x, 6, 0), V3(45, 6, 0), 7);
+          for (const z of [-18, 18]) {
+            const joint = V3(mast.x, carriage.y, z);
+            tube(joint, carriage.clone().setZ(z), 5);
+            mesh(G.box, mats.frame, joint, V3(11, 14, 10));
+          }
+        }
         for (const s of ['Right', 'Left']) { const c = bonePos(s + 'Arm').lerp(bonePos('Neck'), .45).addScaledVector(up, 13); c.z *= 1.05;
           cushionM(c, V3(22, 9, 16), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), up));
           const g = grip(s), ax = gripAxis(s); rod(g.clone().addScaledVector(ax, -9), g.clone().addScaledVector(ax, 9), 2.3, mats.metal); rod(g.clone().addScaledVector(ax, 9 * Math.sign(ax.y || 1)), c, 2.3, mats.frame); } }
@@ -550,13 +597,26 @@ const FIG3D = (() => {
         rod(V3(c.x, c.y, -70), V3(c.x, c.y, 70), 1.9, mats.metal); for (const s of [-1, 1]) { rod(V3(c.x, c.y, s * 70), V3(c.x, c.y - 9, s * 92), 1.9, mats.metal);
           rod(V3(c.x, c.y - 4.5, s * 81), V3(c.x, c.y - 9, s * 92), 2.4, mats.rubber); gripBar(V3(c.x, c.y, s * 60), Z, 9); } }
       else if (o.k === 'pecdeck') { // contractora: torre alta detrás del respaldo, ejes muy por encima de la cabeza y asas verticales que bajan hasta las manos
-        const sh = bonePos('RightArm').lerp(bonePos('LeftArm'), .5), rv = o.rev ? -1 : 1, px = o.rev ? sh.x + 26 : sh.x - 10, bx = o.rev ? sh.x + 48 : sh.x - 30, top = bonePos('Head').y + 60;
-        for (const s of ['Right', 'Left']) { const g = grip(s), sg = g.z > 0 ? 1 : -1, piv = V3(px, top, sg * 30), up = V3(g.x, top - 6, g.z);
-          rod(g.clone().add(V3(0, -13, 0)), up, 2.4, mats.metal); rod(up, piv, 3.2, mats.frame); mesh(G.cyl, mats.frame, piv, V3(5, 10, 5)); }
-        rod(V3(px, top + 5, -34), V3(px, top + 5, 34), 4.5, mats.frame); rod(V3(px, top + 5, 0), V3(bx, top + 5, 0), 4.5, mats.frame);
-        for (const z of [-22, 22]) rod(V3(bx, top + 5, z), V3(bx, 0, z), 5, mats.frame);
-        if (!o.rev) cushionM(V3(bx + 10, bonePos('Head').y - 2, 0), V3(8, 30, 30));
-        stack(bx + (o.rev ? 24 : -24), 0, top + 4); }
+        const sh = bonePos('RightArm').lerp(bonePos('LeftArm'), .5);
+        const rear = o.rev ? 1 : -1;
+        const mast = sh.x + rear * 55, top = bonePos('Head').y + 53;
+        stack(mast, 0, top, 36);
+        tube(V3(mast, 6, 0), V3(sh.x - rear * 38, 6, 0), 9);
+        foot(sh.x - rear * 38, -40, 40, 7);
+        tube(V3(mast, top, 0), V3(sh.x, top, 0), 10);
+        tube(V3(sh.x, top, -32), V3(sh.x, top, 32), 8);
+        for (const side of ['Right', 'Left']) {
+          const g = grip(side), sign = Math.sign(g.z);
+          const pivot = V3(sh.x, top - 7, sign * 26);
+          const upper = V3(g.x, pivot.y, g.z);
+          tube(pivot, upper, 6);
+          hub(pivot, V3(0, 1, 0), 7, 16);
+          tube(upper, V3(g.x, g.y + 14, g.z), 5);
+          gripBar(g, V3(0, 1, 0), 14);
+          hub(upper, Z, 4, 7);
+          rod(pivot, V3(mast, top - 7, 0), .7, mats.cable);
+        }
+      }
       else if (o.k === 'mach' && o.kind === 'press') {
         // Bastidor fijo con dos palancas laterales y carga por discos.
         const hips = bonePos('Hips');
@@ -587,6 +647,10 @@ const FIG3D = (() => {
         for (const s of ['Right', 'Left']) { const g = grip(s), sg = g.z > 0 ? 1 : -1, ax = gripAxis(s), o1 = g.clone().addScaledVector(ax, ax.z * sg > 0 ? 9 : -9);
           rod(g.clone().addScaledVector(ax, -9), g.clone().addScaledVector(ax, 9), 2.3, mats.metal);
           const side = sg * 55;
+          gripBar(g, ax);
+          tube(V3(bx - 26, 5, 0), V3(bx + 8, 5, side), 7);
+          tube(V3(bx + 8, 5, side), V3(sh.x + 52, 5, side), 7);
+          foot(sh.x + 52, side - 8, side + 8, 6);
           const out = V3(o1.x, o1.y, side);
           const piv = V3(bx + 8, top, side);
           rod(o1, out, 2.6, mats.frame);
@@ -594,13 +658,19 @@ const FIG3D = (() => {
           hub(piv, Z, 5, 9);
         }
         const ft = Math.max(top, bonePos('Head').y + 30); rod(V3(bx + 8, ft, -55), V3(bx + 8, ft, 55), 4.5, mats.frame);
+        tube(V3(bx - 26, ft, 0), V3(bx + 8, ft, 0), 7);
         for (const z of [-55, 55]) rod(V3(bx + 8, ft, z), V3(bx + 8, 0, z), 4.5, mats.frame);
         stack(bx - 26, 0, ft + 4); }
       else if (o.k === 'mach' && o.kind === 'row') { // remo en máquina: asas verticales en palancas que cuelgan de un eje alto delante del pecho
         const sh = bonePos('RightArm').lerp(bonePos('LeftArm'), .5), fx = sh.x + 118, top = bonePos('Head').y + 30;
         for (const s of ['Right', 'Left']) { const g = grip(s), sg = g.z > 0 ? 1 : -1, z = sg * (Math.abs(g.z) + 10);
-          rod(g.clone().add(V3(0, -9, 0)), g.clone().add(V3(0, 9, 0)), 2.3, mats.metal); rod(g.clone().add(V3(0, 9, 0)), V3(g.x, g.y + 9, z), 2.4, mats.frame);
-          rod(V3(g.x, g.y + 9, z), V3(fx - 12, top, z), 3.2, mats.frame); }
+          gripBar(g, V3(0, 1, 0), 9);
+          const end = V3(g.x, g.y + 10, z), pivot = V3(fx - 12, top, z);
+          rod(V3(g.x, end.y, g.z), end, 2.4, mats.frame);
+          tube(end, pivot, 6);
+          hub(pivot, Z, 6, 10);
+        }
+        tube(V3(fx - 12, top, 0), V3(fx + 30, top, 0), 7);
         rod(V3(fx - 12, top, -46), V3(fx - 12, top, 46), 4.5, mats.frame); for (const z of [-46, 46]) { rod(V3(fx - 12, top, z), V3(fx, 0, z), 4.5, mats.frame); foot(fx, z - 14, z + 14, 6); }
         stack(fx + 30, 0, top + 6); tube(V3(sh.x - 40, 7, 0), V3(fx + 30, 7, 0), 7); }
       else if (o.k === 'armpad') { // atril del curl predicador: justo debajo de los brazos
@@ -622,15 +692,26 @@ const FIG3D = (() => {
         const base = (dn, wd) => c.clone().addScaledVector(n, dn).addScaledVector(up, wd);
         mesh(G.box, mats.steel, c, V3(4, 60, 62), q); mesh(G.box, mats.rubber, c.clone().addScaledVector(n, -2.4), V3(1, 58, 60), q);
         for (const z of [-26, 26]) { const a = base(14, -24), b = base(14, 26); a.z = b.z = z; tube(a, b, 5); }
-        for (const z of [-40, 40]) { const h = base(16, 18); h.z = z; const h2 = h.clone(); h2.z = z * 1.35; rod(h, h2, 2.4, mats.metal); disc(V3(h.x, h.y, z * 1.12), 22, 4); }
-        const track = base(14, -27);
-        for (const z of [-30, 30]) {
-          const low = track.clone().addScaledVector(n, -Math.min(95, Math.max(0, (track.y - 7) / n.y)));
-          const high = track.clone().addScaledVector(n, 60);
-          low.z = high.z = z;
-          tube(low, high, 5);
-          tube(V3(high.x, 4, z), high, 5);
-          tube(V3(low.x - 12, 4, z), V3(high.x + 12, 4, z), 6);
+        for (let i = -4; i <= 4; i++) {
+          mesh(G.box, mats.steel, base(-3, i * 6), V3(.5, .8, 54), q);
+        }
+        const origin = W([138, 206]);
+        const track = origin.clone().addScaledVector(up, -27);
+        const travel = c.clone().sub(origin).dot(n) + 14;
+        for (const z of [-36, 36]) {
+          const low = track.clone().addScaledVector(n, -42).setZ(z);
+          const high = track.clone().addScaledVector(n, 179).setZ(z);
+          const slider = track.clone().addScaledVector(n, travel).setZ(z);
+          rod(low, high, 3, mats.metal);
+          mesh(G.box, mats.frame, slider, V3(28, 11, 10), q);
+          const horn = base(14, 16).setZ(z);
+          tube(slider, horn, 6);
+          tube(horn, horn.clone().setZ(Math.sign(z) * 26), 5);
+          rod(horn, horn.clone().setZ(z * 1.7), 2.5, mats.metal);
+          disc(horn.clone().setZ(z * 1.3), 22, 6);
+          tube(low.clone().setY(4), low, 6);
+          tube(high.clone().setY(4), high, 7);
+          tube(V3(-103, 4, z), V3(high.x + 12, 4, z), 7);
         }
       }
       else if (o.k === 'smith') { // multipower: dos guías verticales a los lados con la barra enganchada en sus carros
@@ -642,12 +723,31 @@ const FIG3D = (() => {
         tube(V3(sx, 8, -50), V3(sx, 8, -4), 6); tube(V3(sx - 40, 8, -4), V3(sx + 60, 8, -4), 6); foot(sx + 60, -26, 26, 6); foot(sx - 40, -26, 26, 6);
         const k = bonePos('RightLeg'); tube(V3(k.x, k.y, -32), V3(sx, 140, -52), 4); pulley(V3(sx, 140, -52), X); }
       else if (o.k === 'mach' && o.kind === 'hack') { // guías de la sentadilla hack paralelas al respaldo, del suelo a por encima de los hombros
-        const hp = bonePos('Hips'), nk = bonePos('Neck'), d = nk.clone().sub(hp); d.z = 0; d.normalize(); const nb = V3(-d.y, d.x, 0); if (nb.x > 0) nb.negate();
-        const p0 = hp.clone().addScaledVector(nb, 26); p0.z = 0;
-        for (const z of [-36, 36]) { let a = p0.clone().addScaledVector(d, -160), b = p0.clone().addScaledVector(d, 120); if (a.y < 3) a = p0.clone().addScaledVector(d, -(p0.y - 3) / d.y); a.z = b.z = z; tube(a, b, 6); tube(V3(a.x, 3, z), a, 6); mesh(G.box, mats.steel, p0.clone().setZ(z).addScaledVector(d, 30), V3(10, 20, 10)); }
-        tube(V3(p0.x, 3, -40), V3(p0.x + 130, 3, -40), 6); tube(V3(p0.x, 3, 40), V3(p0.x + 130, 3, 40), 6); }
+        const axis = V3(-Math.sin(35 * Math.PI / 180), Math.cos(35 * Math.PI / 180), 0);
+        const origin = W([178, 135]).add(V3(-24, -17, 0));
+        const slide = bonePos('Hips').add(V3(-24, -17, 0)).addScaledVector(axis, 32);
+        tube(slide.clone().setZ(-38), slide.clone().setZ(38), 7);
+        for (const z of [-38, 38]) {
+          const low = origin.clone().addScaledVector(axis, -91).setZ(z);
+          const high = origin.clone().addScaledVector(axis, 124).setZ(z);
+          tube(high.clone().setY(5), high, 8);
+          tube(high.clone().setY(5), V3(78, 5, z), 8);
+          tube(low.clone().setY(5), low, 7);
+          rod(low, high, 3, mats.metal);
+          const carriage = slide.clone().setZ(z);
+          tube(carriage.clone().addScaledVector(axis, -14), carriage.clone().addScaledVector(axis, 14), 10);
+          rod(carriage, carriage.clone().setZ(z * 1.7), 3, mats.metal);
+          disc(carriage.clone().setZ(z * 1.35), 24, 6);
+        }
+      }
       else if (o.k === 'mach' && o.kind === 'lat') { // jalón: bastidor del asiento unido a la torre y soporte de la almohadilla de rodillas
-        const h = bonePos('Hips'), k = bonePos('RightLeg'); tube(V3(-50, 6, 0), V3(h.x + 10, 6, 0), 7); tube(V3(k.x + 4, k.y + 18, 0), V3(k.x + 4, 6, 0), 6); foot(k.x + 4, -26, 26, 6); }
+        const h = bonePos('Hips'), k = bonePos('RightLeg');
+        tube(V3(h.x - 24, 6, 0), V3(121, 6, 0), 7);
+        tube(V3(k.x + 4, k.y + 18, 0), V3(k.x + 4, 6, 0), 6);
+        foot(k.x + 4, -26, 26, 6);
+        tube(V3(121, 235, 0), V3(20, 235, 0), 7);
+        tube(V3(121, 194, 0), V3(75, 235, 0), 5);
+      }
       else if (o.k === 'db1') { const a = hand(true), b = hand(false), c = a.clone().lerp(b, .5); dumbbell(c, b.clone().sub(a).normalize().lengthSq() > .1 ? b.clone().sub(a).normalize() : gAx(true)); }
     }
     // Cada pieza se aparta del cuerpo (por su lado más fino) hasta no atravesarlo; luego se le ponen patas hasta el suelo.
@@ -704,6 +804,10 @@ const FIG3D = (() => {
     let direction = V3(Math.sin(32 * D), Math.sin(7 * D), Math.cos(32 * D));
     if (front) direction = V3(Math.cos(28 * D), Math.sin(7 * D), Math.sin(28 * D));
     if (backView) direction = V3(-.57, .2, .8);
+    if (f.id === 'lateral1') direction = V3(.78, .14, -.6);
+    if (f.id === 'abductor') direction = V3(-.34, .29, .9);
+    if (f.id === 'adductor') direction = V3(.94, .42, .24);
+    if (f.id === 'pulldown') direction = V3(-.72, .18, .56);
     if (benchView) direction = V3(.52, .68, .69);
     direction.normalize();
     const right = V3(0, 1, 0).cross(direction).normalize();
@@ -735,7 +839,7 @@ const FIG3D = (() => {
   };
   function thumbStep() {
     const e = queue.shift(); if (!e) return;
-    const f = FIG.pick(e.name); pose(f, .55, tagsFor(e.main)); shoot(RT, f, 1);
+    const f = FIG.pick(e.name); pose(f, .55, musclesFor(e)); shoot(RT, f, 1);
     const url = RT.domElement.toDataURL('image/png'); thumbs.set(e.name, url);
     document.querySelectorAll('img[data-t3]').forEach(img => { if (img.dataset.t3 === e.name) { img.src = url; img.classList.add('t3'); } });
     if (cur) hlKey = null; // la demo vuelve a pintar sus músculos
@@ -750,7 +854,7 @@ const FIG3D = (() => {
       const w = host.clientWidth, h = host.clientHeight, pr = Math.min(2, devicePixelRatio || 1);
       if (w && (R.domElement.width !== Math.round(w * pr) || R.domElement.height !== Math.round(h * pr))) { R.setPixelRatio(pr); R.setSize(w, h, false); }
       const id = host.dataset.fig3d;
-      if (!cur || cur.id !== id) { const e = (typeof allEx === 'function' ? allEx() : LIB).find(x => x.id === id); cur = e && { id, e, f: FIG.pick(e.name), tags: tagsFor(e.main) }; hlKey = null; }
+      if (!cur || cur.id !== id) { const e = (typeof allEx === 'function' ? allEx() : LIB).find(x => x.id === id); cur = e && { id, e, f: FIG.pick(e.name), tags: musclesFor(e) }; hlKey = null; }
       if (cur?.f) { const k = window.FIG_K ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? .55 : FIG.phase(t)); pose(cur.f, k, cur.tags); shoot(R, cur.f, w / h || 4 / 3); }
     } else cur = null;
     thumbStep();
@@ -779,7 +883,7 @@ const FIG3D = (() => {
   // Para revisar: imagen de un ejercicio en el instante k (az = giro extra de cámara en grados).
   api.shot = (name, k = .55, size = 360, az = 0, focus) => {
     const f = FIG.pick(name); if (!f) return null; const e = LIB.find(x => x.name === name);
-    const r = fit(f, 1), save = r.pos.clone(); pose(f, k, tagsFor(e?.main)); RT.setSize(size, size, false);
+    const r = fit(f, 1), save = r.pos.clone(); pose(f, k, musclesFor(e)); RT.setSize(size, size, false);
     if (az) r.pos.sub(r.c).applyAxisAngle(V3(0, 1, 0), az * Math.PI / 180).add(r.c);
     const sc = r.c.clone(); if (focus) { const g = focus === 'grip' ? grip('Right') : bonePos(focus); r.pos.sub(r.c).multiplyScalar(window.ZM || .3).add(g); r.c.copy(g); }
     shoot(RT, f, 1); r.pos.copy(save); r.c.copy(sc); const u = RT.domElement.toDataURL('image/png'); RT.setSize(176, 176, false); return u;

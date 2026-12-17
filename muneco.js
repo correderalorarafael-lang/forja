@@ -190,8 +190,8 @@ const FIG = (() => {
     pullup: { an: ['han', 214, -86], A: { t: 180, ua: 180, fa: 180, th: 8, sh: -28, ft: 60 }, B: { t: 172, ua: 26, fa: 172, th: 10, sh: -32, ft: 60, h: -12 },
       bg: () => bar([120, -86], [300, -86], 6, M.metal, 'across') },
     pulldown: { an: ['hip', 196, 196], A: { t: 184, ua: 166, fa: 168, th: 88, sh: -4 }, B: { t: 194, ua: -8, fa: 158, th: 88, sh: -4 },
-      bg: J => seat(162, 206, 56) + rect(J.kne[0] - 14, J.kne[1] - 30, 22, 14, 7) + tower(150) + bar([150, 26], [214, 26], 5, '#2c2b45') + mach('lat'),
-      fg: J => cable(J.han, [214, 30]) + latbar(J.han) },
+      bg: J => seat(162, 206, 56) + rect(J.kne[0] - 14, J.kne[1] - 30, 22, 14, 7, M.pad, { legs: 0 }) + tower(321) + (sink ? '' : bar([321, 26], [220, 26], 5, '#2c2b45')) + mach('lat'),
+      fg: J => cable(J.han, [220, 30]) + latbar(J.han) },
     seatedRow: { an: ['hip', 150, 214], A: { t: 158, ua: 86, fa: 88, th: 96, sh: 66, ft: 160 }, B: { t: 186, ua: -62, fa: 72, th: 96, sh: 66, ft: 160 },
       bg: J => rect(110, 224, 110, 12) + legs4(110, 220, 234) + bar([J.ank[0] + 22, 196], [J.ank[0] + 22, 250], 8, '#2c2b45') + tower(J.ank[0] + 46),
       fg: J => cable(J.han, [J.ank[0] + 40, 200]) + handle(J.han) },
@@ -237,8 +237,8 @@ const FIG = (() => {
       bg: () => flatBench(140, 300), fg: (J, eq) => eq === 'db' ? db(J.han) : plate(J.han, 13) },
     squat: { an: stand, A: { ...std, ua: -34, fa: 154 }, B: { t: 140, ua: -10, fa: 168, th: 84, sh: -22 }, fg: J => plate(off(J.sho, -6, -6), 17) },
     frontSquat: { an: stand, A: { ...std, ua: 108, fa: -72 }, B: { t: 158, ua: 112, fa: -70, th: 86, sh: -24 }, fg: J => plate(off(J.han, 2, -4), 17) },
-    hack: { an: ['ank', 230, 236], A: { t: -170, ua: 4, fa: 30, th: -8, sh: -8, ft: 80 }, B: { t: -150, ua: 6, fa: 40, th: 74, sh: -40, ft: 80 },
-      bg: J => pad2(off(J.hip, -16, 10), off(J.sho, -16, -4), 13) + bar(off(J.hip, -34, 80), off(J.sho, -38, -50), 6, '#2c2b45') + rect(J.ank[0] - 14, J.ank[1] + 6, 60, 10, 4) + shpads() + mach('hack') },
+    hack: { an: ['hip', 178, 135], A: { t: -145, ua: 4, fa: 30, th: 22, sh: 26, ft: 80 }, B: { t: -145, ua: 4, fa: 30, th: 74, sh: -40, ft: 80 },
+      bg: J => pad2(off(J.hip, -18, 13), off(J.sho, -18, 13), 11, { legs: 0 }) + rect(210, 247, 66, 10, 4) + shpads() + mach('hack') },
     legPress: { an: ['hip', 138, 206], A: { t: -122, ua: 30, fa: 40, th: 152, sh: 84, ft: 168 }, B: { t: -122, ua: 30, fa: 40, th: 112, sh: 110, ft: 196 },
       bg: J => pad2([120, 226], [70, 150], 15) + rect(100, 218, 70, 12) + bar([140, 230], [140, FLOOR], 7, '#2c2b45')
         + sled(off(J.ank, 10, -4)) },
@@ -285,7 +285,7 @@ const FIG = (() => {
     lateral1: { v: 'front', A: { ua: 6, fa: 8 }, B: { ua: 86, fa: 92 }, one: 1, bg: (J, eq) => eq === 'cable' ? tower(J.cx - 92) : '', fg: (J, eq) => eq === 'cable' ? cable(J.R.H, [J.cx - 86, 250]) + handle(J.R.H) : db(J.R.H) },
     shrug: { v: 'front', A: { ua: 8, fa: 6, lift: 0 }, B: { ua: 8, fa: 6, lift: 16 }, fg: J => db(J.R.H) + db(J.L.H) },
     crossover: { v: 'front', A: { ua: 80, fa: 88, hx: 4 }, B: { ua: 34, fa: -56, hx: 34 }, fg: J => cable(J.R.H, [J.cx + 150, 34]) + cable(J.L.H, [J.cx - 150, 34]), bg: J => tower(J.cx + 150) + tower(J.cx - 150) },
-    pecDeck: { an: ['hip', 196, 196], arc: [72, 80, -14, 4], A: { t: 182, th: 88, sh: -4, pv: [1, 0, 0] }, B: { t: 182, th: 88, sh: -4, pv: [.15, 0, 1] },
+    pecDeck: { an: ['hip', 196, 196], arc: [72, 80, -8, 4], A: { t: 182, th: 88, sh: -4, pv: [1, 0, 0] }, B: { t: 182, th: 88, sh: -4, pv: [.15, 0, 1] },
       bg: J => seat(166, 207, 52) + pad2(off(J.hip, -18, 6), off(J.sho, -18, -10), 13) + pecdeck(), fg: J => handle(J.han) },
     abductor: { v: 'front', A: { ua: 12, fa: 20, seat: 1, kx: 18 }, B: { ua: 12, fa: 20, seat: 1, kx: 46 }, bg: J => rect(J.cx - 46, J.hipY + 6, 92, 12) + back() + kpad('out') },
     adductor: { v: 'front', A: { ua: 12, fa: 20, seat: 1, kx: 46 }, B: { ua: 12, fa: 20, seat: 1, kx: 18 }, bg: J => rect(J.cx - 46, J.hipY + 6, 92, 12) + back() + kpad('in') },
@@ -461,7 +461,22 @@ const FIG = (() => {
   function pose(id, eq, k) {
     const tp = T[id], [A_, B_] = AB(tp, eq), p = arc(tp, lerp(A_, B_, ease(k)), ease(k));
     let J;
-    if (tp.v === 'front') { J = front(p); if (tp.one) J.L = front(tp.A).L; } else J = side(p, tp.an);
+    if (id === 'hack') {
+      const travel = 54 * ease(k);
+      const hip = ['hip', 178 + travel * Math.sin(35 * D), 135 + travel * Math.cos(35 * D)];
+      p.fT = p.fT2 = [230, 236];
+      J = side(p, hip);
+    } else if (id === 'legPress' || id === 'legPress1' || id === 'calfPress') {
+      const calf = id === 'calfPress';
+      const reach = calf ? 117 : 86 + 32 * ease(k);
+      p.fT = [138 + reach * Math.cos(38 * D), 206 - reach * Math.sin(38 * D)];
+      if (id !== 'legPress1') p.fT2 = p.fT;
+      if (!calf) p.ft = 218;
+      J = side(p, tp.an);
+    } else if (tp.v === 'front') {
+      J = front(p);
+      if (tp.one) J.L = front(tp.A).L;
+    } else J = side(p, tp.an);
     sink = []; try { tp.bg && tp.bg(J, eq); tp.fg && tp.fg(J, eq); } finally { var eqp = sink; sink = null; }
     return { J, p, front: tp.v === 'front', one: !!tp.one, eq: eqp };
   }
