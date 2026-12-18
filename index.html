@@ -128,13 +128,6 @@ nav button b{display:block;font-size:20px}nav button.on{color:var(--acc)}
 .ro-list{position:absolute;left:16px;right:16px;max-width:608px;margin:0 auto}
 .ro-row{position:absolute;left:0;right:0;height:50px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-weight:600;transition:transform .2s cubic-bezier(.2,.9,.25,1)}
 .ro-row.lift{transition:none;z-index:2;border-color:var(--acc);box-shadow:0 12px 28px rgba(0,0,0,.5)}
-.demo{position:relative;aspect-ratio:4/3;background:#fff;border-radius:16px;overflow:hidden;margin:10px 0}
-.demo.fig{background:radial-gradient(ellipse at 50% 38%,#383b3e,#1c1e20 70%);border:1px solid rgba(35,77,219,.14)}.demo .fig3d,.demo .figdemo{position:absolute;inset:0;width:100%;height:100%}
-.thumb.fig{background:radial-gradient(circle at 50% 40%,#383b3e,#242628);object-fit:cover}
-.demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.demo img+img{animation:swap 2.6s ease-in-out infinite}
-@keyframes swap{0%,35%{opacity:0}50%,85%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.demo img+img{animation:none;opacity:0}}
 .how{margin:8px 0 0;padding-left:22px}.how li{margin:6px 0}
 .tip{background:rgba(35,77,219,.1);border-radius:10px;padding:10px;margin:10px 0 0}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -393,7 +386,7 @@ body:has(#rest.show) main{padding-bottom:200px}
   .sh,.set{grid-template-columns:26px minmax(0,1fr) 50px 42px 32px 34px;gap:4px}
 }
 
-.demo.fig{aspect-ratio:1.28;margin:0 0 16px}.exercise-technique{box-shadow:none}.exercise-technique h3{margin-top:0}.exercise-note{margin-top:12px}.btn:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
+.exercise-technique{box-shadow:none}.exercise-technique h3{margin-top:0}.exercise-note{margin-top:12px}.btn:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
 /* Cobalto */
 body,header{background:var(--bg)}
 header,main{padding-inline:max(20px,calc((100% - 608px)/2))}
@@ -410,7 +403,6 @@ nav button{font-size:12px;font-weight:550}
 .card,.tile,#ask .in,#rest{background:white;border-color:var(--line);box-shadow:0 5px 16px #13213a09}
 #rest{box-shadow:0 4px 24px #13213a25}
 #toast,#ask .ask-actions .btn.danger{color:white}
-.thumb.fig,.demo.fig{background:#e7edf9;border:0;border-radius:12px}
 .today-title h2,.cobalt h2{margin:0;font-size:29px;letter-spacing:-.045em;line-height:1.2}
 .today-title small:first-letter{text-transform:uppercase}
 .weekstrip{grid-template-columns:repeat(7,minmax(0,38px));justify-content:space-between;margin:16px 0 18px}
@@ -467,11 +459,9 @@ nav button{font-size:12px;font-weight:550}
   <h3>Temporizador de descanso</h3><small id="wheelEx"></small>
   <div class="wheel"><div class="wsel"></div><div class="wlist" id="wlist" tabindex="0"></div></div>
   <button class="btn wide" data-a="wheelDone">Listo</button></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="ejercicios.js"></script><script src="muneco.js"></script><script src="muneco3d.js"></script>
+<script src="ejercicios.js"></script>
 <script>
-const VERSION = 56; // súbelo junto con C en sw.js
+const VERSION = 57; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -706,13 +696,11 @@ function exCard(it, i) {
     <button class="btn ghost wide" style="margin-top:8px" data-a="addSet" data-i="${i}">+ Añadir serie</button>
   </div>`;
 }
-// Sin carga diferida: al re-pintar (p. ej. al marcar ✓) la foto sale al instante desde la caché, sin parpadeo.
-// Miniatura: el muñeco 3D en la postura del ejercicio (mientras se dibuja, el muñeco plano); sin plantilla, la inicial.
 const illustrated = e => e.img && /^b\d+$/.test(e.id);
 const thumb = e => {
-  if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.id}-tn.jpg" alt="" onerror="this.onerror=null;this.src=FIG.thumbUrl(ex('${e.id}').name)">`;
-  const u = (FIG3D.ok && FIG3D.thumb(e)) || FIG.thumbUrl(e.name);
-  return u ? `<img class="thumb fig" data-t3="${esc(e.name)}" src="${u}" alt="" decoding="sync">` : `<span class="thumb ph">${esc((e.name || '?')[0])}</span>`; };
+  if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.id}-tn.jpg" alt="">`;
+  return `<span class="thumb ph">${esc((e.name || "?")[0])}</span>`;
+};
 const restTxt = s => !s ? 'sin descanso' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 // mode: 'restStep' = ejercicio del entreno en curso, 'rtRest' = ejercicio del editor de rutinas
 const restStepper = (mode, i, v) => `<button class="restchip" data-a="restPick" data-m="${mode}" data-i="${i}">${uiIcon('timer')} Descanso: <b>${v ? restTxt(v) : 'sin descanso'}</b></button>`;
@@ -1167,15 +1155,14 @@ function pEjercicios() {
     <button class="btn wide" data-a="addCustom">Crear</button>`];
 }
 function exerciseVisual(e) {
-  const animation = () => FIG.pick(e.name) ? `<div class="demo fig" role="img" aria-label="Animación de ${esc(e.name)}">${FIG3D.ok ? FIG3D.demo(e) : FIG.demo(e.name)}</div>` : '';
-  if (!illustrated(e)) return animation();
-  const phase = V.phase || 'both';
-  const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final'], ['anim','3D']];
+  if (!illustrated(e)) return '';
+  const phase = ['0','1'].includes(V.phase) ? V.phase : 'both';
+  const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final']];
   const photos = [0,1].filter(i => phase === 'both' || phase === String(i)).map(i => {
     const url = `img/azul/${e.id}-${i}.jpg`;
-    return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}" onerror="this.onerror=null;this.src=FIG.thumbUrl(ex('${e.id}').name)"></a>`;
+    return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}"></a>`;
   }).join('');
-  return `<section class="exercise-photos">${phase === 'anim' ? animation() : `<div class="angles">${photos}</div>`}
+  return `<section class="exercise-photos"><div class="angles">${photos}</div>
     <div class="phase-buttons" role="group" aria-label="Vista del ejercicio">${modes.map(([key,label])=>`<button data-a="showPhase" data-phase="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</div></section>`;
 }
 function pEjercicio() {
@@ -1233,8 +1220,7 @@ function pAjustes() {
         ${acct.synced ? `Última sincronización: ${new Date(acct.synced).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
       <button class="btn ghost wide" data-a="syncNow">${uiIcon('cloud')} Sincronizar ahora</button><button class="btn danger wide" data-a="logout">Cerrar sesión</button>`
       : `<p class="muted">Inicia sesión con Google para guardar tus datos en la nube.</p><div id="gbtn"></div>`}</div>
-    <p class="muted">Forja versión ${VERSION}</p>
-    <p class="muted" style="font-size:12px">Muñeco 3D basado en «Male base muscular anatomy» de CharacterZone (Sketchfab), licencia CC BY 4.0. Modificado: cabeza, esqueleto y pantalón.</p>`];
+    <p class="muted">Forja versión ${VERSION}</p>`];
 }
 // --- calculadora de discos ---
 const PLATES = [[25, '#d33b3b'], [20, '#2f6fe0'], [15, '#e8c21a'], [10, '#2fa84f'], [5, '#e9e9e9'], [2.5, '#3a3a3a'], [1.25, '#a9a9a9']];
@@ -2109,9 +2095,6 @@ document.addEventListener('scroll', e => {
   sl.nextElementSibling?.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === k));
 }, true);
 render();
-// Muñeco 3D: se carga aparte; al estar listo se repinta para cambiar el muñeco plano por el 3D.
-window.onFig3d = () => render();
-FIG3D.start();
 sync(); // al abrir: trae lo de otros dispositivos y sube lo de este
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 </script>
