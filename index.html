@@ -242,7 +242,7 @@ button,.tap{transition:transform .14s cubic-bezier(.3,.7,.4,1),background-color 
 button:active:not(:disabled),.tap:active{transform:scale(.97)}
 .btn:active:not(:disabled){opacity:.88}
 .card{transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease}
-@media(hover:hover){.card.tap:hover,.routine-card:hover{border-color:rgba(35,77,219,.3);box-shadow:0 10px 28px rgba(0,0,0,.16)}.btn:not(:disabled):hover{transform:translateY(-1px)}}
+@media(hover:hover){.card.tap:hover{border-color:rgba(35,77,219,.3);box-shadow:0 10px 28px rgba(0,0,0,.16)}.btn:not(:disabled):hover{transform:translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* --- FORJA: jerarquía y uso diario --- */
@@ -286,12 +286,6 @@ nav button b{font-size:19px}
 .section-head small{font-size:11px}
 .quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 23px}
 .quick-actions .tile{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:10px 7px;font-size:12px}
-.routine-card{padding:15px;margin:9px 0;border-radius:17px}
-.routine-card .routine-top{display:flex;align-items:center;gap:10px}
-.routine-card .routine-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:13px;background:rgba(35,77,219,.12);color:var(--acc);font-size:17px}
-.routine-card .routine-name{flex:1;min-width:0;font-size:15px}
-.routine-card .routine-meta{margin:7px 0 12px 48px;color:var(--mut);font-size:12px;line-height:1.45}
-.routine-card .btn{width:100%;margin:0;padding:11px}
 .folder{margin:12px 0 18px}
 .folder.fresh{animation:tarjeta-in .34s cubic-bezier(.2,.85,.24,1)}
 .fhead{font-size:11px;letter-spacing:.1em;color:#57657a}
@@ -413,8 +407,6 @@ nav button{font-size:12px;font-weight:550}
 .cobalt{background:#234bda;color:white;border-radius:20px;padding:22px;font-size:14px}
 .cobalt strong{font-size:12px;letter-spacing:.07em;text-transform:uppercase}
 .cobalt h2{margin:8px 0;overflow-wrap:anywhere}
-.weekly-ring{flex:none;padding:6px;border-radius:50%;background:conic-gradient(white var(--pct),#ffffff38 0)}
-.weekly-ring b{display:grid;place-items:center;background:#234bda;min-width:72px;aspect-ratio:1;border-radius:50%;font-size:19px}
 .cobalt .btn{width:100%;margin-top:19px;background:white;color:var(--acc);min-height:54px;font-size:16px;border-radius:12px}
 .cobalt .btn svg{margin-left:8px}
 .preview-head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px}
@@ -434,6 +426,104 @@ nav button{font-size:12px;font-weight:550}
 .phase-buttons button{flex:1;padding:0 3px;min-height:44px;background:transparent;border:none;border-radius:10px;font-size:13px;font-weight:650;cursor:pointer}
 .phase-buttons button[aria-pressed=true]{background:var(--acc);color:white}
 .guide-link{display:block;text-align:center;margin:0 0 14px;color:var(--acc);font-weight:600;text-decoration:none;padding:10px}
+/* Cobalto · jerarquía y superficies */
+:root{--bg:#fff;--line:#e4e8ef;--txt:#101d35;--mut:#55647c;--acc:#204ddd;--soft:#f3f6fb}
+body{letter-spacing:-.012em}
+h2,header h1{letter-spacing:-.04em}
+header:not(.home) #title:before{display:none}
+header:not(.home) #title{font-size:21px;overflow-wrap:anywhere}
+header:not(.home) .row{flex:none}
+header.home #title{font-size:24px;letter-spacing:-.06em;font-style:italic}
+.home #avatar{background:var(--soft);border:0;color:var(--acc)}
+header.home~main{padding-top:22px}
+.today-title h2{font-size:clamp(22px,6.6vw,28px)}
+.today-title h2:first-letter{text-transform:uppercase}
+.week-goal{font-size:13px;color:var(--mut);white-space:nowrap}
+.week-goal b{color:var(--txt);font-variant-numeric:tabular-nums}
+.weekstrip{margin:14px 0 20px}
+.wd{gap:4px}
+.wd i{font-size:15px;font-weight:600}
+.cobalt{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;padding:22px 20px 18px;background:#1d49dd}
+.plates-art{position:absolute;z-index:-1;right:-14px;top:-8px;width:min(47%,178px);opacity:.88;transform:rotate(-9deg)}
+.hero-info{width:65%;min-height:92px;line-height:1.45;text-wrap:pretty}
+.hero-info strong{display:block;color:#e3edff;letter-spacing:.1em;font-size:11px;overflow-wrap:anywhere}
+.hero-info h2{font-size:clamp(29px,8.5vw,39px);line-height:1.04;letter-spacing:-.05em;margin:10px 0;font-weight:780}
+.cobalt .btn{display:flex;align-items:center;justify-content:space-between;margin-top:18px;min-height:50px;border-radius:10px;padding:12px 17px}
+.preview-head h2,.section-head h2{font-size:20px;letter-spacing:-.04em}
+.preview-ex{padding:10px 0;font-weight:650;font-size:16px;letter-spacing:-.022em}
+.preview-ex small{letter-spacing:0;font-size:13px}
+.preview-ex>.ui-icon{color:#75839a;width:17px}
+.thumb.azul{border:none}
+.preview-ex .thumb,.ex-head .thumb,.li .thumb.azul{width:56px;height:56px}
+nav button.on{font-weight:750}
+nav button.on .ui-icon{stroke-width:2.25}
+.card,.tile,.btn{box-shadow:none}
+.card{border-radius:14px;margin:12px 0}
+.btn.ghost{border-color:var(--line)}
+.btn,.btn.big{border-radius:11px}
+.quick-actions{gap:0;margin:6px 0 22px}
+.quick-actions .tile{border:0;gap:6px;min-height:76px;font-weight:550}
+.quick-actions .tile+.tile{position:relative}
+.quick-actions .tile+.tile:before{content:"";position:absolute;left:0;top:24%;height:52%;border-left:1px solid var(--line)}
+.folder.isOn{border:0;padding:0;background:none}
+.folder .fhead{font-size:15px;font-weight:650;letter-spacing:-.02em;color:var(--txt);text-transform:none}
+.folder>.row{border-bottom:1px solid var(--line)}
+.routine-line,.routine-link{display:flex;align-items:center;gap:0}
+.routine-line{padding:12px 0;border-bottom:1px solid var(--line)}
+.routine-link,.run-routine,.plate-tools{background:none;border:none;padding:0;cursor:pointer}
+.routine-link{flex:1;min-width:0;gap:12px;text-align:left}
+.routine-link b{display:block;font-size:16px;overflow-wrap:anywhere;letter-spacing:-.025em}
+.routine-link small{display:block;margin-top:3px;font-size:13px}
+.routine-day,.run-routine{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--acc)}
+.routine-day{background:var(--soft);border-radius:10px;font-size:13px;font-weight:700}
+.routine-day.due{background:var(--acc);color:white}
+.run-routine svg{width:17px}
+.icon.dots{margin:0;align-items:center;color:var(--mut)}
+.work-summary{margin:0 0 20px}
+.work-summary .title-in{font:700 21px/1.18 system-ui;color:var(--txt);letter-spacing:-.04em;margin:0;min-width:0;resize:none;field-sizing:content;scrollbar-width:none;max-height:5.9em;overflow-wrap:anywhere;flex:1}
+.work-summary .title-in:focus{outline:2px solid var(--acc);outline-offset:3px}
+.plate-tools{display:flex;gap:5px;align-items:center;color:var(--acc);font-size:14px;min-height:44px;font-weight:600}
+.plate-tools svg{width:17px}
+.work-summary .stats{margin:10px 0 14px;gap:6px}
+.work-summary .stats b{font-size:20px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.work-summary .stats>div:first-child b{color:var(--acc)}
+.work-summary small{font-size:13px;letter-spacing:0;font-weight:500}
+.pbar{background:#e8eefb;height:5px}
+.pbar i{background:var(--acc)}
+.excard{padding:8px 12px 12px;margin:14px -5px}
+.ex-head{padding-bottom:6px}
+.ex-head .exname{font-size:16px;color:var(--txt);letter-spacing:-.02em}
+.excard .restchip{margin:0;background:none;border:0;padding:0 4px;min-height:44px;color:var(--mut);font-size:13px}
+.excard .restchip svg{width:17px}
+.excard .sh{margin:4px 0;font-size:12px;letter-spacing:0}
+.set input,.rpe{background:var(--soft);border-color:transparent}
+.excard [data-a="addSet"]{background:var(--soft);color:var(--acc);border:0;font-size:14px}
+.set-help{font-size:13px}
+.profile-head{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.profile-head .avatar{background:var(--soft);color:var(--acc);border:0;width:72px;height:72px}
+.chips{scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.guide-link{text-align:left;margin:0 0 8px;padding:6px 0 12px;font-size:15px}
+@media(max-width:370px){
+ .cobalt{padding:18px 15px 15px}.hero-info{font-size:13px}.plates-art{right:-14px;top:3px}
+ .work-summary .stats b{font-size:17px}.excard{padding-inline:7px}.excard .sh{font-size:11px}
+ header:not(.home) #title{font-size:17px}.week-goal{font-size:12px}
+}
+.home #avatar{padding:0;overflow:hidden}
+#avatar img{width:100%;height:100%;object-fit:cover}
+.profile-tools{margin:8px 0 20px}
+.profile-tools .tile{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 2px;min-height:54px;font-size:15px;gap:14px}
+.profile-tools .tile svg:last-child{margin-left:auto;color:var(--mut);width:16px}
+.profile-head b{overflow-wrap:anywhere}
+.week-goal{font-variant-numeric:tabular-nums}
+@media(min-width:440px){.hero-info{min-height:110px}.plates-art{top:-14px;right:-5px}}
+@media(max-width:370px){
+ #rest{column-gap:5px;padding-inline:8px}
+ #rest .ring{width:37px;height:37px}
+ #rest .btn{min-width:44px;padding-inline:7px;min-height:44px}
+ #restclock{font-size:21px}
+ .rinfo small{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -461,7 +551,7 @@ nav button{font-size:12px;font-weight:550}
   <button class="btn wide" data-a="wheelDone">Listo</button></div></div>
 <script src="ejercicios.js"></script>
 <script>
-const VERSION = 57; // súbelo junto con C en sw.js
+const VERSION = 58; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -622,7 +712,7 @@ function render() {
   const [title, html] = pages[V.p]();
   $('#title').textContent = title;
   $('header').classList.toggle('home', V.p === 'inicio');
-  $('#avatar').textContent = S.profile.name.trim().charAt(0).toUpperCase() || 'F';
+  $('#avatar').innerHTML = S.profile.photo ? `<img alt="" src="${esc(S.profile.photo)}">` : esc(S.profile.name.trim().charAt(0).toUpperCase()) || uiIcon('user');
   $('nav [data-tab="entreno"]').lastChild.textContent = S.active ? 'Entreno' : 'Rutinas';
   $('#finishBtn').hidden = !(S.active && V.p === 'entreno');
   $('#view').innerHTML = html;
@@ -640,11 +730,19 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 function pEntreno() {
   const a = S.active;
   if (!a) {
-    const rCard = r => `<div class="card routine-card">
-      <div class="routine-top"><span class="routine-icon" aria-hidden="true">${uiIcon('weight')}</span><b class="tap routine-name" data-a="viewRoutine" data-id="${r.id}">${esc(r.name)}</b>
-        <button class="icon dots" data-a="routineMenu" data-id="${r.id}" aria-label="Opciones de la rutina">⋮</button></div>
-      <p class="routine-meta tap clamp" data-a="viewRoutine" data-id="${r.id}">${r.items.length} ejercicios · ${esc(r.items.slice(0, 3).map(it => ex(it.exId).name).join(' · '))}${r.items.length > 3 ? ' · …' : ''}</p>
-      <button class="btn" data-a="startRoutine" data-id="${r.id}">Empezar rutina <span aria-hidden="true">→</span></button></div>`;
+    const rCard = r => {
+      const day = dayOf(r), today = day === todayIdx() && pool().some(x=>x.id===r.id);
+      const short = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][day];
+      const title = routineTitle(r);
+      return `<div class="routine-line">
+        <button class="routine-link" data-a="viewRoutine" data-id="${r.id}" aria-label="Ver ${esc(r.name)}">
+          <span class="routine-day ${today?'due':''}">${short || uiIcon('weight')}</span>
+          <span><b>${esc(title)}</b><small>${r.items.length} ejercicio${r.items.length===1?'':'s'} · ${r.items.reduce((t,it)=>t+Number(it.sets),0)} series</small></span>
+        </button>
+        <button class="run-routine" data-a="startRoutine" data-id="${r.id}" title="Empezar rutina" aria-label="Empezar ${esc(r.name)}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 4a1.5 1.5 0 0 1 2.3-1.3l10 6a1.5 1.5 0 0 1 0 2.6l-10 6A1.5 1.5 0 0 1 5 16Z"/></svg></button>
+        <button class="icon dots" data-a="routineMenu" data-id="${r.id}" aria-label="Opciones de ${esc(r.name)}">⋮</button>
+      </div>`;
+    };
     const loose = S.routines.filter(r => !S.folders.some(f => f.id === r.folder));
     return ['Rutinas', `
       <button class="btn big" data-a="startEmpty">+ Entreno libre</button>
@@ -657,15 +755,15 @@ function pEntreno() {
       ${loose.length ? (S.folders.length ? `<div class="fhead">Mis rutinas <small>(${loose.length})</small></div>` : '') + loose.map(rCard).join('') : ''}
       ${S.routines.length ? '' : `<div class="home-empty"><span class="empty-mark" aria-hidden="true">${uiIcon('weight')}</span><div><b>Aún no tienes rutinas</b><p>Crea una, impórtala o guarda como rutina un entreno terminado.</p></div></div>`}`];
   }
-  return ['Entreno en curso', `
-    <div class="card">
-      <input class="title-in" data-w="name" value="${esc(a.name)}" aria-label="Nombre del entreno">
-      <div class="stats"><div><small>Duración</small><b id="elapsed"></b></div><div><small>Volumen</small><b id="vol">${fmtKg(vol(a))}</b></div><div><small>Series</small><b id="nsets">${fmt(nsets(a))}</b></div></div>
-      ${setCount(a) ? `<div class="pbar big"><i style="width:${doneCount(a) / setCount(a) * 100}%"></i></div><small class="pbar-txt">${doneCount(a) === setCount(a) ? `${uiIcon('check')} Todas las series hechas · ¡a terminar!` : `${doneCount(a)} de ${setCount(a)} series · ${Math.round(doneCount(a) / setCount(a) * 100)} %`}</small>` : ''}
-      <div class="row between" style="margin-top:10px"><small>${S.workouts.length < 5 ? 'Toca el nº de serie para cambiar su tipo. Desliza una serie a la izquierda para borrarla.' : ''}</small>
-        <button class="btn ghost sm" data-a="openDiscos">${uiIcon('calculator')} Discos</button></div>
-    </div>
+  return ['Entreno', `
+    <section class="work-summary">
+      <div class="row between"><textarea class="title-in" data-w="name" rows="2" enterkeyhint="done" aria-label="Nombre del entreno">${esc(a.name)}</textarea>
+      <button class="plate-tools" data-a="openDiscos">${uiIcon('calculator')} Discos</button></div>
+      <div class="stats"><div><small>Tiempo</small><b id="elapsed"></b></div><div><small>Volumen</small><b id="vol">${fmtKg(vol(a))}</b></div><div><small>Series</small><b><span id="nsets">${fmt(doneCount(a))}</span> <small>/ ${setCount(a)}</small></b></div></div>
+      ${setCount(a) ? `<div class="pbar" role="progressbar" aria-label="Series completadas" aria-valuenow="${doneCount(a)}" aria-valuemax="${setCount(a)}"><i style="width:${doneCount(a) / setCount(a) * 100}%"></i></div>` : ''}
+    </section>
     ${a.items.map(exCard).join('')}
+    ${a.items.length && S.workouts.length < 5 ? '<p class="muted set-help">Toca el número de una serie para cambiar su tipo o deslízala a la izquierda para borrarla.</p>' : ''}
     <button class="btn ghost wide" data-a="pick" data-mode="workout">+ Añadir ejercicio</button>
     `];
 }
@@ -892,6 +990,28 @@ function nextRoutine() {
 const ago = t => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
 const delta = (a, b) => { if (!b) return a ? '<span class="dl up">nuevo</span>' : ''; const p = pct(a, b); if (!p) return ''; return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '+' : ''}${p} %</span>`; };
 const setCount = a => a.items.reduce((t, it) => t + it.sets.length, 0), doneCount = a => a.items.reduce((t, it) => t + it.sets.filter(s => s.done).length, 0);
+// Discos grabados en la cabecera de la sesión.
+const platesArt = `<svg class="plates-art" viewBox="0 0 202 174" aria-hidden="true">
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#adc9ff"/><stop offset=".25" stop-color="#628fff"/><stop offset=".6" stop-color="#1939bc"/><stop offset="1" stop-color="#102783"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#729dff"/><stop offset=".5" stop-color="#305aee"/><stop offset="1" stop-color="#102c9b"/></linearGradient>
+    <g id="disc">
+      <path d="M-23-86H0A86 86 0 0 1 0 86H-23a86 86 0 0 1 0-172" fill="url(#rim)" stroke="#1737ad" stroke-width="2"/>
+      <circle r="85" fill="url(#face)" stroke="#93b9ff" stroke-width="2"/>
+      <circle r="73" stroke="#2349d5" stroke-width="6" fill="none"/>
+      <circle r="69" stroke="#83abff" stroke-width="2" fill="none"/>
+      <circle r="42" fill="#2047d3" stroke="#81a6ff" stroke-width="2"/>
+      <circle r="31" fill="url(#rim)"/>
+      <circle r="22" fill="#132f9b" stroke="#8eb6ff" stroke-width="3"/>
+      <path id="arc" d="M-57 0a57 57 0 1 1 114 0" fill="none"/>
+      <text fill="#bed6ff" font-size="16" font-weight="900" letter-spacing="3" text-anchor="middle" dy="6"><textPath href="#arc" startOffset="50%">FORJA</textPath></text>
+      <path d="M-61 0h12m98 0h12" stroke="#aecaff" stroke-width="4"/>
+    </g>
+  </defs>
+  <g transform="translate(145 87) rotate(24) scale(.76 1)">
+    <use href="#disc" x="-54"/><use href="#disc" x="-27"/><use href="#disc"/>
+  </g></svg>`;
+const routineTitle = session => session?.name.replace(/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b[\s·:–—-]*/i,'') || session?.name;
 function pInicio() {
   const now = new Date(), mon = monday(now), today = todayIdx();
   const days = new Set(S.workouts.filter(w => w.start >= mon && w.start <= now).map(w => (new Date(w.start).getDay()+6)%7));
@@ -905,16 +1025,15 @@ function pInicio() {
     return `<div class="wd ${days.has(i)?'on':''} ${i===today?'today':''}" role="img" aria-label="${label}${days.has(i)?', entrenado':''}" ${i===today?'aria-current="date"':''}><small>${letter}</small><i>${days.has(i)?uiIcon('check'):d.getDate()}</i></div>`;
   }).join('');
   const count = a ? doneCount(a) : days.size, goal = a ? setCount(a) : planned.size;
-  const unit = a ? 'series' : 'días entrenados esta semana';
-  const progress = goal ? `<div class="weekly-ring" role="img" aria-label="${count} de ${goal} ${unit}" style="--pct:${Math.min(100,count/goal*100)}%"><b>${count} / ${goal}</b></div>` : '';
+  const progress = goal ? `<span class="week-goal"><b>${count} / ${goal}</b> ${a?'series':'días'}</span>` : '';
   const label = a ? 'En curso' : later ? (nx.doneToday?'Hoy completado':'Hoy descanso')+' · '+nx.when : 'Tu rutina';
   const sets = a ? setCount(a) : r?.items.reduce((sum,it)=>sum+Number(it.sets),0);
-  const title = session?.name.replace(/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b[\s·:–—-]*/i,'') || session?.name;
-  const focus = session ? `<section class="cobalt"><div class="row between"><div>
-    <strong>${label}</strong><h2>${esc(title)}</h2>
-    <div>${session.items.length} ejercicio${session.items.length===1?'':'s'} · ${sets} serie${sets===1?'':'s'}${a?' · <span id="elapsed"></span>':''}</div></div>${progress}</div>
+  const title = session && routineTitle(session);
+  const focus = session ? `<section class="cobalt">${platesArt}<div class="hero-info">
+    <strong>${!a && !later && activeFolder() ? esc(activeFolder().name) : label}</strong><h2>${esc(title)}</h2>
+    <div>${session.items.length} ejercicio${session.items.length===1?'':'s'} · ${sets} serie${sets===1?'':'s'}${a?' · <span id="elapsed"></span>':''}</div></div>
     <button class="btn" ${a?'data-tab="entreno"':`data-a="startRoutine" data-id="${r.id}"`}>${a?'Continuar entreno':later?'Adelantar rutina':'Empezar entreno'} ${uiIcon('arrow')}</button></section>`
-    : `<section class="cobalt"><strong>Primer paso</strong><h2>Tu primer entreno</h2>Elige tus ejercicios y guarda una rutina para repetirla.
+    : `<section class="cobalt">${platesArt}<div class="hero-info"><strong>Hoy</strong><h2>Tu primera rutina</h2>Elige los ejercicios y las series.</div>
       <button class="btn" data-a="newRoutine">Crear rutina ${uiIcon('arrow')}</button></section>
       <button class="btn ghost wide" data-a="startEmpty">Entreno libre</button>`;
   const list = session?.items.length ? `<div class="preview-head"><h2>${later?'Próxima sesión':'Ejercicios de hoy'}</h2>
@@ -924,25 +1043,24 @@ function pInicio() {
       const detail = a ? it.sets.filter(s=>s.done).length+' de '+n+' series' : n+(n===1?' serie':' series')+(it.reps?' · '+esc(it.reps)+' reps':'');
       return `<button class="li preview-ex" data-a="openEx" data-id="${e.id}">${thumb(e)}<span>${esc(e.name)}<small>${detail}</small></span>${uiIcon('chevron')}</button>`;
     }).join('')}` : '';
-  return ['FORJA', `<div class="today-title row between"><h2>Hoy</h2><small>${date}</small></div>
+  return ['FORJA', `<div class="today-title row between"><h2>${date}</h2>${progress}</div>
     <div class="weekstrip">${strip}</div>${focus}${list}`];
 }
 let pMetric = 'dur', histN = 5;
 function pPerfil() {
   const p = S.profile, prs = prCounts(), total = Object.values(prs).reduce((a, b) => a + b, 0);
-  return [p.name || 'Perfil', `
-    <div class="card row" style="gap:16px">
+  return ['Perfil', `
+    <div class="profile-head row" style="gap:16px">
       <button class="avatar" data-a="photoPick" aria-label="Cambiar foto de perfil">${p.photo ? `<img src="${p.photo}" alt="">` : uiIcon('user')}</button>
       <input type="file" id="photoFile" accept="image/*" hidden>
       <div style="flex:1;min-width:0"><div class="row between"><b style="font-size:20px">${esc(p.name || 'Tu nombre')}</b>
         <button class="icon" data-a="nameEdit" aria-label="Cambiar nombre">${uiIcon('edit')}</button></div>
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
-    ${acct ? `<p class="muted">${uiIcon('cloud')} Guardado en tu cuenta de Google (${esc(acct.email)})</p>` : `<div class="card"><h3>${uiIcon('cloud')} Guarda tu cuenta</h3>
-      <p class="muted">Inicia sesión para guardar tus entrenos en la nube y recuperarlos si cambias de móvil.</p><div id="gbtn"></div></div>`}
-    ${weeklyChart(pMetric, true)}
-    <h2>Información</h2>
-    <div class="tiles"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios</button>
-      <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario</button></div>
+    ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
+    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
+      <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button></div>
+    ${acct ? `<p class="muted">${uiIcon('cloud')} Guardado en tu cuenta de Google (${esc(acct.email)})</p>` : `<div class="card"><h3>${uiIcon('cloud')} Copia de seguridad</h3>
+      <p class="muted">Sincroniza tus entrenos con Google para recuperarlos si cambias de móvil.</p><div id="gbtn"></div></div>`}
     <div class="section-head"><h2>Historial</h2>${S.workouts.length ? `<small>${S.workouts.length} ${S.workouts.length === 1 ? 'sesión' : 'sesiones'}</small>` : ''}</div>
     ${S.workouts.slice(0, histN).map(w => feedCard(w, prs[w.id])).join('') || '<p class="muted">Cuando termines un entreno, aparecerá aquí.</p>'}
     ${S.workouts.length > histN ? `<button class="btn ghost wide" data-a="histMore">Ver más (${S.workouts.length - histN})</button>` : ''}`];
@@ -1555,7 +1673,7 @@ function nextUp() { // primera serie sin hacer, en el orden del entreno
   for (let i = 0; i < a.items.length; i++) { const j = a.items[i].sets.findIndex(s => !s.done); if (j >= 0) return { i, j, sg: suggest(a.items[i], j) }; }
   return null;
 }
-function updStats() { const a = S.active; if ($('#vol')) { $('#vol').textContent = fmtKg(vol(a)); $('#nsets').textContent = fmt(nsets(a)); } }
+function updStats() { const a = S.active; if ($('#vol')) { $('#vol').textContent = fmtKg(vol(a)); $('#nsets').textContent = fmt(doneCount(a)); } }
 
 // --- rueda de descanso: de 15 en 15 s; la lista se repite varias veces y se recoloca
 // en la copia del medio al parar, así nunca se llega al final ---
@@ -2044,12 +2162,17 @@ document.addEventListener('click', e => {
   if (el.dataset.tab) { picker = null; go(el.dataset.tab); return; }
   A[el.dataset.a]?.(el.dataset, el);
 });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && e.target.matches('textarea[data-w="name"]')) {
+    e.preventDefault(); e.target.blur();
+  }
+});
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.f) {
     const s = S.active.items[d.i].sets[d.j], v = t.value.replace(',', '.').trim();
     s[d.f] = v === '' || isNaN(v) ? '' : Number(v); save(); updStats();
-  } else if (d.w) { S.active[d.w] = t.value; save(); }
+  } else if (d.w) { S.active[d.w] = t.value.replace(/[\r\n]+/g, ' '); save(); }
   else if (d.d) draft[d.d] = t.value;
   else if (d.rr) draft.items[d.rr].reps = t.value.trim();
   else if ('impname' in d) imp.name = t.value;
