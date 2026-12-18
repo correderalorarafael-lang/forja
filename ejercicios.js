@@ -32,13 +32,13 @@ const LIB = [
     'Vuelve a subirlas juntándolas ligeramente arriba.'],
     'No dejes caer los codos muy por debajo del banco; baja solo hasta donde lo controles.'),
   E('Press inclinado (barra)', 'Pecho', ['Pecho (parte alta)'], ['Hombros (parte delantera)', 'Tríceps'], [
-    'Pon el respaldo del banco algo inclinado (unos 30-45°) y túmbate con la barra encima de los ojos.',
+    'Inclina el respaldo del banco 30° y túmbate con la barra encima de los ojos.',
     'Agarra la barra un poco más abierto que tus hombros y sácala con los brazos estirados.',
     'Bájala hasta la parte alta del pecho, justo debajo de la clavícula.',
     'Empuja hacia arriba hasta estirar los brazos.'],
     'Si inclinas demasiado el banco, el trabajo se lo llevan los hombros en lugar del pecho.'),
   E('Press inclinado (mancuernas)', 'Pecho', ['Pecho (parte alta)'], ['Hombros (parte delantera)', 'Tríceps'], [
-    'Inclina el banco unos 30-45° y siéntate con las mancuernas apoyadas en los muslos.',
+    'Inclina el respaldo del banco 30° y siéntate con las mancuernas apoyadas en los muslos.',
     'Recuéstate y súbelas hasta tener los brazos estirados por encima del pecho.',
     'Bájalas despacio a los lados de la parte alta del pecho.',
     'Empuja de nuevo hacia arriba.'],
@@ -314,7 +314,7 @@ const LIB = [
     'Baja despacio.'],
     'Sentado trabaja más el sóleo, el músculo que está debajo del gemelo.'),
   E('Abductores (máquina)', 'Piernas', ['Glúteos (lateral)'], [], [
-    'Siéntate en la máquina con la parte exterior de las rodillas contra los cojines.',
+    'Apoya ambos pies en los reposapiés de la máquina. Coloca los cojines en la cara externa de los muslos, justo por encima de las rodillas.',
     'Agárrate a las asas.',
     'Abre las piernas hacia fuera todo lo que puedas.',
     'Ciérralas despacio.'],
@@ -404,7 +404,7 @@ const LIB = [
     'Vuelve despacio. Termina la serie y cambia de brazo.'],
     'Un brazo cada vez te ayuda a igualar los dos lados y a notar mejor la espalda.'),
   E('Sentadilla búlgara en multipower', 'Piernas', ['Cuádriceps', 'Glúteos'], ['Isquiotibiales (parte trasera del muslo)'], [
-    'Coloca la barra del multipower sobre la parte alta de la espalda y apoya el empeine de un pie en un banco detrás de ti.',
+    'Centra la barra del multipower sobre ambos trapecios y agárrala a la misma distancia de cada hombro. Apoya el empeine de un pie en el banco de detrás.',
     'Adelanta la otra pierna lo suficiente para que, al bajar, la rodilla no pase mucho la punta del pie.',
     'Baja en línea recta hasta que el muslo de delante quede casi paralelo al suelo.',
     'Sube empujando con el pie de delante. Luego cambia de pierna.'],

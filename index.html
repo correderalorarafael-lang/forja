@@ -432,6 +432,16 @@ nav button{font-size:12px;font-weight:550}
 .preview-ex .thumb{width:52px;height:52px;flex:none}
 .preview-ex small{display:block;margin-top:3px;font-size:13px;font-weight:400}
 @media(max-width:360px){header,main{padding-inline:14px}.cobalt{padding:16px}.cobalt h2{font-size:24px}.weekly-ring b{min-width:58px;font-size:16px}}
+.thumb.azul{border-radius:11px;background:white;object-fit:contain}
+.exercise-photos{background:white;border:1px solid var(--line);border-radius:18px;padding:8px;margin:6px 0 14px}
+.exercise-photos .angles{display:flex;justify-content:center;align-items:center;min-height:145px}
+.angles a{width:50%;max-width:38dvh}
+.angles img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.angles a:only-child{width:100%}
+.phase-buttons{display:flex;gap:3px;background:#eef2fa;border-radius:13px;padding:4px}
+.phase-buttons button{flex:1;padding:0 3px;min-height:44px;background:transparent;border:none;border-radius:10px;font-size:13px;font-weight:650;cursor:pointer}
+.phase-buttons button[aria-pressed=true]{background:var(--acc);color:white}
+.guide-link{display:block;text-align:center;margin:0 0 14px;color:var(--acc);font-weight:600;text-decoration:none;padding:10px}
 </style>
 </head>
 <body>
@@ -461,7 +471,7 @@ nav button{font-size:12px;font-weight:550}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="ejercicios.js"></script><script src="muneco.js"></script><script src="muneco3d.js"></script>
 <script>
-const VERSION = 55; // súbelo junto con C en sw.js
+const VERSION = 56; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -698,7 +708,10 @@ function exCard(it, i) {
 }
 // Sin carga diferida: al re-pintar (p. ej. al marcar ✓) la foto sale al instante desde la caché, sin parpadeo.
 // Miniatura: el muñeco 3D en la postura del ejercicio (mientras se dibuja, el muñeco plano); sin plantilla, la inicial.
-const thumb = e => { const u = (FIG3D.ok && FIG3D.thumb(e)) || FIG.thumbUrl(e.name);
+const illustrated = e => e.img && /^b\d+$/.test(e.id);
+const thumb = e => {
+  if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.id}-tn.jpg" alt="" onerror="this.onerror=null;this.src=FIG.thumbUrl(ex('${e.id}').name)">`;
+  const u = (FIG3D.ok && FIG3D.thumb(e)) || FIG.thumbUrl(e.name);
   return u ? `<img class="thumb fig" data-t3="${esc(e.name)}" src="${u}" alt="" decoding="sync">` : `<span class="thumb ph">${esc((e.name || '?')[0])}</span>`; };
 const restTxt = s => !s ? 'sin descanso' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 // mode: 'restStep' = ejercicio del entreno en curso, 'rtRest' = ejercicio del editor de rutinas
@@ -1144,6 +1157,7 @@ function replaceRecommendations() {
 }
 function pEjercicios() {
   return ['Ejercicios', `
+    <a class="guide-link" href="guia.html">Ver guía visual de ejercicios ${uiIcon('arrow')}</a>
     <input class="search" data-search="lib" value="${esc(F.lib.q)}" placeholder="Buscar ejercicio…">
     ${chips('lib')}
     <div id="libList">${exList('lib')}</div>
@@ -1151,6 +1165,18 @@ function pEjercicios() {
     <input class="field" id="cName" placeholder="Nombre">
     <select class="field" id="cMuscle">${MUSCLES.map(m => `<option>${m}</option>`).join('')}</select>
     <button class="btn wide" data-a="addCustom">Crear</button>`];
+}
+function exerciseVisual(e) {
+  const animation = () => FIG.pick(e.name) ? `<div class="demo fig" role="img" aria-label="Animación de ${esc(e.name)}">${FIG3D.ok ? FIG3D.demo(e) : FIG.demo(e.name)}</div>` : '';
+  if (!illustrated(e)) return animation();
+  const phase = V.phase || 'both';
+  const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final'], ['anim','3D']];
+  const photos = [0,1].filter(i => phase === 'both' || phase === String(i)).map(i => {
+    const url = `img/azul/${e.id}-${i}.jpg`;
+    return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}" onerror="this.onerror=null;this.src=FIG.thumbUrl(ex('${e.id}').name)"></a>`;
+  }).join('');
+  return `<section class="exercise-photos">${phase === 'anim' ? animation() : `<div class="angles">${photos}</div>`}
+    <div class="phase-buttons" role="group" aria-label="Vista del ejercicio">${modes.map(([key,label])=>`<button data-a="showPhase" data-phase="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</div></section>`;
 }
 function pEjercicio() {
   const e = ex(V.id);
@@ -1160,7 +1186,7 @@ function pEjercicio() {
   const heavy = best(s => s.kg), top = best(e1rm), bigVol = best(s => s.kg * s.reps);
   const custom = S.custom.some(c => c.id === e.id);
   return [e.name, `
-    ${FIG.pick(e.name) ? `<div class="demo fig" role="img" aria-label="Animación de ${esc(e.name)}">${FIG3D.ok ? FIG3D.demo(e) : FIG.demo(e.name)}</div>` : ''}
+    ${exerciseVisual(e)}
     ${e.how ? `<div class="card"><h3>Qué trabaja</h3>
       <small class="muscle-label">Principales</small><div class="tags">${e.main.map(m => `<span class="tag main">${esc(m)}</span>`).join('')}</div>
       ${e.sec.length ? `<small class="muscle-label">Secundarios</small><div class="tags">${e.sec.map(m => `<span class="tag secondary">${esc(m)}</span>`).join('')}</div>` : ''}</div>
@@ -1864,6 +1890,11 @@ const A = {
   openResumen: d => go('resumen', { id: d.id }),
   shareResumen: d => shareResumen(d.id, d.k),
   openEx: d => go('ejercicio', { id: d.id }),
+  showPhase: d => {
+    V.phase = d.phase;
+    $('.exercise-photos').outerHTML = exerciseVisual(ex(V.id));
+    $('.phase-buttons [aria-pressed="true"]').focus({preventScroll:true});
+  },
   delW: async d => { if (!(await confirmForja('Eliminar entreno', 'Este entreno desaparecerá de tu historial.', { danger: true, accept: 'Eliminar' }))) return; gone('w:' + d.id); S.workouts = S.workouts.filter(w => w.id !== d.id); save(); go('inicio'); },
   addCustom: () => {
     const name = $('#cName').value.trim();
