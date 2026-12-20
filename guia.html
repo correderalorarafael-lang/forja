@@ -2,7 +2,16 @@
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw 70px;background:#f6f8fc;font:16px/1.45 system-ui;color:#142139;max-width:1450px}header,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}strong{font-size:23px;font-weight:950;letter-spacing:-.05em}strong:before{content:"";display:inline-block;background:#234ddb;width:26px;height:20px;transform:skew(-19deg);clip-path:polygon(0 0,100% 0,100% 25%,28% 25%,28% 42%,76% 42%,76% 66%,28% 66%,28% 100%,0 100%);margin-right:9px}
 h1{font-size:clamp(26px,4vw,40px);margin:24px 0 16px;letter-spacing:-.04em}input,select,button,a{font:inherit;color:inherit}input,select,button{padding:12px 15px;border:1px solid #dce1e9;border-radius:12px;background:white}input{flex:1;min-width:180px}select{max-width:100%}button,select{cursor:pointer}button:hover,a:hover{color:#234ddb}button[aria-pressed=true]{color:white;background:#234ddb;border-color:#234ddb}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:20px;margin-top:22px}article{background:white;border:1px solid #dce1e9;border-radius:20px;padding:18px;max-width:900px}h2{font-size:18px;letter-spacing:-.025em;margin:0}small,b{color:#234ddb}figure{display:flex;margin:14px auto;overflow:hidden}figure a{width:50%}img{display:block;width:100%;aspect-ratio:1}body.single figure{max-width:410px}body.single figure a{width:100%}body.single:not(.end) figure a:last-child,body.end figure a:first-child{display:none}footer{justify-content:space-between;font-size:14px;color:#57657a}summary{cursor:pointer;color:#234ddb;font-weight:600}details{margin-top:14px;border-top:1px solid #e1e6f0;padding-top:12px}li{margin:6px 0}a{text-decoration:none;font-weight:600}nav{display:flex;gap:6px;flex-wrap:wrap}nav button{font-size:14px}#count{color:#57657a}label{display:flex;gap:8px;align-items:center}
-</style><header><a href="./" aria-label="Volver a FORJA"><strong>FORJA</strong></a><span id="count"></span></header>
+
+html.dark{color-scheme:dark}
+.dark body{background:#111620;color:#f7f9ff}
+.dark article,.dark input,.dark button,.dark select{background:#1a2130;border-color:#303b50}
+.dark small,.dark b,.dark summary,.dark a{color:#91b5ff}
+.dark footer,.dark #count{color:#abbad2}
+.dark details{border-color:#303b50}
+.dark button[aria-pressed=true]{background:#3364ef;color:white}
+.dark figure{border-radius:12px}
+</style><script>try{document.documentElement.classList.toggle('dark',localStorage.getItem('forja-theme')==='dark')}catch{}</script><header><a href="./" aria-label="Volver a FORJA"><strong>FORJA</strong></a><span id="count"></span></header>
 <h1>Guía de ejercicios</h1>
 <section><input type="search" placeholder="Buscar ejercicio o músculo" aria-label="Buscar" id="search"><select id="group" aria-label="Grupo muscular"><option value="">Todos los grupos</option></select><nav><button aria-pressed="true">Comparar</button><button>Inicio</button><button>Final</button></nav></section>
 <main></main><script src="ejercicios.js"></script><script>
