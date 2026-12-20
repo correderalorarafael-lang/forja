@@ -28,7 +28,7 @@ Las peticiones de sincronización de estas pruebas están simuladas. No se utili
 
 1. Habilitar eliminación completa de cuenta en Cloudflare, con revocación de sus sesiones, y verificarla con una cuenta de prueba. Actualmente solo se eliminan registros individuales del historial.
 2. Impedir que dos dispositivos sobrescriban simultáneamente una copia remota. El servidor actual hace una escritura incondicional. Debe incorporar una revisión por cuenta y rechazar la escritura de una revisión antigua para que el cliente vuelva a combinar los cambios.
-3. Crear el Gmail exclusivo solicitado y completar la identificación del responsable y el contacto privado de privacidad y soporte.
+3. Completar la identificación del responsable. El propietario ha creado `forja.entrena.soporte@gmail.com`, incorporado como contacto de privacidad y soporte en v67. No se ha comprobado el envío o la recepción de mensajes.
 4. Probar inicio de sesión, cierre y recuperación con una cuenta de beta en Safari/iPhone y Chrome/Android, además de recuperación tras borrar el almacenamiento de un dispositivo de prueba.
 
 El proyecto del servidor se encuentra en `C:/Users/corre/forja-push`. La última consulta de administración devolvió falta de autenticación en Cloudflare. No se han modificado ni transferido copias de producción durante esta revisión.

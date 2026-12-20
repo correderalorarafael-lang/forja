@@ -627,7 +627,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script>
-const VERSION = 66; // súbelo junto con C en sw.js
+const VERSION = 67; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1530,7 +1530,7 @@ function pAjustes() {
         : Notification.permission === 'granted' ? 'Notificaciones activadas.' : Notification.permission === 'denied' ? 'Las notificaciones están bloqueadas: actívalas en Ajustes del móvil → Notificaciones → Forja.' : ''}</p>
       ${window.Notification && Notification.permission === 'default' ? '<button class="btn wide" data-a="notifAsk">Activar notificaciones</button>' : ''}
       <button class="btn ghost wide" data-a="bellTest">${uiIcon('bell')} Probar notificación</button></div>
-    <section class="card"><h3>Beta y ayuda</h3><p class="muted">Si algo falla, indícanos la pantalla, los pasos y el dispositivo. Evita publicar correos o datos de entrenamiento.</p><a class="btn ghost wide" style="display:block;text-align:center;text-decoration:none" href="https://github.com/correderalorarafael-lang/forja/issues/new" target="_blank" rel="noopener noreferrer">Comunicar un problema</a><a href="privacidad.html">Datos y privacidad</a></section>
+    <section class="card"><h3>Beta y ayuda</h3><p class="muted">Si algo falla, indícanos la pantalla, los pasos y el dispositivo. Para soporte, privacidad o solicitar la eliminación de tu cuenta, escríbenos a <a href="mailto:forja.entrena.soporte@gmail.com">forja.entrena.soporte@gmail.com</a>. Nunca envíes contraseñas ni códigos de acceso.</p><a class="btn ghost wide" style="display:block;text-align:center;text-decoration:none" href="mailto:forja.entrena.soporte@gmail.com">Contactar con soporte</a><a href="privacidad.html">Datos y privacidad</a></section>
     <p class="muted">Forja beta · versión ${VERSION}</p>`];
 }
 // --- calculadora de discos ---
