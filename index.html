@@ -14,8 +14,8 @@ try {
 </script>
 <title>Forja</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg?brasa">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?brasa">
 <style>
 :root{color-scheme:light;accent-color:var(--acc);--bg:#fafbf9;--card:#fff;--line:#dce1e9;--txt:#142139;--mut:#57657a;--acc:#234ddb;--on-acc:#fff;--ok:#087760;--bad:#bd2343}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -397,7 +397,8 @@ header,main{padding-inline:max(20px,calc((100% - 608px)/2))}
 header{border-color:var(--line)}
 header.home{border:0;padding-bottom:0}
 header.home #title{display:flex;align-items:center;font-size:25px;font-weight:950;letter-spacing:-.05em}
-header.home #title:before{content:"";width:26px;height:23px;background:var(--acc);transform:skew(-19deg);clip-path:polygon(0 0,100% 0,100% 25%,28% 25%,28% 42%,76% 42%,76% 66%,28% 66%,28% 100%,0 100%);margin:0 10px 0 1px}
+header.home #title:before{content:"";display:inline-block;vertical-align:middle;flex:none;width:34px;height:34px;background:url("brasa.svg") center/contain no-repeat;margin:0 6px 0 -4px}
+.dark header.home #title:before{background-image:url("brasa-dark.svg")}
 #avatar{display:none}
 .home #avatar{display:block;width:44px;height:44px;font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:50%;background:#e7edf9;cursor:pointer}
 .home>.row,#navpill{display:none}
@@ -581,6 +582,12 @@ nav button.on .ui-icon{stroke-width:2.25}
 #restnext b{overflow:hidden;text-overflow:ellipsis}
 #restnext small{flex:none}
 #rest .btn{min-height:44px}
+.weight-card{display:flex;align-items:center;gap:14px;padding:14px;margin:12px 0 18px;border-radius:20px;background:radial-gradient(ellipse at 18% 55%,#375aba,transparent 58%),#101e47;color:white}
+.weight-art{width:min(38vw,155px,45%);aspect-ratio:1;flex:none;background:center/contain no-repeat;filter:drop-shadow(0 7px 5px #07143555)}
+.weight-card span{font-size:13px;color:#d4e4ff}
+.weight-card strong{display:block;font-size:clamp(20px,5.6vw,27px);line-height:1.1;letter-spacing:-.04em;margin:4px 0 9px}
+.weight-card button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:24px;padding:0 12px;min-height:40px;background:#ffffff20;color:white;font:inherit;font-weight:650;font-size:13px}
+.weight-card svg{width:16px;height:16px}
 .report-heading h2{font-size:29px;letter-spacing:-.05em;margin:4px 0 18px}
 .report-heading>small{font-weight:700;color:var(--acc)}
 .report-heading .stats b{font-size:clamp(16px,5vw,22px);letter-spacing:-.04em}
@@ -620,7 +627,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script>
-const VERSION = 61; // súbelo junto con C en sw.js
+const VERSION = 62; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1212,9 +1219,24 @@ const COMPARE = [[150000, 'una ballena azul', 'ballenas azules'], [36000, 'un tr
   [8000, 'un tiranosaurio', 'tiranosaurios'], [5000, 'un elefante', 'elefantes'], [2500, 'una furgoneta', 'furgonetas'],
   [1300, 'un coche', 'coches'], [700, 'una vaca', 'vacas'], [400, 'un oso', 'osos'], [200, 'una moto', 'motos'],
   [40, 'un perro grande', 'perros grandes'], [0, 'unas pesas', 'pesas']];
+// Las 12 celdas del atlas (4 × 3) siguen el orden de COMPARE.
 function compare(kg) {
-  const [k, one, many] = COMPARE.find(([k]) => kg >= k), n = k ? Math.floor(kg / k) : 1;
-  return { n, text: n >= 2 ? `Equivale al peso de ${n} ${many}` : `Equivale al peso de ${one}` };
+  if (!(kg > 0)) return { image: 'icon.svg', lead: 'Sesión completada', text: '¡Buen trabajo!' };
+  const cell = COMPARE.findIndex(([k]) => kg >= k);
+  const [k, one, many] = COMPARE[cell], n = k ? Math.floor(kg / k) : 1;
+  const text = n > 1 ? fmt(n) + ' ' + many : one;
+  const lead = !k ? 'Una mancuerna de' : kg === n*k ? 'El peso aproximado de' : 'Más que el peso de';
+  return { image: 'equivalencias.webp', cell, lead, text: k ? text : fmt(kg) + ' kg' };
+}
+function weightCard(w) {
+  const cm = compare(vol(w));
+  const style = cm.cell == null ? 'width:88px' :
+    `background-size:400% 300%;background-position:${cm.cell%4*100/3}% ${Math.floor(cm.cell/4)*50}%`;
+  return `<section class="weight-card">
+    <div class="weight-art" aria-hidden="true" style="background-image:url(${cm.image});${style}"></div>
+    <div><span>${cm.lead}</span><strong>${cm.text}</strong>
+    <button data-a="shareResumen" data-id="${w.id}" data-k="cmp">${uiIcon('share')} Compartir</button></div>
+  </section>`;
 }
 const pct = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
 const arrow = d => d == null ? '' : d > .05 ? '<b class="upc">↑</b>' : d < -.05 ? '<b class="downc">↓</b>' : '<b class="mut">=</b>';
@@ -1235,6 +1257,7 @@ function pResumen() {
   return ['Resumen', `
     <section class="report-heading"><small>${esc(w.name)} · ${rows.length} ejercicio${rows.length===1?'':'s'}</small><h2>Entreno terminado</h2>
     <div class="stats"><div><small>Tiempo</small><b>${fdur(dur)}</b></div><div><small>Volumen</small><b>${fmtKg(vol(w))}</b></div><div><small>Series</small><b>${fmt(nsets(w))}</b></div></div></section>
+    ${weightCard(w)}
     ${same ? volumeReport(w,same) : ''}
     ${prs.length ? `<div class="card"><h3>${uiIcon('award')} Récords de hoy</h3>${prs.map(r => `<div class="row" style="margin-top:8px">${thumb(ex(r.it.exId))}
       <span style="flex:1">${esc(ex(r.it.exId).name)}<br><small>${fmt(r.top.kg)} kg × ${r.top.reps} · 1RM ~${fmt(e1rm(r.top))} kg (+${fmt(r.gain)})</small></span></div>`).join('')}</div>` : ''}
@@ -1244,7 +1267,6 @@ function pResumen() {
       <span style="flex:1">${esc(ex(r.it.exId).name)}<br><small>${work(r.it.sets).length} series${r.top ? ` · mejor ${fmt(r.top.kg)} × ${r.top.reps}` : ''}</small></span>${arrow(r.diff)}</div>`).join('')}
       <small style="display:block;margin-top:8px">↑ ↓ = comparado con la última vez que hiciste cada ejercicio</small></div>
     ${muscleBars(w.items.map(it => ({ exId: it.exId, n: work(it.sets).length })))}
-    <button class="btn ghost wide" data-a="shareResumen" data-id="${w.id}" data-k="cmp">${uiIcon('share')} Compartir equivalencia de peso</button>
     <button class="btn wide" data-a="shareResumen" data-id="${w.id}">${uiIcon('share')} Compartir el resumen</button>
     <button class="btn ghost wide" data-a="openW" data-id="${w.id}">Ver detalle de las series</button>
     <button class="btn ghost wide" data-tab="inicio">Listo</button>`];
@@ -1256,16 +1278,28 @@ async function shareResumen(id, kind = 'resumen') {
   const g = c.getContext('2d'), F = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   const fit = (t, max) => { while (g.measureText(t).width > max && t.length > 4) t = t.slice(0, -2) + '…'; return t; };
   g.fillStyle = '#10101B'; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = '#FF8B38'; [[80, 92, 18, 60], [182, 92, 18, 60], [101, 104, 12, 36], [167, 104, 12, 36], [113, 116, 54, 12]].forEach(([x, y, ww, h]) => g.fillRect(x, y, ww, h));
-  g.font = `800 52px ${F}`; g.fillText('FORJA', 230, 140);
-  if (kind === 'cmp') { // "Hoy has levantado X kg · ¡Como levantar N elefantes!"
-    const cm = compare(vol(w));
+  const mark = new Image();
+  mark.src = 'brasa-dark.svg';
+  try { await mark.decode(); g.drawImage(mark, 66, 75, 92, 92); } catch { /* El texto identifica la tarjeta sin conexión. */ }
+  g.fillStyle = '#fff'; g.font = `italic 900 52px ${F}`; g.fillText('FORJA', 165, 140);
+  if (kind === 'cmp') {
+    const kg = vol(w), cm = compare(kg), art = new Image();
+    art.src = cm.image;
+    try { await art.decode(); } catch { toast('No se pudo cargar la ilustración'); return; }
+    const halo = g.createRadialGradient(540,690,0,540,690,325);
+    halo.addColorStop(0,'#254fc8'); halo.addColorStop(1,'#10101b00');
+    g.fillStyle = halo; g.fillRect(0,0,1080,1350);
     g.textAlign = 'center';
-    g.fillStyle = '#9695B2'; g.font = `500 44px ${F}`; g.fillText('Hoy has levantado', 540, 330);
-    g.fillStyle = '#F0EFFF'; g.font = `900 150px ${F}`; g.fillText(fmtKg(vol(w)), 540, 490);
-    g.fillStyle = '#FF8B38'; g.font = `800 84px ${F}`; g.fillText(`×${cm.n.toLocaleString('es')}`, 540, 790);
-    g.fillStyle = '#FF8B38'; g.font = `800 58px ${F}`; g.fillText(fit(cm.text, 960), 540, 930);
-    g.fillStyle = '#9695B2'; g.font = `400 34px ${F}`; g.fillText(fit(`${w.name} · ${new Date(w.start).toLocaleDateString('es', { day: 'numeric', month: 'long' })}`, 960), 540, 1080);
+    g.fillStyle = '#bfceff'; g.font = `500 44px ${F}`; g.fillText(kg ? 'Volumen total' : 'Duración', 540, 250);
+    g.fillStyle = '#fff'; g.font = `900 138px ${F}`; g.fillText(kg ? fmtKg(kg) : fdur(w.end-w.start), 540, 395, 960);
+    if (cm.cell == null) g.drawImage(art,350,500,380,380);
+    else {
+      const size = art.naturalWidth/4;
+      g.drawImage(art, cm.cell%4*size, Math.floor(cm.cell/4)*size, size, size, 270,420,540,540);
+    }
+    g.fillStyle = '#bfceff'; g.font = `500 44px ${F}`; g.fillText(cm.lead,540,1020);
+    g.fillStyle = '#fff'; g.font = `900 86px ${F}`; g.fillText(cm.text,540,1115,960);
+    g.fillStyle = '#b2b7ce'; g.font = `400 34px ${F}`; g.fillText(fit(`${w.name} · ${new Date(w.start).toLocaleDateString('es', { day: 'numeric', month: 'long' })}`, 960), 540, 1200);
     g.textAlign = 'left';
     if (S.profile.name) { g.fillStyle = '#9695B2'; g.font = `500 34px ${F}`; g.textAlign = 'right'; g.fillText(fit(S.profile.name, 500), 1000, 1280); g.textAlign = 'left'; }
     g.font = `400 28px ${F}`; g.fillText('Entrenado con Forja', 80, 1280);
