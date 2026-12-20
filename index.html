@@ -549,8 +549,22 @@ nav button.on .ui-icon{stroke-width:2.25}
 .dark .prog.up{background:var(--pale)}
 .dark .tag.main{color:white}
 .dark .chip.on,.dark .seg .on{background:var(--cta);color:white}
-#themeQuick{display:none}
-.home #themeQuick{display:grid;place-items:center;margin-left:auto;margin-right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mut);cursor:pointer}
+header.home #avatar{margin-left:auto}
+header.home>.row{display:flex}
+header button[data-tab="ajustes"]{width:44px;height:44px}
+.prefs h2{margin:24px 0 6px;font-size:16px}
+.prefs .pref-row,.prefs summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 0;color:var(--txt);text-decoration:none;font-weight:600}
+.prefs summary{cursor:pointer;list-style:none}
+.prefs summary::-webkit-details-marker{display:none}
+.prefs summary:after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:5px}
+.prefs details[open]>summary:after{transform:rotate(225deg)}
+.prefs .pref-row,.prefs details{border-bottom:1px solid var(--line)}
+.prefs .pref-row select{width:auto;margin:0;max-width:50%}
+.prefs .pref-row small{color:var(--mut);font-weight:500;overflow-wrap:anywhere}
+.prefs .pref-link{width:100%;background:none;border:0;text-align:left;font:inherit;cursor:pointer}
+.prefs .pref-link b{flex-shrink:0}
+.prefs .pref-link small{text-align:right}
+.prefs details .btn{margin-bottom:8px}
 .movement{background:white;border-radius:12px;position:relative;overflow:hidden;border:1px solid var(--line);margin:0 0 10px}
 .movement a:not([hidden]){display:flex;justify-content:center;cursor:zoom-in}
 .movement img{display:block;width:100%;height:min(38vh,350px);object-fit:contain}
@@ -602,7 +616,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 </style>
 </head>
 <body>
-<header><h1 id="title"></h1><button id="themeQuick" aria-label="Modo oscuro" data-a="theme"></button><button id="avatar" data-tab="perfil" aria-label="Perfil"></button><span class="row"><button class="btn sm" id="finishBtn" data-a="finishMenu" hidden>Terminar</button><button class="icon" data-tab="ajustes" aria-label="Ajustes"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></span></header>
+<header><h1 id="title"></h1><button id="avatar" data-tab="perfil" aria-label="Perfil"></button><span class="row"><button class="btn sm" id="finishBtn" data-a="finishMenu" hidden>Terminar</button><button class="icon" data-tab="ajustes" aria-label="Ajustes"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.8 2-.6 2.4-1.6.9-2.4-.7L3 8.4l1.8 1.7v2l-1.8 1.8 2.2 3.8 2.4-.7 1.6.9.6 2.4h4.4l.6-2.4 1.6-.9 2.4.7 2.2-3.8-1.8-1.8v-2L21 8.4l-2.2-3.8-2.4.7-1.6-.9L14.2 2Z" transform="translate(0 1)"/><circle cx="12" cy="12.2" r="3.3"/></svg></button></span></header>
 <button id="banner" data-tab="entreno" hidden></button>
 <main id="view"></main>
 <div id="rest"><button class="rnext" id="restnext" data-a="goNext"></button><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="19"/><circle id="restring" cx="22" cy="22" r="19"/></svg>
@@ -627,7 +641,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script>
-const VERSION = 67; // súbelo junto con C en sw.js
+const VERSION = 68; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -832,13 +846,10 @@ function go(p, extra = {}) {
 addEventListener('popstate', () => { if (askResolve) finishAsk(); else if (menu) closeMenu(); else if (wheel) closeWheel(); else if (picker) { slideOut($('#sheet'), () => { picker = null; render(); if (pickedScroll) $('#view').scrollTo({ top: 1e9, behavior: 'smooth' }); pickedScroll = false; }); } else if (!TABS.includes(V.p)) { V = backStack.pop() || { p: V.tab, tab: V.tab }; navigate('back', () => { render(); $('#view').scrollTop = 0; }); } });
 
 function render() {
-  const pages = { inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
+  const pages = { inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel() + '<button class="btn ghost wide" data-tab="ajustes">Volver a ajustes</button>'], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
   if (!pages[V.p]) V = { p: 'inicio', tab: 'inicio' }; // pantalla guardada que ya no existe
   const [title, html] = pages[V.p]();
   $('#title').textContent = title;
-  const dark = document.documentElement.classList.contains('dark');
-  $('#themeQuick').setAttribute('aria-pressed', dark);
-  $('#themeQuick').innerHTML = uiIcon(dark ? 'sun' : 'moon');
   $('header').classList.toggle('home', V.p === 'inicio');
   $('#avatar').innerHTML = S.profile.photo ? `<img alt="" src="${esc(S.profile.photo)}">` : esc(S.profile.name.trim().charAt(0).toUpperCase()) || uiIcon('user');
   $('nav [data-tab="entreno"]').lastChild.textContent = S.active ? 'Entreno' : 'Rutinas';
@@ -1511,27 +1522,30 @@ function accountPanel() {
   </section>`;
 }
 function pAjustes() {
-  return ['Ajustes', `
-    ${accountPanel()}
-    <div class="card row between"><b>Modo oscuro</b><button class="btn sm" data-a="theme" aria-pressed="${document.documentElement.classList.contains('dark')}">${document.documentElement.classList.contains('dark') ? "Activado" : "Desactivado"}</button></div>
-    <div class="card"><label>Descanso por defecto<select class="field" data-setting="rest">${RESTS.map(s => `<option value="${s}" ${s == S.rest ? 'selected' : ''}>${s ? clock(s) : 'Sin descanso'}</option>`).join('')}</select></label></div>
-    <div class="card"><b>Copia de seguridad</b>
-      <p class="muted">Tus datos se guardan en este dispositivo. Si conectas Google, también se sincronizan con tu cuenta. Exporta una copia para conservar tu propio respaldo.</p>
-      <button class="btn wide" data-a="exportData">Exportar datos</button>
-      ${localStorage.getItem('forja-recuperacion') ? '<button class="btn ghost wide" data-a="exportRecovery">Descargar última copia de recuperación</button>' : ''}
-      <button class="btn ghost wide" data-a="importClick">Importar copia</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
-    <div class="card"><b>Importar historial de Hevy</b>
-      <p class="muted">En Hevy, exporta tus entrenamientos desde sus ajustes (te da un archivo .csv) y elígelo aquí. Se añaden a tu historial sin borrar nada, con tus marcas y gráficas.</p>
-      <button class="btn wide" data-a="hevyCsvPick">Elegir archivo .csv</button><input type="file" id="hevyCsv" accept=".csv,text/csv,text/comma-separated-values" hidden></div>
-    <div class="card"><b>Herramientas</b><button class="btn ghost wide" data-a="openDiscos">${uiIcon('calculator')} Calculadora de discos</button></div>
-    <p class="muted">${S.workouts.length} entrenos · ${S.routines.length} rutinas · ${S.custom.length} ejercicios propios</p>
-    <div class="card"><b>Aviso de fin de descanso</b>
-      <p class="muted">Suenan unas campanas de ring y llega una notificación de Forja. ${!window.Notification ? 'Este navegador no admite notificaciones; en iPhone, abre Forja desde el icono de la pantalla de inicio.'
-        : Notification.permission === 'granted' ? 'Notificaciones activadas.' : Notification.permission === 'denied' ? 'Las notificaciones están bloqueadas: actívalas en Ajustes del móvil → Notificaciones → Forja.' : ''}</p>
-      ${window.Notification && Notification.permission === 'default' ? '<button class="btn wide" data-a="notifAsk">Activar notificaciones</button>' : ''}
-      <button class="btn ghost wide" data-a="bellTest">${uiIcon('bell')} Probar notificación</button></div>
-    <section class="card"><h3>Beta y ayuda</h3><p class="muted">Si algo falla, indícanos la pantalla, los pasos y el dispositivo. Para soporte, privacidad o solicitar la eliminación de tu cuenta, escríbenos a <a href="mailto:forja.entrena.soporte@gmail.com">forja.entrena.soporte@gmail.com</a>. Nunca envíes contraseñas ni códigos de acceso.</p><a class="btn ghost wide" style="display:block;text-align:center;text-decoration:none" href="mailto:forja.entrena.soporte@gmail.com">Contactar con soporte</a><a href="privacidad.html">Datos y privacidad</a></section>
-    <p class="muted">Forja beta · versión ${VERSION}</p>`];
+  const dark = document.documentElement.classList.contains('dark');
+  const permission = window.Notification?.permission;
+  return ['Ajustes', `<div class="prefs">
+    <h2>Entrenamiento</h2>
+    <label class="pref-row">Descanso entre series<select class="field" data-setting="rest">${RESTS.map(s => `<option value="${s}" ${s == S.rest ? 'selected' : ''}>${s ? clock(s) : 'Sin descanso'}</option>`).join('')}</select></label>
+    <details><summary>Aviso de fin de descanso</summary>
+      <p class="muted">${permission === 'granted' ? 'Notificaciones permitidas en este dispositivo.' : permission === 'denied' ? 'Para recibir notificaciones, habilítalas en los ajustes del dispositivo o del navegador.' : permission === 'default' ? 'Puedes recibir una notificación cuando termine el descanso.' : 'Las notificaciones no están disponibles en este navegador.'}</p>
+      ${permission === 'default' ? '<button class="btn sm" data-a="notifAsk">Permitir notificaciones</button>' : ''}
+      <button class="btn ghost sm" data-a="bellTest">Probar aviso</button></details>
+    <h2>Apariencia</h2>
+    <div class="pref-row"><span>Modo oscuro</span><button class="btn sm" data-a="theme" aria-label="Modo oscuro" aria-pressed="${dark}">${dark ? 'Activado' : 'Desactivado'}</button></div>
+    <h2>Cuenta y datos</h2>
+    <button class="pref-row pref-link" data-a="goSub" data-p="cuenta"><b>Cuenta y sincronización</b><small>${acct ? esc(acct.email || 'Conectada') : 'Conectar cuenta'} ›</small></button>
+    <details><summary>Copias de seguridad</summary>
+      <button class="btn ghost wide" data-a="exportData">Descargar copia de FORJA</button>
+      ${localStorage.getItem('forja-recuperacion') ? '<button class="btn ghost wide" data-a="exportRecovery">Descargar copia anterior</button>' : ''}
+      <p class="muted">Restaurar una copia de FORJA reemplaza los datos actuales por los del archivo.</p>
+      <button class="btn ghost wide" data-a="importClick">Restaurar desde archivo</button><input type="file" id="importFile" accept=".json,application/json" hidden></details>
+    <details><summary>Importar historial de Hevy</summary><p class="muted">Elige el CSV exportado desde Hevy para añadir sus sesiones a tu historial.</p>
+      <button class="btn ghost wide" data-a="hevyCsvPick">Elegir archivo CSV</button><input type="file" id="hevyCsv" accept=".csv,text/csv,text/comma-separated-values" hidden></details>
+    <h2>Ayuda y privacidad</h2>
+    <a class="pref-row" href="mailto:forja.entrena.soporte@gmail.com">Contactar con soporte</a>
+    <a class="pref-row" href="privacidad.html">Privacidad y eliminación de cuenta</a>
+    <p class="muted">FORJA · Beta ${VERSION}</p></div>`];
 }
 // --- calculadora de discos ---
 const PLATES = [[25, '#d33b3b'], [20, '#2f6fe0'], [15, '#e8c21a'], [10, '#2fa84f'], [5, '#e9e9e9'], [2.5, '#3a3a3a'], [1.25, '#a9a9a9']];
@@ -2233,7 +2247,7 @@ const A = {
     if (V.p !== 'entreno') { go('entreno'); setTimeout(show, 380); } else show();
   },
   restSkip: () => { S.active.restEnd = null; save(); tick(); scheduleRest(null); },
-  goSub: d => go(d.p, { tab: 'perfil' }),
+  goSub: d => go(d.p),
   mslide: (d, el) => { const sl = el.closest('.card').querySelector('.mslides'); sl.scrollTo({ left: d.k * sl.clientWidth, behavior: 'smooth' }); },
   notifAsk: async () => { await Notification.requestPermission(); pushSub().catch(() => {}); render(); },
   bellTest: () => alarm(),
