@@ -12,8 +12,8 @@ for(const m of [...new Set(items.map(e=>e.muscle))].sort())$('#group').add(new O
 function render(){
  const list=items.filter(e=>(!$('#group').value||e.muscle===$('#group').value)&&norm([e.name,e.en,...e.main].join(' ')).includes(norm($('#search').value)))
  $('#count').textContent=list.length+' de '+items.length+' ejercicios';
- $('main').innerHTML=list.map(e=>`<article><small>${e.n} · ${e.muscle}</small><h2>${e.name}</h2><figure>${[0,1].map(k=>`<a href="img/azul/${e.id}-${k}.jpg" target="_blank"><img loading="lazy" src="img/azul/${e.id}-${k}.jpg" alt="${e.name} · ${k?'Final':'Inicio'}"></a>`).join('')}</figure><footer><span>${e.main.join(' · ')}</span><span><a href="img/azul/${e.id}-0.jpg" target="_blank">Inicio ↗</a> &nbsp; <a href="img/azul/${e.id}-1.jpg" target="_blank">Final ↗</a></span></footer><details><summary>Técnica</summary><ol>${e.how.map(t=>'<li>'+t+'</li>').join('')}</ol></details></article>`).join('')||'Sin resultados';
+ $('main').innerHTML=list.map(e=>`<article><small>${e.n} · ${e.muscle}</small><h2>${e.name}</h2><figure>${[0,1].map(k=>`<a href="img/azul/${e.id}-${k}.jpg" data-photo><img loading="lazy" src="img/azul/${e.id}-${k}.jpg" alt="${e.name} · ${k?'Final':'Inicio'}"></a>`).join('')}</figure><footer><span>${e.main.join(' · ')}</span><span><a href="img/azul/${e.id}-0.jpg" data-photo aria-label="${e.name} · Inicio">Inicio</a> &nbsp; <a href="img/azul/${e.id}-1.jpg" data-photo aria-label="${e.name} · Final">Final</a></span></footer><details><summary>Técnica</summary><ol>${e.how.map(t=>'<li>'+t+'</li>').join('')}</ol></details></article>`).join('')||'Sin resultados';
 }
 $('#search').oninput=$('#group').onchange=render;
 const buttons=[...document.querySelectorAll('nav button')];buttons.forEach((b,i)=>b.onclick=()=>{document.body.className=['','single','single end'][i];buttons.forEach(x=>x.setAttribute('aria-pressed',x===b))});render()
-</script></html>
+</script><script src="visor.js"></script></html>

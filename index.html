@@ -156,7 +156,9 @@ button.n{background:none;border:0;padding:8px 0;cursor:pointer;font:inherit;font
 #banner{flex:none;display:block;width:100%;background:var(--acc);color:var(--on-acc);border:0;font-weight:700;padding:10px;cursor:pointer}
 #sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
 #sheet .in{background:var(--bg);width:100%;max-width:640px;margin:0 auto;height:88vh;border-radius:18px 18px 0 0;padding:14px 16px;display:flex;flex-direction:column;animation:sheetup .3s cubic-bezier(.2,.9,.25,1)}
-#pickList{overflow-y:auto;flex:1}
+#sheet .in{height:88dvh;overflow:hidden;padding-bottom:0}
+#sheet .in> :not(#pickScroll){flex-shrink:0}
+#pickScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .replace-context{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0 14px}
 .replace-context .thumb{width:48px;height:48px;border-radius:12px}
 .replace-context span{min-width:0}.replace-context b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -550,8 +552,9 @@ nav button.on .ui-icon{stroke-width:2.25}
   <div class="wheel"><div class="wsel"></div><div class="wlist" id="wlist" tabindex="0"></div></div>
   <button class="btn wide" data-a="wheelDone">Listo</button></div></div>
 <script src="ejercicios.js"></script>
+<script src="visor.js"></script>
 <script>
-const VERSION = 58; // súbelo junto con C en sw.js
+const VERSION = 59; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1278,7 +1281,7 @@ function exerciseVisual(e) {
   const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final']];
   const photos = [0,1].filter(i => phase === 'both' || phase === String(i)).map(i => {
     const url = `img/azul/${e.id}-${i}.jpg`;
-    return `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}"></a>`;
+    return `<a href="${url}" data-photo><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}"></a>`;
   }).join('');
   return `<section class="exercise-photos"><div class="angles">${photos}</div>
     <div class="phase-buttons" role="group" aria-label="Vista del ejercicio">${modes.map(([key,label])=>`<button data-a="showPhase" data-phase="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</div></section>`;
@@ -1516,7 +1519,12 @@ function renderSheet() {
     sh.innerHTML = `<div class="in">
     <div class="row between"><h2 style="margin:0">${replacing ? 'Reemplazar ejercicio' : 'Añadir ejercicio'}</h2><button class="icon" data-a="closePick" aria-label="Cerrar">✕</button></div>
     <input class="search" data-search="pick" value="${esc(F.pick.q)}" placeholder="Buscar en todos los ejercicios…" style="margin-top:10px">
-    ${replacing ? `<div id="pickRecommendations">${replaceRecommendations()}</div><div id="pickList" hidden></div><details class="pick-all"><summary>Ver todos los ejercicios</summary><div id="pickAllList">${exList('pick', S.active?.items?.[replaceIdx]?.exId)}</div></details>` : `${chips('pick')}<div id="pickList">${exList('pick')}</div>`}</div>`;
+    ${replacing ? '' : chips('pick')}
+    <div id="pickScroll">
+      ${replacing ? `<div id="pickRecommendations">${replaceRecommendations()}
+        <details class="pick-all"><summary>Ver todos los ejercicios</summary><div id="pickAllList">${exList('pick', S.active?.items?.[replaceIdx]?.exId)}</div></details>
+      </div><div id="pickList" hidden></div>` : `<div id="pickList">${exList('pick')}</div>`}
+    </div></div>`;
   }
 }
 
@@ -2107,7 +2115,7 @@ async function softRefresh() {
 const pullReset = () => { pull = null; ptr.style.transform = ''; ptr.style.opacity = 0; ptr.classList.remove('ready'); };
 document.addEventListener('touchstart', e => {
   ptr.classList.remove('settle');
-  if ($('#view').scrollTop > 0 || e.touches.length > 1 || drag || menu || wheel || picker || !$('#reorder').hidden) return;
+  if ($('#view').scrollTop > 0 || e.touches.length > 1 || drag || menu || wheel || picker || !$('#reorder').hidden || e.target.closest('dialog')) return;
   pull = { y: e.touches[0].clientY, d: 0 };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
@@ -2180,6 +2188,7 @@ document.addEventListener('input', e => {
   else if (d.plate) { P[d.plate] = t.value; $('#plateOut').innerHTML = plateOut(); }
   else if (d.search) {
     F[d.search].q = t.value;
+    if (d.search === 'pick') $('#pickScroll').scrollTop = 0;
     if (d.search === 'pick' && picker === 'replace') {
       $('#pickRecommendations').hidden = !!t.value.trim();
       $('#pickList').hidden = !t.value.trim();
