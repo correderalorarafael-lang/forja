@@ -627,7 +627,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script>
-const VERSION = 62; // súbelo junto con C en sw.js
+const VERSION = 63; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1722,44 +1722,55 @@ function mergeData(a, b) {
     profile: a.profile?.name || a.profile?.photo ? a.profile : b.profile || a.profile };
 }
 let syncing = false, syncT = null;
+async function accountFetch(path, options = {}) {
+  try { return await fetch(PUSH_URL + path, { ...options, signal: AbortSignal.timeout(15000) }); }
+  catch { throw new Error('No se pudo conectar con tu cuenta. Comprueba la conexión y vuelve a intentarlo.'); }
+}
 const syncSoon = () => { clearTimeout(syncT); syncT = setTimeout(sync, 3000); };
 async function sync() {
-  if (!acct || syncing) return;
+  if (!acct || syncing) return false;
   syncing = true;
   try {
     const auth = { Authorization: 'Bearer ' + acct.token };
-    const r = await fetch(PUSH_URL + '/datos', { headers: auth });
+    const r = await accountFetch('/datos', { headers: auth });
     if (r.status === 401) { acct = null; saveAcct(); toast('Tu sesión ha caducado: vuelve a iniciar sesión'); render(); return; }
-    if (!r.ok) return;
+    if (!r.ok) throw new Error('No se pudieron recuperar los entrenamientos de tu cuenta.');
     const { data } = await r.json();
     if (data) {
       const before = JSON.stringify(S);
       S = mergeData(S, data);
       if (JSON.stringify(S) !== before) { localStorage.setItem(KEY, JSON.stringify(S)); if (!document.activeElement?.matches('input, textarea')) render(); }
     }
-    const put = await fetch(PUSH_URL + '/datos', { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...S, active: null }) });
-    if (put.ok) { acct.synced = Date.now(); saveAcct(); }
-    else if (put.status === 413) toast('Tus datos son demasiado grandes para guardarlos en la nube');
-  } catch {} finally { syncing = false; } // sin conexión: se reintenta en el próximo cambio
+    const put = await accountFetch('/datos', { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...S, active: null }) });
+    if (put.ok) { acct.synced = Date.now(); saveAcct(); return true; }
+    else if (put.status === 413) throw new Error('Tus datos son demasiado grandes para guardarlos en la nube');
+    else throw new Error('No se pudo guardar la copia en tu cuenta.');
+  } catch (e) { toast(e.message || 'No se pudo sincronizar. Tus datos de este móvil se conservan.'); return false; } finally { syncing = false; } // sin conexión: se reintenta en el próximo cambio
 }
-const loadGsi = () => window.google?.accounts ? Promise.resolve() : new Promise((ok, ko) => {
-  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = ko; document.head.append(s);
-});
+let gsiLoading;
+const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : (gsiLoading ||= new Promise((ok, ko) => {
+  const s = document.createElement('script');
+  const timer = setTimeout(() => { s.remove(); gsiLoading = null; ko(new Error('timeout')); }, 15000);
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = () => { clearTimeout(timer); if (window.google?.accounts?.id) ok(); else { gsiLoading = null; ko(new Error('unavailable')); } };
+  s.onerror = () => { clearTimeout(timer); s.remove(); gsiLoading = null; ko(new Error('network')); };
+  document.head.append(s);
+}));
 let gsiReady = false;
 async function mountGoogle() {
-  try { await loadGsi(); } catch { const el = $('#gbtn'); if (el) el.textContent = 'Sin conexión: no se puede iniciar sesión ahora.'; return; }
+  try { await loadGsi(); } catch { const el = $('#gbtn'); if (el) el.innerHTML = '<p class=muted>No se pudo cargar el acceso de Google.</p><button class="btn ghost" data-a="retryGoogle">Volver a intentar</button>'; return; }
   if (!gsiReady) { google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, cancel_on_tap_outside: true }); gsiReady = true; }
   const el = $('#gbtn');
   if (el && !el.childElementCount) google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: 260 });
 }
 async function onGoogle({ credential }) {
   try {
-    const r = await fetch(PUSH_URL + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
+    const r = await accountFetch('/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error);
     acct = d; saveAcct();
     if (!S.profile.name && d.name) { S.profile.name = d.name; localStorage.setItem(KEY, JSON.stringify(S)); }
-    toast('Sesión iniciada: guardando tus datos…'); await sync(); render(); toast('✅ Tus datos están guardados en tu cuenta');
+    toast('Recuperando tus entrenamientos…'); const ok = await sync(); render(); if (ok) toast('Cuenta conectada y entrenamientos sincronizados');
   } catch (e) { toast('No se pudo iniciar sesión' + (e.message ? ': ' + e.message : '')); }
 }
 const VAPID_PUBLIC = 'BEvuR-UIkZdGorQHM2bYE0CEsRHFREodvOL7dS_Kb0m0AFIqYTw7lewUETtHR12wWigrnYScTfA-JWVdkvKX4gs';
@@ -1977,7 +1988,8 @@ const MENU = {
   rpe: d => { const s = S.active.items[d.i].sets[d.j]; if (d.v) s.rpe = +d.v; else delete s.rpe; save(); smooth(render); },
   save: () => A.finish(),
   rEdit: d => A.editRoutine(d),
-  syncNow: async () => { toast('Sincronizando…'); await sync(); render(); toast(acct ? 'Sincronizado' : 'Vuelve a iniciar sesión'); },
+  retryGoogle: () => { const el = $('#gbtn'); if (el) el.replaceChildren(); mountGoogle(); },
+  syncNow: async () => { toast('Sincronizando…'); const ok = await sync(); render(); if (ok) toast('Entrenamientos sincronizados'); },
   logout: () => { acct = null; saveAcct(); window.google?.accounts.id.disableAutoSelect(); render(); toast('Sesión cerrada; tus datos siguen en este móvil'); },
   rDup: d => { const r = S.routines.find(x => x.id === d.id); S.routines.push({ ...structuredClone(r), id: uid(), name: r.name + ' (copia)', u: Date.now() }); save(); render(); toast('Rutina duplicada'); },
   rMove: d => openMenu('Mover a carpeta', S.folders.map(f => mItem('folder', esc(f.name), 'rMoveTo', `data-id="${d.id}" data-f="${f.id}"`)).join('')
