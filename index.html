@@ -554,7 +554,7 @@ nav button.on .ui-icon{stroke-width:2.25}
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script>
-const VERSION = 59; // súbelo junto con C en sw.js
+const VERSION = 60; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -655,8 +655,21 @@ const gone = key => S.deleted[key] = Date.now(); // marca un borrado para la sin
 let acct = (() => { try { return JSON.parse(localStorage.getItem('forja-cuenta')); } catch { return null; } })(); // { token, email, name, synced }
 navigator.storage?.persist?.();
 
-const allEx = () => [...LIB, ...S.custom];
-const ex = id => allEx().find(e => e.id === id) || { id, name: '(ejercicio borrado)', muscle: '' };
+// Conserva el id de los jalones creados antes de incorporar la variante al catálogo.
+const neutralPull = LIB.find(e => e.id === 'b74');
+function isNeutralPull(name) {
+  const n = norm(name).replace(/[^a-z0-9]+/g, ' ').trim();
+  return /\b(jalon|lat pulldown)\b/.test(n) && /\b(neutr[oa]|neutral|cuernos)\b/.test(n)
+    && !/\b(unilateral|un brazo|una mano|single arm|one arm|triceps|ancho|amplio|wide)\b/.test(n);
+}
+const withGuide = e => neutralPull && isNeutralPull(e.name)
+  ? { ...neutralPull, ...e, imageId: neutralPull.id } : e;
+const allEx = () => {
+  const custom = S.custom.map(withGuide);
+  const base = custom.some(e => e.imageId === 'b74') ? LIB.filter(e => e !== neutralPull) : LIB;
+  return [...base, ...custom];
+};
+const ex = id => LIB.find(e => e.id === id) || withGuide(S.custom.find(e => e.id === id) || { id, name: '(ejercicio borrado)', muscle: '' });
 const e1rm = s => s.reps === 1 ? s.kg : s.kg * (1 + s.reps / 30); // Epley
 const vol = w => w.items.reduce((t, it) => t + it.sets.reduce((u, s) => u + (s.done === false ? 0 : (+s.kg || 0) * (+s.reps || 0)), 0), 0);
 // Unilaterales: cada lado se apunta como una fila, así que 2 filas = 1 serie real (para series y reparto muscular).
@@ -797,9 +810,9 @@ function exCard(it, i) {
     <button class="btn ghost wide" style="margin-top:8px" data-a="addSet" data-i="${i}">+ Añadir serie</button>
   </div>`;
 }
-const illustrated = e => e.img && /^b\d+$/.test(e.id);
+const illustrated = e => e.img && /^b\d+$/.test(e.imageId || e.id);
 const thumb = e => {
-  if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.id}-tn.jpg" alt="">`;
+  if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.imageId || e.id}-tn.jpg" alt="">`;
   return `<span class="thumb ph">${esc((e.name || "?")[0])}</span>`;
 };
 const restTxt = s => !s ? 'sin descanso' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
@@ -1280,7 +1293,7 @@ function exerciseVisual(e) {
   const phase = ['0','1'].includes(V.phase) ? V.phase : 'both';
   const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final']];
   const photos = [0,1].filter(i => phase === 'both' || phase === String(i)).map(i => {
-    const url = `img/azul/${e.id}-${i}.jpg`;
+    const url = `img/azul/${e.imageId || e.id}-${i}.jpg`;
     return `<a href="${url}" data-photo><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}"></a>`;
   }).join('');
   return `<section class="exercise-photos"><div class="angles">${photos}</div>

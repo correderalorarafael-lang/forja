@@ -17,7 +17,8 @@ const EN = ['Bench Press (Barbell)', 'Bench Press (Dumbbell)', 'Incline Bench Pr
   'Single Leg Extension (Machine)', 'Single Leg Press (Machine)', 'Single Leg Romanian Deadlift (Dumbbell)',
   'Pec Deck (Machine)', 'Rear Delt Reverse Fly (Machine)', 'Single Arm Cable Row', 'Bulgarian Split Squat (Smith Machine)',
   'Step Up (Dumbbell)', 'Lateral Raise (Cable)', 'Single Arm Lateral Raise (Dumbbell)', 'Single Leg Hip Thrust', 'Bayesian Curl (Cable)',
-  'Incline Curl (Dumbbell)', 'Katana Triceps Extension (Cable)', 'Single Arm Triceps Extension (Cable)', 'Skullcrusher (Dumbbell)'];
+  'Incline Curl (Dumbbell)', 'Katana Triceps Extension (Cable)', 'Single Arm Triceps Extension (Cable)', 'Skullcrusher (Dumbbell)',
+  'Neutral Grip Lat Pulldown (Cable)'];
 const LIB = [
   E('Press de banca (barra)', 'Pecho', ['Pecho'], ['Hombros (parte delantera)', 'Tríceps'], [
     'Túmbate en el banco con los ojos justo debajo de la barra y los pies bien apoyados en el suelo.',
@@ -463,4 +464,10 @@ const LIB = [
     'Baja hasta notar el tríceps estirado.',
     'Estira los brazos para volver arriba.'],
     'Con mancuernas cada brazo trabaja por su cuenta y las muñecas van más cómodas que con barra.'),
+  E('Jalón al pecho (agarre neutro)', 'Espalda', ['Espalda (dorsales)'], ['Bíceps', 'Espalda (parte media)'], [
+    'Coloca en la polea alta el agarre de cuernos, un poco más ancho que el triángulo estrecho.',
+    'Sujeta las empuñaduras con las palmas enfrentadas. Siéntate con los muslos bajo los rodillos y los pies apoyados.',
+    'Con el pecho alto y el tronco ligeramente inclinado atrás, lleva los codos hacia las costillas hasta acercar el agarre a la parte alta del pecho.',
+    'Deja subir el agarre de forma controlada hasta extender los brazos.'],
+    'Mantén las muñecas rectas y evita balancear el tronco.'),
 ].map((e, i) => ({ id: 'b' + i, img: true, en: EN[i], ...e }));
