@@ -623,6 +623,23 @@ html[data-brasa="menta"]{--cta:#007561;--acc:#007561}
 html.dark[data-brasa="fuego"]{--acc:#ffaf8a}
 html.dark[data-brasa="menta"]{--acc:#65e8c1}
 .coach-detail summary{cursor:pointer;padding:14px 0;color:var(--acc);font-weight:600}
+#trainers{overflow-wrap:anywhere;padding-bottom:24px}
+#trainers .li small,.bubble small{display:block;margin-top:5px}
+#trainers [hidden]{display:none}
+#trainers form,#trainers .search,#trainers details{margin:16px 0}
+#trainers .btn.sm{margin:4px 4px 4px 0}
+#trainers summary{padding:10px 0;font-weight:600;color:var(--acc);cursor:pointer}
+#trainers h2{margin:24px 0 10px}
+.pro-head{display:flex;align-items:center;gap:14px;margin-top:16px}
+#trainers .pro-head h2{margin:0}
+.pro-avatar{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--pale);color:var(--acc);font-size:21px}
+.pro-copy,.bubble{white-space:pre-wrap;line-height:1.45}
+#bubbles{height:clamp(170px,50dvh,600px);overflow-y:auto;overscroll-behavior:contain}
+.bubble{width:fit-content;max-width:85%;margin:12px 0;padding:10px 14px;background:var(--soft);border-radius:16px 16px 16px 3px}
+.bubble.mine{margin-left:auto;background:var(--pale);border-radius:16px 16px 3px 16px}
+#trainers form[data-task=send]{display:flex;align-items:center;gap:8px}
+#trainers form[data-task=send] button{width:auto;margin:0}
+#trainers [role=alert]{color:var(--bad);font-size:14px}
 </style>
 </head>
 <body>
@@ -650,8 +667,9 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
   <button class="btn wide" data-a="wheelDone">Listo</button></div></div>
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
+<script src="entrenadores.js"></script>
 <script>
-const VERSION = 69; // súbelo junto con C en sw.js
+const VERSION = 70; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -832,7 +850,7 @@ function linkSS(list, i) {
 // --- navegación ---
 // Al recargar se vuelve a la misma pantalla (sessionStorage dura mientras la app sigue abierta).
 // Las pantallas que dependen de algo a medio hacer (editor, importaciones) vuelven a su pestaña.
-const VIEW_KEY = 'forja-vista', VOLATILE = ['rutina', 'importar', 'importarHist'];
+const VIEW_KEY = 'forja-vista', VOLATILE = [...Object.keys(trainerViews),'rutina', 'importar', 'importarHist'];
 function savedView() {
   try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY)); if (v?.p && v.tab) return VOLATILE.includes(v.p) ? { p: v.tab, tab: v.tab } : v; } catch {}
   return null;
@@ -863,7 +881,7 @@ addEventListener('popstate', () => { if (askResolve) finishAsk(); else if (menu)
 
 function render() {
   document.documentElement.dataset.brasa = coach.style || '';
-  const pages = { preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel() + '<button class="btn ghost wide" data-tab="ajustes">Volver a ajustes</button>'], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
+  const pages = { ...Object.fromEntries(Object.keys(trainerViews).map(key=>[key,trainerScreen])), preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel() + '<button class="btn ghost wide" data-tab="ajustes">Volver a ajustes</button>'], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
   if (!pages[V.p]) V = { p: 'inicio', tab: 'inicio' }; // pantalla guardada que ya no existe
   const [title, html] = pages[V.p]();
   $('#title').textContent = title;
@@ -872,6 +890,7 @@ function render() {
   $('nav [data-tab="entreno"]').lastChild.textContent = S.active ? 'Entreno' : 'Rutinas';
   $('#finishBtn').hidden = !(S.active && V.p === 'entreno');
   $('#view').innerHTML = html;
+  mountTrainers();
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === V.tab); b.setAttribute('aria-current', b.dataset.tab === V.tab ? 'page' : 'false'); });
   const ti = ['inicio', 'entreno', 'perfil'].indexOf(V.tab), pill = $('#navpill');
   pill.style.opacity = ti < 0 ? 0 : 1; if (ti >= 0) pill.style.transform = `translateX(${ti * 100}%)`; // directo: cambiar una variable CSS no anima; en Ajustes no se marca ninguna
@@ -1219,7 +1238,7 @@ function pPerfil() {
         <button class="icon" data-a="nameEdit" aria-label="Cambiar nombre">${uiIcon('edit')}</button></div>
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
-    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
+    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="trainers">${uiIcon('user')} Buscar entrenador${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button></div>
     ${accountPanel()}
     <div class="section-head"><h2>Historial</h2>${S.workouts.length ? `<small>${S.workouts.length} ${S.workouts.length === 1 ? 'sesión' : 'sesiones'}</small>` : ''}</div>
