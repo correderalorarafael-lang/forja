@@ -1,6 +1,6 @@
 // La app (HTML/JS) se pide siempre a internet y solo se usa la copia guardada sin conexión;
 // las fotos de ejercicios se sirven desde la copia (no cambian). Cambia C en cada versión.
-const C = 'forja-v85';
+const C = 'forja-v86';
 const SHELL = ['./', 'index.html', 'ejercicios.js', 'entrenadores.js', 'manifest.json', 'equivalencias.webp', 'brasa.svg', 'brasa-dark.svg', 'icon.svg', 'icon-512.png', 'icon-192.png', 'apple-touch-icon.png'];
 SHELL.push('guia.html', 'visor.js', 'privacidad.html');
 self.addEventListener('install', e => {
@@ -28,6 +28,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // El reproductor solicita fragmentos HTTP 206 que Cache.put no admite.
+  if (url.pathname.endsWith(".mp4")) return;
   const keep = res => { if (res.ok) { const copy = res.clone(); caches.open(C).then(c => c.put(e.request, copy)); } return res; };
   if (url.pathname.includes('/img/')) {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(keep)));

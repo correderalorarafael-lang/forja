@@ -1,5 +1,6 @@
 // Fotos en img/bN-0.jpg y bN-1.jpg (inicio y final): free-exercise-db, dominio público (Unlicense).
 // El orden fija los ids (b0, b1…) que guarda el historial: añade al final, nunca reordenes ni borres.
+const hasMotion = e => ['b1','b3','b38','b76'].includes(e.imageId || e.id);
 const E = (name, muscle, main, sec, how, tip) => ({ name, muscle, main, sec, how, tip });
 // Nombres en inglés (mismo orden): sirven para reconocer el historial exportado de otras apps.
 const EN = ['Bench Press (Barbell)', 'Bench Press (Dumbbell)', 'Incline Bench Press (Barbell)', 'Incline Bench Press (Dumbbell)',
@@ -252,7 +253,7 @@ const LIB = [
     'Colócate en la máquina con la espalda apoyada y los hombros bajo los cojines.',
     'Pon los pies en la plataforma a la anchura de los hombros.',
     'Baja doblando las rodillas hasta formar un ángulo recto o algo más.',
-    'Sube empujando la plataforma.'],
+    'Empuja con toda la planta del pie para subir el carro sin despegar la espalda del respaldo.'],
     'Cuanto más abajo pongas los pies en la plataforma, más trabaja el cuádriceps.'),
   E('Prensa de piernas', 'Piernas', ['Cuádriceps', 'Glúteos'], ['Isquiotibiales (parte trasera del muslo)'], [
     'Siéntate en la prensa con la espalda bien apoyada y los pies en el centro de la plataforma.',
@@ -479,7 +480,7 @@ LIB.push(
     how: ['Ajusta el banco para que la barra baje hacia el centro del pecho.'], tip: 'Coloca los topes antes de soltar los ganchos.' },
   { id: 'b76', img: true, variant: true, name: 'Press declinado con mancuernas', en: 'Decline Dumbbell Press', muscle: 'Pecho',
     main: ['Pecho'], sec: ['Tríceps'],
-    how: ['Apoya la espalda en un banco declinado y empuja las mancuernas sobre el pecho.'], tip: 'Asegura los pies en los soportes del banco.' },
+    how: ['Sujeta las piernas en los rodillos del banco declinado y apoya la espalda y la cabeza.', 'Empieza con las mancuernas sobre el pecho. Baja despacio a ambos lados del pecho, con las muñecas sobre los codos.', 'Empuja hacia arriba y acerca las mancuernas sin chocarlas.'], tip: 'Asegura los pies en los soportes del banco.' },
   { id: 'b77', img: true, variant: true, name: 'Press de suelo con mancuernas', en: 'Dumbbell Floor Press', muscle: 'Pecho',
     main: ['Pecho'], sec: ['Tríceps'],
     how: ['Túmbate y empuja las mancuernas desde los brazos apoyados en el suelo.'], tip: 'Apoya suavemente los tríceps entre repeticiones.' },

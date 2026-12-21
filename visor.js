@@ -7,7 +7,7 @@
       margin:0;padding:0;border:0;background:transparent;overflow:hidden;overscroll-behavior:contain}
     #photoViewer[open]{display:grid;place-items:center}
     #photoViewer::backdrop{background:rgba(8,15,32,.90)}
-    #photoViewer img{display:block;width:min(92vw,calc(100vh - 128px),940px);
+    #photoViewer :is(img,video):not([hidden]){display:block;width:min(92vw,calc(100vh - 128px),940px);
       width:min(92vw,calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),940px);
       aspect-ratio:1;object-fit:contain;background:white;border-radius:12px}
     #photoViewer button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));
@@ -20,11 +20,19 @@
   viewer.setAttribute('aria-label', 'Imagen ampliada del ejercicio');
   viewer.innerHTML = `<button type="button" aria-label="Cerrar imagen" autofocus>
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
-    </button><img alt="">`;
+    </button><img alt=""><video hidden controls muted playsinline loop></video>`;
   document.body.append(viewer);
   const photo = viewer.querySelector('img');
+  const video = viewer.querySelector('video');
   function show(link) {
-    photo.src = link.href;
+    const clip = link.hasAttribute('data-video');
+    photo.hidden = clip;
+    video.hidden = !clip;
+    if (clip) {
+      video.src = link.href;
+      video.setAttribute('aria-label', link.getAttribute('aria-label'));
+      video.play().catch(()=>{});
+    } else photo.src = link.href;
     photo.alt = link.querySelector('img')?.alt || link.getAttribute('aria-label') || 'Ejercicio';
     viewer.showModal();
   }
@@ -42,7 +50,7 @@
     history.back();
   }
   viewer.addEventListener('click', event => {
-    if (event.target !== photo) dismiss();
+    if (event.target !== photo && event.target !== video) dismiss();
   });
   viewer.addEventListener('cancel', event => {
     event.preventDefault();
@@ -55,6 +63,9 @@
       closing = false;
       viewer.close();
       photo.removeAttribute('src');
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
     } else if (event.state?.photo) {
       event.stopImmediatePropagation();
       const link = [...document.querySelectorAll('a[data-photo]')].find(a => a.href === event.state.photo);
