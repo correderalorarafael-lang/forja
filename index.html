@@ -722,7 +722,7 @@ header:not(.home){min-height:calc(68px + env(safe-area-inset-top))}
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 73; // súbelo junto con C en sw.js
+const VERSION = 74; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -872,11 +872,16 @@ function isNeutralPull(name) {
   return /\b(jalon|lat pulldown)\b/.test(n) && /\b(neutr[oa]|neutral|cuernos)\b/.test(n)
     && !/\b(unilateral|un brazo|una mano|single arm|one arm|triceps|ancho|amplio|wide)\b/.test(n);
 }
-const withGuide = e => neutralPull && isNeutralPull(e.name)
-  ? { ...neutralPull, ...e, imageId: neutralPull.id } : e;
+const writtenGuides = new Map(LIB.filter(e => !e.img).map(e => [norm(e.name), e]));
+function withGuide(e) {
+  if (neutralPull && isNeutralPull(e.name)) return { ...neutralPull, ...e, imageId: neutralPull.id };
+  const guide = writtenGuides.get(norm(e.name));
+  return guide ? { ...guide, ...e, guideId:guide.id } : e;
+}
 const allEx = () => {
   const custom = S.custom.map(withGuide);
-  const base = custom.some(e => e.imageId === 'b74') ? LIB.filter(e => e !== neutralPull) : LIB;
+  const linked = new Set(custom.map(e => e.imageId || e.guideId));
+  const base = LIB.filter(e => !linked.has(e.id));
   return [...base, ...custom];
 };
 const ex = id => LIB.find(e => e.id === id) || withGuide(S.custom.find(e => e.id === id) || { id, name: '(ejercicio borrado)', muscle: '' });
@@ -1050,7 +1055,7 @@ function exCard(it, i) {
 const illustrated = e => e.img && /^b\d+$/.test(e.imageId || e.id);
 const thumb = e => {
   if (illustrated(e)) return `<img class="thumb azul" loading="lazy" src="img/azul/${e.imageId || e.id}-tn.jpg" alt="">`;
-  return `<span class="thumb ph">${esc((e.name || "?")[0])}</span>`;
+  return `<span class="thumb ph" aria-hidden="true">${uiIcon('weight')}</span>`;
 };
 const restTxt = s => !s ? 'sin descanso' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 // mode: 'restStep' = ejercicio del entreno en curso, 'rtRest' = ejercicio del editor de rutinas
@@ -1496,7 +1501,14 @@ function pWorkout() {
 const chips = k => `<div class="chips">${['', ...MUSCLES].map(m => `<button class="chip ${F[k].m === m ? 'on' : ''}" data-a="chip" data-k="${k}" data-m="${m}">${m || 'Todos'}</button>`).join('')}</div>`;
 function exList(k, excludeId = null) {
   const f = F[k], words = norm(f.q).split(/\s+/).filter(Boolean);
-  const l = allEx().filter(e => e.id !== excludeId && (!f.m || e.muscle === f.m) && words.every(w => norm(e.name).includes(w))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const l = allEx().filter(e => {
+    if (e.id === excludeId || (f.m && e.muscle !== f.m)) return false;
+    const search = norm([e.name,e.en,e.muscle,...(e.main || [])].join(' '));
+    return words.every(w => search.includes(w));
+  }).sort((a,b) => {
+    const direct = e => words.every(w => norm(e.name).includes(w));
+    return Number(direct(b)) - Number(direct(a)) || a.name.localeCompare(b.name,'es');
+  });
   return l.map(e => `<button class="li" data-a="${k === 'pick' ? 'pickEx' : 'openEx'}" data-id="${e.id}">${thumb(e)}<span>${esc(e.name)}</span><small>${esc(e.muscle)}</small></button>`).join('')
     || '<p class="muted">Sin resultados.</p>';
 }
@@ -1504,6 +1516,17 @@ function exList(k, excludeId = null) {
 function movementPattern(e) {
   const n = norm(e.name);
   const rules = [
+    [/flexiones en pica|press arnold|press landmine/, 'press-vertical', 'Empuje vertical'],
+    [/press declinado|press de suelo/, 'empuje-horizontal', 'Empuje horizontal'],
+    [/flexion de munecas|extension de munecas/, 'muneca', 'Trabajo de muñeca'],
+    [/patada de triceps|fondos en maquina de triceps/, 'extension-codo', 'Extensión de codo'],
+    [/buenos dias|pull through/, 'bisagra', 'Bisagra de cadera'],
+    [/puente de gluteos|patada de gluteo/, 'extension-cadera', 'Extensión de cadera'],
+    [/abduccion de cadera/, 'abduccion-cadera', 'Abducción de cadera'],
+    [/dead bug|bird dog|pallof/, 'isometrico-core', 'Estabilidad del core'],
+    [/giro de tronco/, 'rotacion-core', 'Rotación del tronco'],
+    [/gemelos/, 'gemelos', 'Elevación de gemelos'],
+    [/bulgara/, 'unilateral-pierna', 'Trabajo unilateral de pierna'],
     [/apertur|cruce|contractora|pec deck/, 'apertura', 'Apertura'],
     [/press de banca|press inclinado|press de pecho|fondos|flexiones|press cerrado/, 'empuje-horizontal', 'Empuje horizontal'],
     [/dominada|jalon al pecho/, 'tiron-vertical', 'Tirón vertical'],
@@ -1551,7 +1574,7 @@ function replaceRecommendations() {
 }
 function pEjercicios() {
   return ['Ejercicios', `
-    <input class="search" data-search="lib" value="${esc(F.lib.q)}" placeholder="Buscar ejercicio…">
+    <input class="search" data-search="lib" value="${esc(F.lib.q)}" placeholder="Ejercicio o músculo…">
     ${chips('lib')}
     <div class="lib-tools"><a class="guide-link" href="guia.html">Guía visual ${uiIcon('arrow')}</a>
       <button class="btn sm ghost" data-a="showCustom" aria-controls="customForm" aria-expanded="false">+ Crear ejercicio</button></div>
@@ -2183,11 +2206,12 @@ function readCoach() {
 const coach = readCoach();
 const coachEnabled = () => coach.enabled !== false;
 const gymNow = () => coach.gyms.find(g => g.id === coach.gym);
-const gear = ['Mancuernas', 'Barra', 'Polea', 'Máquinas'];
+const gear = ['Mancuernas', 'Barra', 'Polea', 'Máquinas', 'Bandas elásticas'];
 function availableAtGym(e) {
   const name = norm(e.name);
-  const index = [/mancuerna/, /barra/, /polea|cable/, /maquina|multipower/].findIndex(re => re.test(name));
-  return index < 0 || !gymNow()?.excluded.includes(gear[index]);
+  const excluded = gymNow()?.excluded || [];
+  const rules = [/mancuerna/, /barra/, /polea|cable/, /maquina|multipower/, /banda elastica/];
+  return !rules.some((re,i) => excluded.includes(gear[i]) && re.test(name));
 }
 function saveCoach() {
   try { localStorage.setItem('forja-coach', JSON.stringify(coach)); }
