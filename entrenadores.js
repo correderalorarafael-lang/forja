@@ -1,7 +1,7 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
 const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Mi perfil profesional' };
 function trainerScreen() {
-  if (!acct) return [trainerViews[V.p], '<p>Conecta tu cuenta para ver entrenadores y hablar con ellos.</p>'+accountPanel()];
+  if (!acct) return [trainerViews[V.p], '<p>Inicia sesión para buscar entrenadores, ver sus servicios y enviar mensajes.</p><div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -100,7 +100,7 @@ async function mountTrainers() {
   }
   async function load() {
     clearTimeout(chatTimer);
-    root.innerHTML = '<div class="row between">'+(view.p==='trainers'?'':proButton('Volver','back'))+'<span role="alert"></span></div><div id="proBody">Cargando…</div>';
+    root.innerHTML = '<div role="alert"></div><div id="proBody">Cargando…</div>';
     const body = root.querySelector('#proBody');
     if (view.p==='thread') {
       body.innerHTML = '<div id="bubbles" role="log"></div>'+proForm('send','<input class="field" name="body" maxlength="1200" aria-label="Mensaje" placeholder="Mensaje" required>','Enviar')+
@@ -111,6 +111,12 @@ async function mountTrainers() {
     } else if (view.p==='trainers' || view.p==='messages') {
       data = await api('directory');
       body.innerHTML = trainerList(data,view.p==='messages');
+      const search = root.querySelector('#findPro');
+      if (search && view.filter) {
+        search.value = view.filter;
+        search.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      $('#view').scrollTop = view.scroll || 0;
     } else {
       data = id ? await api('profile') : {};
       body.innerHTML = view.p==='editPro' ? editProForm(data.profile) : professionalPage(data);
@@ -124,7 +130,8 @@ async function mountTrainers() {
   }
   root.oninput = e => {
     if (e.target.id!=='findPro') return;
-    const search = norm(e.target.value.trim());
+    view.filter = e.target.value;
+    const search = norm(view.filter.trim());
     const rows = [...root.querySelectorAll('.li')];
     for (const row of rows) row.hidden = !norm(row.textContent).includes(search);
     $('#noTrainers').hidden = rows.some(row=>!row.hidden);
@@ -155,7 +162,6 @@ async function mountTrainers() {
     const button = e.target.closest('[data-pro]');
     if (!button) return;
     const action=button.dataset.pro, key=button.dataset.key;
-    if (action==='back') return backStack.length ? history.back() : go('trainers');
     run(async()=>{
       if (Object.hasOwn(trainerViews,action)) return go(action,{id:key});
       if (action==='contact' || action==='request') {
