@@ -169,6 +169,26 @@ function dashboardPage(d) {
       <p class="dash-diff ${diff>15?'up':diff<-15?'down':''}">${diff>0?'+':''}${diff} % respecto a la media</p><p class="muted">${tip}</p></article>`;
   } else price=`<article class="card dash-price"><h3>Tu precio frente a la competencia</h3><p class="muted">${d.ad?'Aún no hay suficientes entrenadores en tu zona para comparar.':'Publica un precio en tu anuncio para compararlo con tu zona.'}</p></article>`;
   const empty=!views && !d.clients.length;
+  const shared=new Map((d.activity||[]).map(a=>{let ds=[];try{ds=JSON.parse(a.days)||[]}catch{}return [a.thread,ds.map(Number)];}));
+  const groups={well:[],worse:[],idle:[],none:[]};
+  for (const c of d.clients) {
+    const ds=shared.get(c.id);
+    if (!ds) { groups.none.push({c}); continue; }
+    const wk=ds.filter(x=>x>d.today-7&&x<=d.today).length, prev=ds.filter(x=>x>d.today-14&&x<=d.today-7).length;
+    const last=ds.length?Math.max(...ds):null, since=last==null?null:d.today-last;
+    const row={c,wk,prev,since};
+    if (since==null||since>=7) groups.idle.push(row);
+    else if (prev>wk) groups.worse.push(row); else groups.well.push(row);
+  }
+  const wrow=(r,note)=>`<button type="button" class="trainer-card dash-client" data-pro="thread" data-key="${esc(r.c.id)}"><span class="pro-text"><b>${esc(r.c.alias||'Cliente')}</b><small>${note}</small></span><span class="pro-chip">Escribir</span></button>`;
+  const dd=n=>n+(n===1?' día':' días');
+  const block=(title,list,note)=>list.length?`<h3>${title} · ${list.length}</h3>${list.map(r=>wrow(r,note(r))).join('')}`:'';
+  const summary=d.clients.length?`<h2>Resumen semanal</h2><article class="card dash-week">
+      ${groups.idle.length+groups.worse.length+groups.well.length?'':'<p class="muted">Ningún cliente comparte aún su actividad. Pídeles en el chat que activen «Compartir mi actividad».</p>'}
+      ${block('Sin entrenar',groups.idle,r=>r.since==null?'Sin entrenos en 4 semanas':'Último entreno hace '+dd(r.since))}
+      ${block('Entrenan menos',groups.worse,r=>`${dd(r.wk)} esta semana · ${dd(r.prev)} la anterior`)}
+      ${block('Van bien',groups.well,r=>`${dd(r.wk)} esta semana · ${dd(r.prev)} la anterior`)}
+      ${groups.none.length?`<p class="muted">Sin compartir actividad: ${groups.none.map(r=>esc(r.c.alias||'Cliente')).join(', ')}.</p>`:''}</article>`:'';
   return `<div class="pro-stats dash-tiles">
       ${tile(views,'Visitas · 30 días',trend==null?'':`<em class="${trend>=0?'up':'down'}">${trend>=0?'+':''}${trend} %</em>`)}
       ${tile(num(f.contacts),'Conversaciones')}${tile(num(f.hired),'Clientes')}${tile(priceText(month.cents),'Ingresos este mes')}</div>
@@ -179,6 +199,7 @@ function dashboardPage(d) {
       <p class="muted">Conversión de conversación a cliente: <b>${pct(num(f.hired),num(f.contacts))}</b></p></article>
     <article class="card"><h3>Ingresos por mes</h3><div class="dash-bars">${months.map(m=>`<div><small>${m.cents?Math.round(m.cents/100)+' €':''}</small><i style="height:${m.cents?Math.max(4,m.cents/top*100):0}%"></i><span>${m.label}</span></div>`).join('')}</div>
       <p class="muted">Total con tus clientes: <b>${priceText(total)}</b></p></article>
+    ${summary}
     <h2>Clientes</h2>
     ${d.clients.map(c=>`<button type="button" class="trainer-card dash-client" data-pro="thread" data-key="${esc(c.id)}"><span class="pro-text"><b>${esc(c.alias||'Cliente')}</b>
       <small>${num(c.hires)?num(c.hires)+(num(c.hires)===1?' servicio':' servicios')+' · '+priceText(num(c.cents)):'Sin contratar aún'}${c.last?' · '+new Date(c.last).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''}</small></span>
@@ -373,6 +394,12 @@ async function mountTrainers() {
       return;
     }
     const el=e.target;
+    if (el.id==='shareAct') {
+      el.disabled=true;
+      try { await shareActivity(el.checked); } catch(err) { el.checked=!el.checked; showError(err); }
+      el.disabled=false;
+      return;
+    }
     if (el.id==='priceOrder') { view.order=el.value; showResults(); }
     if (el.id==='radius') { view.radius=Number(el.value); showResults(); }
     if (el.name==='mode' && $('#serviceArea')) $('#serviceArea').hidden=el.value==='online';
@@ -386,6 +413,11 @@ async function mountTrainers() {
       }).catch(()=>showError(Error('Elige otra imagen.')));
     }
   };
+  function shareActivity(on) {
+    const days=on ? [...new Set((typeof S!=='undefined' && S.workouts || []).filter(w=>w.start).map(w=>Math.floor(w.start/864e5)))]
+      .filter(d=>d>Date.now()/864e5-28).sort((a,b)=>b-a) : [];
+    return api('activity',{share:!!on,days});
+  }
   async function load() {
     clearTimeout(chatTimer);
     root.innerHTML = '<div role="alert"></div><div id="proBody">Cargando…</div>';
@@ -397,6 +429,11 @@ async function mountTrainers() {
       $('#title').textContent = data.name;
       if (!data.pro && data.messages.some(m=>m.status==='accepted')) {
         body.insertAdjacentHTML('beforeend',proButton('Ver perfil y dejar una reseña','professional',data.trainer,true));
+      }
+      if (!data.pro) {
+        body.insertAdjacentHTML('beforeend',`<label class="card share-act"><input type="checkbox" id="shareAct"${data.shared?' checked':''}>
+          <span><b>Compartir mi actividad</b><small class="muted">Tu entrenador verá solo qué días has entrenado, no tus ejercicios ni pesos. Puedes dejar de compartir cuando quieras.</small></span></label>`);
+        if (data.shared) shareActivity(true).catch(()=>{});
       }
       chatTimer=setTimeout(poll,7000);
     } else if (view.p==='trainers' || view.p==='messages') {

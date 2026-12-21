@@ -744,6 +744,7 @@ header,header.home{background:color-mix(in srgb,var(--bg) 88%,transparent);borde
 .dash-bars i{width:100%;max-width:34px;background:var(--acc);border-radius:6px 6px 2px 2px}
 .dash-bars small{font-size:11px;color:var(--mut);white-space:nowrap}.dash-bars span{font-size:12px;color:var(--mut);text-transform:capitalize}
 .dash-client{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px}.dash-client .pro-text{flex:1;min-width:0}
+.share-act{display:flex;gap:12px;align-items:flex-start;margin-top:12px;cursor:pointer}.share-act input{margin-top:3px}.share-act small{display:block}.dash-week h3{margin:12px 0 6px;font-size:.9rem}
 .dash-pending{background:var(--pale);color:var(--txt);white-space:nowrap}
 .dash-service .row.between{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
 .dash-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -856,7 +857,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 86; // súbelo junto con C en sw.js
+const VERSION = 87; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
