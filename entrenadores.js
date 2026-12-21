@@ -225,6 +225,27 @@ function routineCard(m,data) {
     <ul>${r.items.map(i=>`<li><span>${esc(i.name)}</span><small>${num(i.sets)} series${i.ss?' · '+esc(i.ss):''}</small></li>`).join('')}</ul>
     ${data.pro?'':proButton('Añadir a mis rutinas','addRoutine',m.id,true)}</div>`;
 }
+function nutritionCard(m) {
+  let r; try { r=JSON.parse(m.payload); } catch { return ''; }
+  if (!r || !Array.isArray(r.meals)) return '';
+  const macro=(l,v)=>num(v)?`<span><b>${num(v)}</b> ${l}</span>`:'';
+  return `<div class="chat-routine chat-nutri"><b>${uiIcon('star')} ${esc(r.name)}</b>
+    <p class="chat-macros">${macro('kcal',r.kcal)}${macro('g prot.',r.p)}${macro('g carb.',r.c)}${macro('g grasa',r.f)}</p>
+    <ul>${r.meals.map(x=>`<li><span>${esc(x.n)}</span><small>${esc(x.t)}</small></li>`).join('')}</ul>
+    ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}</div>`;
+}
+function nutritionForm() {
+  return `<form class="chat-menu chat-nutri-form" id="nutriForm" data-task="nutrition" hidden>
+    <b>Plan nutricional</b>
+    <input class="field" name="name" maxlength="80" placeholder="Título (p. ej. Definición, semana 1)" required>
+    <div class="chat-macro-row"><input class="field" name="kcal" type="number" min="0" max="9999" inputmode="numeric" placeholder="kcal">
+      <input class="field" name="p" type="number" min="0" max="999" inputmode="numeric" placeholder="Prot. g">
+      <input class="field" name="c" type="number" min="0" max="999" inputmode="numeric" placeholder="Carb. g">
+      <input class="field" name="f" type="number" min="0" max="999" inputmode="numeric" placeholder="Grasa g"></div>
+    <textarea class="field" name="meals" rows="6" maxlength="3000" placeholder="Una comida por línea:&#10;Desayuno: avena, huevos y fruta&#10;Comida: arroz, pollo y verduras" required></textarea>
+    <textarea class="field" name="notes" rows="2" maxlength="600" placeholder="Notas (opcional)"></textarea>
+    <button type="submit" class="btn wide">Enviar plan</button></form>`;
+}
 function bubbles(data) {
   const states = {pending:'Pendiente',accepted:'Aceptada',declined:'Rechazada',cancelled:'Cancelada'};
   let last='';
@@ -235,7 +256,7 @@ function bubbles(data) {
     const buttons = m.status!=='pending' ? '' : data.pro ?
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
     const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
-      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : esc(m.body);
+      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m) : esc(m.body);
     const time=new Date(m.created).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
     return `${sep}<article class="bubble ${mine?'mine':''}">${content}<small>${time}${mine?' ✓':''}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
@@ -250,7 +271,7 @@ function plusMenu() {
   return `<div class="chat-menu" id="chatMenu" hidden>
     <b>Adjuntar</b>
     <div class="chat-menu-list"><details><summary>Rutina</summary>${routines.map(r=>`<button type="button" class="btn ghost sm" data-pro="sendRoutine" data-key="${esc(r.id)}">${esc(r.name)}</button>`).join('')||'<p class="muted">Aún no tienes rutinas. Créalas en la pestaña Entreno.</p>'}</details>
-    <button type="button" class="btn ghost sm" data-pro="nutrition">Plan nutricional · pronto</button></div></div>`;
+    <button type="button" class="btn ghost sm" data-pro="nutrition">Plan nutricional</button></div></div>${nutritionForm()}`;
 }
 let chatTimer;
 async function mountTrainers() {
@@ -512,6 +533,18 @@ async function mountTrainers() {
       }
       if (action==='review') values.rating=Number(values.rating);
       if (action==='offer') values.cents=Math.round(Number(values.price)*100);
+      if (action==='nutrition') {
+        const meals=String(values.meals).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+          const i=l.indexOf(':'); return i>0 ? {n:l.slice(0,i).trim(),t:l.slice(i+1).trim()} : {n:'Comida',t:l};
+        }).filter(x=>x.t);
+        if (!meals.length) throw Error('Añade al menos una comida.');
+        if (meals.length>12) throw Error('Máximo 12 comidas.');
+        await api('send',{body:'Plan nutricional: '+values.name,key:form.key||(form.key=crypto.randomUUID()),
+          attach:{kind:'nutrition',name:values.name,kcal:values.kcal,p:values.p,c:values.c,f:values.f,meals,notes:values.notes}});
+        form.key=null; form.reset(); form.hidden=true;
+        await refresh(true);
+        return;
+      }
       if (action==='send') {
         if (form.lastBody!==values.body) form.key=crypto.randomUUID();
         form.lastBody=values.body;
@@ -603,7 +636,7 @@ async function mountTrainers() {
       if (action==='plus') {
         const m=$('#chatMenu'); m.hidden=!m.hidden; button.setAttribute('aria-expanded',String(!m.hidden)); return;
       }
-      if (action==='nutrition') { toast('El plan nutricional llegará pronto'); return; }
+      if (action==='nutrition') { $('#chatMenu').hidden=true; const f=$('#nutriForm'); f.hidden=false; f.elements.name.focus(); return; }
       if (action==='sendRoutine') {
         const r=S.routines.find(x=>x.id===key); if (!r) return;
         const items=r.items.map(i=>{const e=ex(i.exId); return {exId:i.exId,name:e.name,muscle:e.muscle||'',sets:Number(i.sets)||1,...(i.ss?{ss:String(i.ss)}:{})};});
