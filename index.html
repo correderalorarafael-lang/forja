@@ -662,6 +662,31 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
 .chat-routine ul{list-style:none;margin:6px 0;padding:0}
 .chat-routine li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid rgba(128,128,128,.2)}
 .chat-routine li small{margin:0}
+.chat-dish{display:flex;flex-direction:column;gap:1px;padding:3px 0}.chat-dish b{font-size:14px}.chat-routine{white-space:normal}.chat-nutri li small{text-align:left;margin:0;opacity:1}.chat-notes{white-space:pre-line}
+.mb-mac{color:var(--acc);font-weight:600}
+.chat-dish summary,.mb summary{cursor:pointer;color:var(--mut);font-size:13px;padding:6px 0}.chat-dish details p,.mb-meal details p{margin:0 0 6px;font-size:14px}
+.mb{width:100%;max-width:640px;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;background:var(--bg);color:var(--txt);overflow:hidden}
+.mb[open]{display:flex;flex-direction:column}
+.mb header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.mb h2{margin:0;font-size:19px;min-width:0;overflow-wrap:anywhere}
+.mb-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 24px}
+.mb footer{padding:8px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.mb .btn.sm{min-height:44px;width:auto}
+.mb-goals{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px}.mb-goals label,.mb-label{display:block;font-size:13px;color:var(--mut)}
+.mb-label{margin:12px 0 4px}.mb-goals .field{min-width:0}.mb .field{font-size:16px;color:var(--txt)}
+.mb-chips{display:flex;flex-wrap:wrap;gap:8px}.mb-chips .chip{min-height:44px;min-width:44px;color:var(--txt)}.mb-chips .chip.on{color:var(--on-acc)}
+.mb summary{min-height:44px;display:flex;align-items:center}
+.mb-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mb-full{width:100%!important;margin-top:16px}
+#mbSuggest{margin-top:12px}#mbMeals{scroll-margin-top:8px}
+.mb-meal{margin-top:20px}.mb-mealhead{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}.mb-mealhead span{white-space:nowrap}
+.mb-mealname{flex:1;min-width:0;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--txt);font:inherit;font-size:18px;font-weight:700;padding:0}
+.mb-meal ul{list-style:none;margin:0;padding:0}.mb-meal li{padding:10px 0;border-top:1px solid var(--line)}
+.mb-meal li>b,.mb-meal li>small,.mb-row b,.mb-row small{display:block}.mb-meal small,.mb-row small{font-size:13px;color:var(--mut);margin:2px 0 0}
+.mb .mb-meal li small,.mb .mb-row small,.chat-dish small,.chat-nutri li>small{text-transform:none!important;letter-spacing:0!important;font-size:13px;line-height:1.4}.mb small.mb-mac{color:var(--acc)}.mb .mb-warn,.mb-msg.bad{color:var(--bad)}.mb-msg.ok{color:var(--ok)}
+.mb-msg,.mb-gap,#mbHints{margin:0 0 6px;font-size:13px}.mb-msg:empty,.mb-gap:empty,#mbHints:empty{display:none}#mbHints{margin-top:8px}
+.mb-totals{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;font-variant-numeric:tabular-nums}.mb-totals b{font-size:17px}.mb-totals i{font-style:normal;font-size:12px;color:var(--mut)}.mb-totals small{display:block;font-size:12px;color:var(--mut);margin:0}
+.mb-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.mb-row>span,.mb-pick{flex:1;min-width:0;text-align:left}
+.mb-pick{border:0;background:none;color:var(--txt);font:inherit;padding:4px 0;min-height:44px;cursor:pointer}
 #trainers [role=alert]{color:var(--bad);font-size:14px}
 header [hidden],#view button[hidden],#customForm[hidden]{display:none}
 .routine-inputs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
@@ -874,9 +899,10 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
   <button class="btn wide" data-a="wheelDone">Listo</button></div></div>
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
+<script src="recetas.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 89; // súbelo junto con C en sw.js
+const VERSION = 90; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -2081,6 +2107,7 @@ function mergeData(a, b) {
   return { ...b, ...a, active: a.active, deleted,
     workouts: join(a.workouts, b.workouts, id, 'w:').sort((x, y) => y.start - x.start),
     routines: join(a.routines, b.routines, id, 'r:'), folders: join(a.folders, b.folders, id, 'f:'), custom: join(a.custom, b.custom, id, 'c:'),
+    ...(a.menus || b.menus ? { menus: join(a.menus, b.menus, id, 'm:') } : {}), ...(a.ownDishes || b.ownDishes ? { ownDishes: join(a.ownDishes, b.ownDishes, id, 'o:') } : {}),
     body: join(a.body, b.body, o => o.t, 'b:').sort((x, y) => x.t - y.t),
     notes: { ...b.notes, ...a.notes }, alias: { ...b.alias, ...a.alias },
     profile: a.profile?.name || a.profile?.photo ? a.profile : b.profile || a.profile };

@@ -231,8 +231,9 @@ function nutritionCard(m) {
   const macro=(l,v)=>num(v)?`<span><b>${num(v)}</b> ${l}</span>`:'';
   return `<div class="chat-routine chat-nutri"><b>${uiIcon('star')} ${esc(r.name)}</b>
     <p class="chat-macros">${macro('kcal',r.kcal)}${macro('g prot.',r.p)}${macro('g carb.',r.c)}${macro('g grasa',r.f)}</p>
-    <ul>${r.meals.map(x=>`<li><span>${esc(x.n)}</span><small>${esc(x.t)}</small></li>`).join('')}</ul>
-    ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}</div>`;
+    <ul>${r.meals.map(x=>`<li><span>${esc(x.n)}</span>${menuMealHtml(x.t)}</li>`).join('')}</ul>
+    ${r.notes?`<p class="muted chat-notes">${esc(r.notes)}</p>`:''}
+    ${r.meals.some(x=>String(x.t).split('\n').some(l=>Recetas.parseLine(l)))?'<p class="muted">Pesos en crudo salvo que se indique. Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>':''}</div>`;
 }
 function nutritionForm() {
   return `<form class="chat-menu chat-nutri-form" id="nutriForm" data-task="nutrition" hidden>
@@ -271,7 +272,8 @@ function plusMenu() {
   return `<div class="chat-menu" id="chatMenu" hidden>
     <b>Adjuntar</b>
     <div class="chat-menu-list"><details><summary>Rutina</summary>${routines.map(r=>`<button type="button" class="btn ghost sm" data-pro="sendRoutine" data-key="${esc(r.id)}">${esc(r.name)}</button>`).join('')||'<p class="muted">Aún no tienes rutinas. Créalas en la pestaña Entreno.</p>'}</details>
-    <button type="button" class="btn ghost sm" data-pro="nutrition">Plan nutricional</button></div></div>${nutritionForm()}`;
+    <button type="button" class="btn ghost sm" data-pro="menuBuilder">Menú con recetas</button>
+    <button type="button" class="btn ghost sm" data-pro="nutrition">Plan escrito</button></div></div>${nutritionForm()}`;
 }
 let chatTimer;
 async function mountTrainers() {
@@ -635,6 +637,14 @@ async function mountTrainers() {
       }
       if (action==='plus') {
         const m=$('#chatMenu'); m.hidden=!m.hidden; button.setAttribute('aria-expanded',String(!m.hidden)); return;
+      }
+      if (action==='menuBuilder') {
+        $('#chatMenu').hidden=true;
+        menuBuilder({id,client:data.name,send:async (p,sendKey)=>{
+          await api('send',{body:'Plan nutricional: '+p.name,key:sendKey,attach:{kind:'nutrition',...p}});
+          await refresh(true).catch(()=>{}); // ya está enviado: la lista se pondrá al día en la próxima carga
+        }});
+        return;
       }
       if (action==='nutrition') { $('#chatMenu').hidden=true; const f=$('#nutriForm'); f.hidden=false; f.elements.name.focus(); return; }
       if (action==='sendRoutine') {
