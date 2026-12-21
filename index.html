@@ -722,7 +722,7 @@ header:not(.home){min-height:calc(68px + env(safe-area-inset-top))}
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 74; // súbelo junto con C en sw.js
+const VERSION = 75; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -872,15 +872,15 @@ function isNeutralPull(name) {
   return /\b(jalon|lat pulldown)\b/.test(n) && /\b(neutr[oa]|neutral|cuernos)\b/.test(n)
     && !/\b(unilateral|un brazo|una mano|single arm|one arm|triceps|ancho|amplio|wide)\b/.test(n);
 }
-const writtenGuides = new Map(LIB.filter(e => !e.img).map(e => [norm(e.name), e]));
+const additionalGuides = new Map(LIB.filter(e => e.variant).map(e => [norm(e.name), e]));
 function withGuide(e) {
   if (neutralPull && isNeutralPull(e.name)) return { ...neutralPull, ...e, imageId: neutralPull.id };
-  const guide = writtenGuides.get(norm(e.name));
-  return guide ? { ...guide, ...e, guideId:guide.id } : e;
+  const guide = additionalGuides.get(norm(e.name));
+  return guide ? { ...guide, ...e, imageId:guide.id, img:guide.img } : e;
 }
 const allEx = () => {
   const custom = S.custom.map(withGuide);
-  const linked = new Set(custom.map(e => e.imageId || e.guideId));
+  const linked = new Set(custom.map(e => e.imageId));
   const base = LIB.filter(e => !linked.has(e.id));
   return [...base, ...custom];
 };
