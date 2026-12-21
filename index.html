@@ -722,6 +722,27 @@ header,header.home{background:color-mix(in srgb,var(--bg) 88%,transparent);borde
 .chat-row{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .pro-actions{margin:0 0 14px}
 .pro-actions>*{flex:1}
+.dash-tiles{grid-template-columns:repeat(2,1fr)}
+.dash-tiles div{text-align:left;padding:12px}
+.dash-tiles em{font-style:normal;font-size:12px;font-weight:700}
+.dash-tiles .up,.dash-diff.up{color:var(--ok)}.dash-tiles .down,.dash-diff.down{color:var(--bad)}
+#proBody h3{margin:0 0 10px;font-size:15px}
+.dash-spark{display:flex;align-items:flex-end;gap:2px;height:64px;margin-bottom:4px}
+.dash-spark i{flex:1;background:var(--acc);border-radius:2px;opacity:.85}
+.dash-funnel{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dash-funnel li{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.dash-funnel li span{flex:1}.dash-funnel li small{color:var(--mut);min-width:40px;text-align:right}
+.dash-funnel li i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);opacity:.18}
+.dash-bars{display:flex;align-items:stretch;gap:8px;height:130px}
+.dash-bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.dash-bars i{width:100%;max-width:34px;background:var(--acc);border-radius:6px 6px 2px 2px}
+.dash-bars small{font-size:11px;color:var(--mut);white-space:nowrap}.dash-bars span{font-size:12px;color:var(--mut);text-transform:capitalize}
+.dash-client{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px}.dash-client .pro-text{flex:1;min-width:0}
+.dash-pending{background:var(--pale);color:var(--txt);white-space:nowrap}
+.dash-service .row.between{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.dash-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dash-compare div{background:var(--soft);border-radius:10px;padding:10px}.dash-compare small{display:block;color:var(--mut)}.dash-compare b{font-size:18px}
+.dash-diff{font-weight:700;margin:10px 0 4px}
 .coach-choice{background:var(--card);border:1px dashed var(--line)}
 .coach-choice.local,.cobalt{background:var(--cta);color:#fff;border:0}
 .weight-card{background:var(--ink);color:var(--bg);border:0}
@@ -826,7 +847,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 82; // súbelo junto con C en sw.js
+const VERSION = 83; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)

@@ -1,5 +1,5 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
-const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador' };
+const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', dashboard:'Mi panel' };
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-hero"><h2>Encuentra a tu entrenador</h2><p>Perfiles publicados por entrenadores reales: compara precios, lee reseñas y escribe directamente, sin intermediarios.</p>'+
     '<ul class="pro-perks"><li>Presencial en tu ciudad u online</li><li>Pago directo con el entrenador</li><li>¿Eres entrenador? Publica tu anuncio gratis</li></ul>'+
@@ -49,7 +49,7 @@ function getZone() {
 function trainerList(data,inbox) {
   if (inbox) return data.chats.map(t=>`<button class="trainer-card chat-row" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><small>Abrir conversación</small></span>${uiIcon('chevron')}</button>`).join('') ||
     `<div class="pro-empty">${uiIcon('user')}<b>Aún no tienes conversaciones</b><p>Entra en el perfil de un entrenador y pulsa «Hablar con…» para empezar.</p></div>`;
-  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi anuncio':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}</div>`;
+  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi anuncio':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}${data.mine?proButton('Mi panel','dashboard'):''}</div>`;
   if (!V.mode) return actions+trainerChoices()+(data.mine?'':'<div class="pro-promo"><b>¿Eres entrenador?</b><p>Regístrate con tu cuenta de FORJA, publica tu precio y recibe solicitudes de clientes.</p>'+proButton('Publicar mi anuncio','editPro','',true)+'</div>');
   const local=V.mode==='local';
   return actions+`<div class="pro-switch">${['local','online'].map(key=>`<button data-pro="choose" data-key="${key}" aria-pressed="${V.mode===key}">${modeNames[key]}</button>`).join('')}</div>
@@ -134,7 +134,7 @@ function professionalPage(data) {
     ${p.gallery?.length?`<div class="ad-gallery" tabindex="0" role="region" aria-label="Fotos del anuncio">${p.gallery.map((src,i)=>`<figure><img src="${esc(src)}" alt="Trabajo de ${esc(p.name)}, foto ${i+1}"><figcaption>${i+1} / ${p.gallery.length}</figcaption></figure>`).join('')}</div>`:''}
     ${ad&&!own?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):''}
     <p class="muted">Perfil publicado por el entrenador. Credenciales sin verificar.</p>
-    ${own ? proButton('Editar anuncio','editPro',p.id) + (p.visible ? proButton('Ocultar anuncio','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',!ad)}
+    ${own ? proButton('Mi panel','dashboard','',true) + proButton('Editar anuncio','editPro',p.id) + (p.visible ? proButton('Ocultar anuncio','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',!ad)}
     ${own||services.length?'<h2>'+(ad?'Otros servicios':'Servicios')+'</h2>':''}
     ${own ? '<details><summary>Añadir servicio</summary>'+proForm('offer',(p.mode==='both'?'<label>Modalidad<select class="field" name="mode"><option value="local">Presencial</option><option value="online">Online</option></select></label>':'')+proField('Servicio','title',80)+proField('Qué incluye y duración','details',400,'',true)+
     '<label>Precio total en euros<input class="field" type="number" name="price" min="0.01" max="10000" step="0.01" required></label>','Publicar servicio')+'</details>':''}
@@ -146,6 +146,48 @@ function professionalPage(data) {
     ${posts.map(post=>`<article class="card"><small>${new Date(post.created).toLocaleDateString('es')}</small><p class="pro-copy">${esc(post.body)}</p>
     ${own?proButton('Eliminar','removePost',post.id):''}</article>`).join('') || '<p class="muted">Sin publicaciones.</p>'}
     ${own?'':reportLink(p.id)}`;
+}
+function dashboardPage(d) {
+  const num=n=>Number(n)||0, pct=(a,b)=>b?Math.round(a/b*100)+' %':'—';
+  const views=num(d.views?.now), before=num(d.views?.before);
+  const trend=before?Math.round((views-before)/before*100):null;
+  const now=new Date(), key=k=>`${k.getFullYear()}-${String(k.getMonth()+1).padStart(2,'0')}`;
+  const months=[...Array(6)].map((_,i)=>{const k=new Date(now.getFullYear(),now.getMonth()-5+i,1);const m=d.months.find(x=>x.month===key(k));
+    return {label:k.toLocaleDateString('es-ES',{month:'short'}).replace('.',''),cents:num(m?.cents),n:num(m?.n)};});
+  const month=months[5], top=Math.max(...months.map(m=>m.cents),1);
+  const total=d.clients.reduce((s,c)=>s+num(c.cents),0);
+  const tile=(v,l,extra='')=>`<div><b>${v}</b><small>${l}</small>${extra}</div>`;
+  const byDay=new Map(d.series.map(s=>[s.day,num(s.n)])), days=[...Array(30)].map((_,i)=>byDay.get(d.today-29+i)||0), peak=Math.max(...days,1);
+  const f=d.funnel||{}, steps=[['Visitas (30 días)',views],['Conversaciones',num(f.contacts)],['Solicitudes',num(f.requests)],['Clientes',num(f.hired)]];
+  const services=[...d.services].sort((a,b)=>b.hires-a.hires||b.asked-a.asked);
+  let price='';
+  if (d.ad && d.zone) {
+    const diff=Math.round((d.ad.cents-d.zone.cents)/d.zone.cents*100), place=d.location||'tu zona';
+    const tip=diff>15?'Estás por encima de la media: destaca en tu anuncio qué incluye tu servicio y tus resultados.':diff<-15?'Estás por debajo de la media: tienes margen para subir el precio si tus reseñas son buenas.':'Tu precio está en línea con la competencia.';
+    price=`<article class="card dash-price"><h3>Tu precio frente a la competencia</h3>
+      <div class="dash-compare"><div><small>Tu anuncio</small><b>${priceText(d.ad.cents)}</b></div><div><small>Media en ${esc(place)} (${num(d.zone.n)})</small><b>${priceText(Math.round(d.zone.cents))}</b></div></div>
+      <p class="dash-diff ${diff>15?'up':diff<-15?'down':''}">${diff>0?'+':''}${diff} % respecto a la media</p><p class="muted">${tip}</p></article>`;
+  } else price=`<article class="card dash-price"><h3>Tu precio frente a la competencia</h3><p class="muted">${d.ad?'Aún no hay suficientes entrenadores en tu zona para comparar.':'Publica un precio en tu anuncio para compararlo con tu zona.'}</p></article>`;
+  const empty=!views && !d.clients.length;
+  return `<div class="pro-stats dash-tiles">
+      ${tile(views,'Visitas · 30 días',trend==null?'':`<em class="${trend>=0?'up':'down'}">${trend>=0?'+':''}${trend} %</em>`)}
+      ${tile(num(f.contacts),'Conversaciones')}${tile(num(f.hired),'Clientes')}${tile(priceText(month.cents),'Ingresos este mes')}</div>
+    ${empty?`<div class="pro-empty">${uiIcon('user')}<b>Tu panel se llenará con tu actividad</b><p>Cuando los clientes vean tu anuncio, te escriban y acepten servicios, verás aquí tus visitas, clientes e ingresos.</p></div>`:''}
+    <article class="card"><h3>Visitas a tu anuncio</h3><div class="dash-spark" role="img" aria-label="${views} visitas en los últimos 30 días">${days.map(n=>`<i style="height:${Math.max(4,n/peak*100)}%"></i>`).join('')}</div>
+      <div class="row between"><small class="muted">Hace 30 días</small><small class="muted">Hoy</small></div></article>
+    <article class="card"><h3>Embudo de contratación</h3><ol class="dash-funnel">${steps.map(([l,v],i)=>`<li><span>${l}</span><b>${v}</b>${i?`<small>${pct(v,steps[i-1][1])}</small>`:''}<i style="width:${steps[0][1]||v?Math.max(3,v/Math.max(...steps.map(s=>s[1]),1)*100):0}%"></i></li>`).join('')}</ol>
+      <p class="muted">Conversión de conversación a cliente: <b>${pct(num(f.hired),num(f.contacts))}</b></p></article>
+    <article class="card"><h3>Ingresos por mes</h3><div class="dash-bars">${months.map(m=>`<div><small>${m.cents?Math.round(m.cents/100)+' €':''}</small><i style="height:${m.cents?Math.max(4,m.cents/top*100):0}%"></i><span>${m.label}</span></div>`).join('')}</div>
+      <p class="muted">Total con tus clientes: <b>${priceText(total)}</b></p></article>
+    <h2>Clientes</h2>
+    ${d.clients.map(c=>`<button type="button" class="trainer-card dash-client" data-pro="thread" data-key="${esc(c.id)}"><span class="pro-text"><b>${esc(c.alias||'Cliente')}</b>
+      <small>${num(c.hires)?num(c.hires)+(num(c.hires)===1?' servicio':' servicios')+' · '+priceText(num(c.cents)):'Sin contratar aún'}${c.last?' · '+new Date(c.last).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''}</small></span>
+      ${num(c.pending)?`<span class="pro-chip dash-pending">${num(c.pending)} pendiente${num(c.pending)>1?'s':''}</span>`:''}${uiIcon('chevron')}</button>`).join('') || '<p class="muted">Aún no tienes clientes.</p>'}
+    ${services.length?`<h2>Tus servicios</h2>${services.map(s=>`<article class="card dash-service"><div class="row between"><b>${esc(s.title)}</b><strong class="pro-price-tag">${priceText(s.cents)}</strong></div>
+      <small class="muted">${num(s.asked)} solicitudes · ${num(s.hires)} contratados · ${pct(num(s.hires),num(s.asked))} · ${priceText(num(s.hires)*s.cents)}${s.active?'':' · retirado'}</small></article>`).join('')}`:''}
+    ${price}
+    <article class="card"><h3>Valoración</h3><p>${num(d.rating?.n)?`<b>${num(d.rating.avg).toFixed(1).replace('.',',')} / 5</b> en ${num(d.rating.n)} reseña${num(d.rating.n)>1?'s':''}`:'Aún sin reseñas. Pide a tus clientes que te valoren tras el servicio.'}</p></article>
+    <p class="muted">Ingresos estimados a partir de solicitudes aceptadas; el pago aún se hace directamente con el cliente.</p>`;
 }
 function reportLink(id) {
   return `<a href="mailto:forja.entrena.soporte@gmail.com?subject=Revisar%20${encodeURIComponent(id)}">Informar de un problema</a>`;
@@ -365,6 +407,8 @@ async function mountTrainers() {
 
       }
       $('#view').scrollTop = view.scroll || 0;
+    } else if (view.p==='dashboard') {
+      body.innerHTML = dashboardPage(await api('dashboard'));
     } else {
       data = id ? await api('profile') : {};
       zone=data.profile?.lat!=null ? {lat:data.profile.lat,lng:data.profile.lng} : null;
