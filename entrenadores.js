@@ -249,7 +249,7 @@ async function mountTrainers() {
       ${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><span>${esc(t.specialty)}</span>
       <small>${view.mode==='online'?'Online':esc(t.location)}${view.origin&&isFinite(t.distance)?' · ≈ '+fmt(t.distance)+' km':''}</small>
       ${ratingText(t.rating,t.total)}</span>${uiIcon('chevron')}
-      <span class="pro-price">${t.price==null?'Consultar precio':'Desde '+priceText(t.price)}</span></button>`).join('') ||
+      <span class="pro-price">${t.price==null?'Consultar precio':t.adPrice===t.price && t.adUnit ? priceText(t.price)+' / '+esc(t.adUnit.toLowerCase()) : 'Desde '+priceText(t.price)}</span></button>`).join('') ||
       `<div class="pro-empty">${uiIcon('user')}<b>${view.origin?'Sin resultados en esta zona':'Sin entrenadores disponibles'}</b>
       <p>${view.origin?'Amplía el radio o busca en otra ciudad.':search?'Prueba otra búsqueda.':'Los perfiles aparecerán aquí cuando se publiquen.'}</p></div>`;
 
@@ -429,7 +429,11 @@ async function mountTrainers() {
       } else if (action==='publish') {
         toast('Anuncio publicado');
         if (id) history.back();
-        else go('professional',{id:result.id});
+        else {
+          V={p:'professional',tab:view.tab,id:result.id};
+          render();
+          $('#view').scrollTop=0;
+        }
       } else await load();
     });
   };
