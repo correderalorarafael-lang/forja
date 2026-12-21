@@ -837,6 +837,9 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
   <button data-tab="inicio"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z"/></svg></b>Inicio</button>
   <button data-tab="entreno"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12"/><path d="M8 8v8m8-8v8"/></svg></b>Entrenamiento</button>
   <button data-tab="trainers"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m3 2a6 6 0 0 1 4 6"/></svg></b>Entrenadores</button>
+  <button data-a="tnav" data-t="dashboard" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg></b>Panel</button>
+  <button data-a="tnav" data-t="messages" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/></svg></b>Chats</button>
+  <button data-a="tnav" data-t="anuncio" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v3a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1Zm15-1a3 3 0 0 1 0 5"/></svg></b>Anuncio</button>
   <button data-tab="perfil"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></b>Perfil</button>
 </nav>
 <div id="sheet" hidden></div>
@@ -853,7 +856,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 84; // súbelo junto con C en sw.js
+const VERSION = 85; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1100,7 +1103,7 @@ function render() {
   $('#finishBtn').hidden = !(S.active && V.p === 'entreno');
   $('#view').innerHTML = html;
   mountTrainers(); trainerNav();
-  document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === V.tab); b.setAttribute('aria-current', b.dataset.tab === V.tab ? 'page' : 'false'); });
+  document.querySelectorAll('nav button').forEach(b => { const k = b.dataset.tab || b.dataset.t; b.classList.toggle('on', k === V.tab); b.setAttribute('aria-current', k === V.tab ? 'page' : 'false'); });
   renderSheet(); tick();
   try {
     const saved = Object.hasOwn(trainerViews,V.p) ? {p:'trainers',tab:'trainers'} : V;
@@ -1445,6 +1448,7 @@ function pPerfil() {
         <button class="icon" data-a="nameEdit" aria-label="Cambiar nombre">${uiIcon('edit')}</button></div>
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
+    ${trainerSwitch()}
     <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button>
     <button class="tile account-link" data-a="goSub" data-p="cuenta">${uiIcon('cloud')} ${acct ? 'Mi cuenta y sincronización' : 'Iniciar sesión o recuperar datos'}${uiIcon('chevron')}</button></div>
@@ -2622,7 +2626,7 @@ const MENU = {
     if (ok) accountMessage = `Sincronización completada. Tienes ${S.workouts.length} entrenamientos en el historial.`;
     render(); if (ok) toast(accountMessage);
   },
-  logout: () => { accountGeneration++; clearTimeout(syncT); syncPending = false; acct = null; saveAcct(); localStorage.removeItem('forja-isTrainer'); trainerPending = 0; accountStatus('Sesión cerrada. Los datos siguen guardados en este dispositivo.'); window.google?.accounts.id.disableAutoSelect(); render(); },
+  logout: () => { accountGeneration++; clearTimeout(syncT); syncPending = false; acct = null; saveAcct(); localStorage.removeItem('forja-isTrainer'); trainerPending = 0; trainerMine = undefined; accountStatus('Sesión cerrada. Los datos siguen guardados en este dispositivo.'); window.google?.accounts.id.disableAutoSelect(); render(); },
   rDup: d => { const r = S.routines.find(x => x.id === d.id); S.routines.push({ ...structuredClone(r), id: uid(), name: r.name + ' (copia)', u: Date.now() }); save(); render(); toast('Rutina duplicada'); },
   rMove: d => openMenu('Mover a carpeta', S.folders.map(f => mItem('folder', esc(f.name), 'rMoveTo', `data-id="${d.id}" data-f="${f.id}"`)).join('')
     + mItem('copy', 'Sin carpeta', 'rMoveTo', `data-id="${d.id}" data-f=""`) + mItem('add', 'Nueva carpeta…', 'rMoveNew', `data-id="${d.id}"`)),
@@ -2648,8 +2652,9 @@ async function startWorkout(name, items) {
   save(); go('entreno');
 }
 const A = {
-  trainerMode: d => { localStorage.setItem('forja-modo', d.m); if (d.m === 'atleta' && V.root) { V = { p: 'inicio', tab: 'inicio' }; } render(); },
+  trainerMode: d => { localStorage.setItem('forja-modo', d.m); backStack.length = 0; V = d.m === 'atleta' ? { p: 'inicio', tab: 'inicio' } : { p: 'dashboard', tab: 'dashboard', root: true }; render(); },
   trainerPanel: () => go('trainers'),
+  tnav: d => d.t === 'anuncio' ? trainerAds() : trainerGo(d.t),
   back: async () => {
     if (V.p === 'rutina') {
       const original = S.routines.find(r => r.id === draft.id) || { name:'', items:[] };

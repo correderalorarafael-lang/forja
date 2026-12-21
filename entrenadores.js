@@ -589,8 +589,35 @@ function trainerNav() {
   const b = document.querySelector('nav [data-tab="trainers"]');
   if (!b) return;
   const on = trainerMode();
-  b.lastChild.textContent = on ? 'Mi panel' : 'Entrenadores';
-  b.classList.toggle('dot', on && trainerPending > 0);
+  b.lastChild.textContent = 'Entrenadores';
+  document.querySelectorAll('nav [data-t]').forEach(x => x.hidden = !on);
+  ['inicio','entreno','trainers'].forEach(t => { document.querySelector(`nav [data-tab="${t}"]`).hidden = on; });
+  document.querySelector('nav [data-t="dashboard"]')?.classList.toggle('dot', on && trainerPending > 0);
+}
+let trainerMine;
+function trainerGo(p, extra = {}, t = p) {
+  if (V.p === p && V.root && !extra.id) return;
+  V.scroll = $('#view').scrollTop;
+  backStack.length = 0;
+  V = { p, tab: t, root: true, ...extra };
+  navigate('fade', () => { render(); $('#view').scrollTop = 0; });
+}
+async function trainerAds() {
+  if (!acct) return;
+  try {
+    if (trainerMine === undefined) {
+      const r = await accountFetch('/entrenadores', { method: 'POST', headers: { Authorization: 'Bearer ' + acct.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'directory' }) });
+      const d = await r.json();
+      if (!r.ok) throw Error();
+      trainerMine = d.mine || null;
+    }
+    trainerGo(trainerMine ? 'professional' : 'editPro', trainerMine ? { id: trainerMine } : {}, 'anuncio');
+  } catch { toast('No se pudo abrir tu anuncio. Revisa la conexión.'); }
+}
+function trainerSwitch() {
+  if (!isTrainerAcct()) return '';
+  const t = trainerMode();
+  return `<button class="tcard quiet" data-a="trainerMode" data-m="${t ? 'atleta' : 'entrenador'}">${uiIcon('user')}<span>${t ? 'Cambiar a modo atleta' : 'Volver al modo entrenador'}</span>${uiIcon('chevron')}</button>`;
 }
 function trainerCard() {
   if (!isTrainerAcct()) return '';
