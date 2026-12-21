@@ -638,11 +638,23 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
 #trainers .pro-head h2{margin:0}
 .pro-avatar{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--pale);color:var(--acc);font-size:21px}
 .pro-copy,.bubble{white-space:pre-wrap;line-height:1.45}
-#bubbles{height:clamp(170px,50dvh,600px);overflow-y:auto;overscroll-behavior:contain}
-.bubble{width:fit-content;max-width:85%;margin:12px 0;padding:10px 14px;background:var(--soft);border-radius:16px 16px 16px 3px}
-.bubble.mine{margin-left:auto;background:var(--pale);border-radius:16px 16px 3px 16px}
-#trainers form[data-task=send]{display:flex;align-items:center;gap:8px}
-#trainers form[data-task=send] button{width:auto;margin:0}
+.chat-wrap{display:flex;flex-direction:column;height:calc(100dvh - 230px);min-height:320px}
+#bubbles{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:6px 4px;display:flex;flex-direction:column;gap:3px}
+.bubble{width:fit-content;max-width:82%;margin:0;padding:7px 10px 5px;background:var(--soft);border-radius:12px 12px 12px 3px;position:relative}
+.bubble.mine{margin-left:auto;background:var(--pale);border-radius:12px 12px 3px 12px}
+.bubble small{display:block;margin:2px 0 0 14px;text-align:right;font-size:.68rem;opacity:.65}
+.chat-day{display:flex;justify-content:center;margin:10px 0 6px}
+.chat-day span{background:var(--soft);padding:3px 12px;border-radius:99px;font-size:.72rem;opacity:.85}
+.chat-bar{display:flex;align-items:center;gap:8px;padding:8px 0 2px}
+.chat-bar .field{flex:1;border-radius:99px;margin:0}
+.chat-bar button{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--cta);color:#fff;font-size:1.1rem;margin:0}
+.chat-bar .chat-plus{background:var(--soft);color:inherit;font-size:1.6rem;line-height:1}
+.chat-menu{background:var(--soft);border-radius:14px;padding:10px;margin-top:6px}
+.chat-menu[hidden]{display:none}
+.chat-menu-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.chat-routine ul{list-style:none;margin:6px 0;padding:0}
+.chat-routine li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid rgba(128,128,128,.2)}
+.chat-routine li small{margin:0}
 #trainers [role=alert]{color:var(--bad);font-size:14px}
 header [hidden],#view button[hidden],#customForm[hidden]{display:none}
 .routine-inputs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
@@ -765,7 +777,7 @@ nav button{min-height:56px;font-weight:600;letter-spacing:-.01em;transition:colo
 nav button.on{color:var(--acc)}
 nav button.on:before{background:var(--acc)}
 .fold,.fold>summary,#view .fold{border-color:var(--line)}
-.bubble{background:var(--soft)}.bubble.mine{background:var(--pale)}
+
 .volume-report{border:1px solid var(--line)}
 .history-bars i{border-radius:3px 3px 0 0}
 ::selection{background:var(--acc);color:#fff}
@@ -857,7 +869,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 87; // súbelo junto con C en sw.js
+const VERSION = 88; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1724,10 +1736,18 @@ let playFrames = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 function motionControl() {
   return `<button class="motion-control" data-a="motion" aria-label="${playFrames?'Pausar imágenes':'Alternar imágenes'}">${uiIcon(playFrames?'pause':'play')}</button>`;
 }
+function showStillFrames(video) {
+  const box = video.parentElement;
+  if (!box) return;
+  box.outerHTML = stillFrames(video.poster.slice(0,-6), video.getAttribute('aria-label'));
+}
 function movement(e) {
   const file = 'img/azul/' + (e.imageId || e.id);
-  if (hasMotion(e)) return `<div class="movement"><video controls muted loop playsinline preload="metadata" ${playFrames?'autoplay':''} poster="${file}-0.jpg" src="${file}.mp4" aria-label="${esc(e.name)} · Repetición" onerror="this.replaceWith(Object.assign(new Image(),{src:this.poster,alt:this.getAttribute('aria-label')}))"></video></div>`;
-  return `<div class="movement" data-frames><a data-photo href="${file}-0.jpg"><img src="${file}-0.jpg" alt="${esc(e.name)} · Inicio"></a><a data-photo href="${file}-1.jpg" hidden><img src="${file}-1.jpg" alt="${esc(e.name)} · Final"></a>${motionControl()}</div>`;
+  if (hasMotion(e)) return `<div class="movement"><video controls muted loop playsinline preload="none" ${playFrames?'autoplay':''} poster="${file}-0.jpg" src="${file}.mp4" aria-label="${esc(e.name)} · Repetición" onerror="showStillFrames(this)"></video></div>`;
+  return stillFrames(file,e.name);
+}
+function stillFrames(file,name) {
+  return `<div class="movement" data-frames><a data-photo href="${file}-0.jpg"><img src="${file}-0.jpg" alt="${esc(name)} · Inicio"></a><a data-photo href="${file}-1.jpg" hidden><img src="${file}-1.jpg" alt="${esc(name)} · Final"></a>${motionControl()}</div>`;
 }
 setInterval(()=>{
   if (!playFrames || document.hidden || picker || menu || document.querySelector('dialog[open]')) return;

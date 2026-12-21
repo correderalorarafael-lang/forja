@@ -213,16 +213,44 @@ function dashboardPage(d) {
 function reportLink(id) {
   return `<a href="mailto:forja.entrena.soporte@gmail.com?subject=Revisar%20${encodeURIComponent(id)}">Informar de un problema</a>`;
 }
+function dayLabel(t) {
+  const d=new Date(t), n=new Date(), start=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+  const diff=Math.round((start(n)-start(d))/864e5);
+  return diff===0?'Hoy':diff===1?'Ayer':d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+}
+function routineCard(m,data) {
+  let r; try { r=JSON.parse(m.payload); } catch { return ''; }
+  if (!r || !Array.isArray(r.items)) return '';
+  return `<div class="chat-routine"><b>${uiIcon('star')} ${esc(r.name)}</b>
+    <ul>${r.items.map(i=>`<li><span>${esc(i.name)}</span><small>${num(i.sets)} series${i.ss?' · '+esc(i.ss):''}</small></li>`).join('')}</ul>
+    ${data.pro?'':proButton('Añadir a mis rutinas','addRoutine',m.id,true)}</div>`;
+}
 function bubbles(data) {
   const states = {pending:'Pendiente',accepted:'Aceptada',declined:'Rechazada',cancelled:'Cancelada'};
+  let last='';
   return data.messages.map(m => {
+    const label=dayLabel(m.created), sep=label!==last?`<div class="chat-day"><span>${esc(label)}</span></div>`:'';
+    last=label;
+    const mine=!!m.professional===data.pro;
     const buttons = m.status!=='pending' ? '' : data.pro ?
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
-    return `<article class="bubble ${!!m.professional===data.pro?'mine':''}">
-      ${m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
-      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : esc(m.body)}
-      <small>${new Date(m.created).toLocaleString('es',{dateStyle:'short',timeStyle:'short'})}</small></article>`;
+    const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
+      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : esc(m.body);
+    const time=new Date(m.created).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+    return `${sep}<article class="bubble ${mine?'mine':''}">${content}<small>${time}${mine?' ✓':''}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
+}
+function chatBar(pro) {
+  return `<form data-task="send" class="chat-bar">${pro?'<button type="button" class="chat-plus" data-pro="plus" aria-label="Adjuntar" aria-expanded="false">+</button>':''}
+    <input class="field" name="body" maxlength="1200" aria-label="Mensaje" placeholder="Mensaje" autocomplete="off" required>
+    <button type="submit" class="chat-send" aria-label="Enviar">➤</button></form>`;
+}
+function plusMenu() {
+  const routines=(S.routines||[]).filter(r=>r.items?.length);
+  return `<div class="chat-menu" id="chatMenu" hidden>
+    <b>Adjuntar</b>
+    <div class="chat-menu-list"><details><summary>Rutina</summary>${routines.map(r=>`<button type="button" class="btn ghost sm" data-pro="sendRoutine" data-key="${esc(r.id)}">${esc(r.name)}</button>`).join('')||'<p class="muted">Aún no tienes rutinas. Créalas en la pestaña Entreno.</p>'}</details>
+    <button type="button" class="btn ghost sm" data-pro="nutrition">Plan nutricional · pronto</button></div></div>`;
 }
 let chatTimer;
 async function mountTrainers() {
@@ -423,9 +451,10 @@ async function mountTrainers() {
     root.innerHTML = '<div role="alert"></div><div id="proBody">Cargando…</div>';
     const body = root.querySelector('#proBody');
     if (view.p==='thread') {
-      body.innerHTML = '<div id="bubbles" role="log"></div>'+proForm('send','<input class="field" name="body" maxlength="1200" aria-label="Mensaje" placeholder="Mensaje" required>','Enviar')+
+      body.innerHTML = '<div class="chat-wrap"><div id="bubbles" role="log"></div>'+'<div id="chatDock"></div></div>'+
         '<div class="row between">'+reportLink(id)+proButton('Bloquear','block')+'</div>';
       await refresh(true);
+      root.querySelector('#chatDock').innerHTML=(data.pro?plusMenu():'')+chatBar(data.pro);
       $('#title').textContent = data.name;
       if (!data.pro && data.messages.some(m=>m.status==='accepted')) {
         body.insertAdjacentHTML('beforeend',proButton('Ver perfil y dejar una reseña','professional',data.trainer,true));
@@ -569,6 +598,33 @@ async function mountTrainers() {
         } catch {
           if (active()) $('#zoneLabel').textContent='Ubicación no disponible. Revisa los permisos del navegador.';
         }
+        return;
+      }
+      if (action==='plus') {
+        const m=$('#chatMenu'); m.hidden=!m.hidden; button.setAttribute('aria-expanded',String(!m.hidden)); return;
+      }
+      if (action==='nutrition') { toast('El plan nutricional llegará pronto'); return; }
+      if (action==='sendRoutine') {
+        const r=S.routines.find(x=>x.id===key); if (!r) return;
+        const items=r.items.map(i=>{const e=ex(i.exId); return {exId:i.exId,name:e.name,muscle:e.muscle||'',sets:Number(i.sets)||1,...(i.ss?{ss:String(i.ss)}:{})};});
+        await api('send',{body:r.name,key:crypto.randomUUID(),attach:{kind:'routine',name:r.name,items}});
+        $('#chatMenu').hidden=true;
+        await refresh(true);
+        return;
+      }
+      if (action==='addRoutine') {
+        const m=data.messages.find(x=>x.id===key); if (!m) return;
+        const r=JSON.parse(m.payload);
+        const items=r.items.map(i=>{
+          let id=i.exId;
+          if (!allEx().some(e=>e.id===id)) {
+            const same=allEx().find(e=>e.name.toLowerCase()===i.name.toLowerCase());
+            if (same) id=same.id; else { id='c'+uid(); S.custom.push({id,name:i.name,muscle:i.muscle||'Core'}); }
+          }
+          return {exId:id,sets:i.sets,...(i.ss?{ss:i.ss}:{})};
+        });
+        S.routines.push({id:uid(),name:r.name,items,u:Date.now()});
+        save(); toast('Rutina añadida a Entreno');
         return;
       }
       if (Object.hasOwn(trainerViews,action)) return go(action,{id:key,serviceMode:view.mode});
