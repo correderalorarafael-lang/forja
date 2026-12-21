@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#eef0f3">
 <script>
 try {
   if (localStorage.getItem('forja-theme') === 'dark') {
     document.documentElement.classList.add('dark');
-    document.querySelector('meta[name=theme-color]').content='#111620';
+    document.querySelector('meta[name=theme-color]').content='#0d0f13';
   }
 } catch {}
 </script>
@@ -692,6 +692,39 @@ header:not(.home){min-height:calc(68px + env(safe-area-inset-top))}
 #trainers form label{display:block;margin:12px 0;font-weight:600}
 #trainers form .photo-choice{display:flex}
 @media(max-width:370px){.coach-choice,.trainer-card{padding:13px;gap:10px}.coach-choice b{font-size:16px}}
+/* ===== Rediseño v74: papel gris frío, tinta, azul eléctrico, líneas finas (estilo Vessa) ===== */
+:root{--bg:#eef0f3;--card:#fcfdfe;--soft:#e5e8ec;--line:#d3d7de;--txt:#101216;--mut:#5a606b;--acc:#1f2de6;--cta:#1f2de6;--pale:#e3e6fb;--mint:#e3f1e9;--ok:#15803d;--bad:#b42318;--ease:cubic-bezier(.3,.9,.1,1);--punch:cubic-bezier(.7,0,.16,1);--ink:#101216}
+:root.dark{--bg:#0d0f13;--card:#161920;--soft:#1e222b;--line:#2c313c;--txt:#f3f5f8;--mut:#a3aab6;--acc:#8d96ff;--cta:#3340f0;--pale:#1b2060;--mint:#12372a;--ok:#5fd68f;--bad:#ff8277;--ink:#f3f5f8}
+html.dark[data-brasa="fuego"]{--acc:#ffaf8a}
+html.dark[data-brasa="menta"]{--acc:#65e8c1}
+html[data-brasa="fuego"]{--cta:#bd3919;--acc:#ad3218}
+html[data-brasa="menta"]{--cta:#007561;--acc:#007561}
+html,body{background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+h1,h2,h3,.cobalt h2,.volume-report h2{letter-spacing:-.045em;font-weight:800}
+b,strong,.stats b,input,.set,.chk,.history-bars{font-variant-numeric:tabular-nums}
+header,header.home{background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.card,.tile,#ask .in,#rest,.excard,.trainer-card{background:var(--card);border:1px solid var(--line);box-shadow:none;border-radius:14px}
+.coach-choice{background:var(--card);border:1px dashed var(--line)}
+.coach-choice.local,.cobalt{background:var(--cta);color:#fff;border:0}
+.weight-card{background:var(--ink);color:var(--bg);border:0}
+.field,input.field,select.field,textarea.field{background:var(--card);border:1px solid #b2b8c2;border-radius:10px;color:var(--txt)}
+:root.dark .field,:root.dark input.field,:root.dark select.field,:root.dark textarea.field{border-color:#3a404d}
+.field:focus,input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.btn{border-radius:12px;min-height:48px;font-weight:700;letter-spacing:-.01em;transition:transform .13s var(--ease),background .19s var(--ease),border-color .19s var(--ease)}
+.btn:active,button:active{transform:scale(.97)}
+.btn.ghost,.btn.sec{background:transparent;border:1px dashed #a2a3a5;color:var(--txt)}
+:root.dark .btn.ghost,:root.dark .btn.sec{border-color:#4a505c}
+nav{background:color-mix(in srgb,var(--card) 92%,transparent);border-top:1px solid var(--line);box-shadow:none}
+nav button{min-height:56px;font-weight:600;letter-spacing:-.01em;transition:color .19s var(--ease)}
+nav button.on{color:var(--acc)}
+nav button.on:before{background:var(--acc)}
+.fold,.fold>summary,#view .fold{border-color:var(--line)}
+.bubble{background:var(--soft)}.bubble.mine{background:var(--pale)}
+.volume-report{border:1px solid var(--line)}
+.history-bars i{border-radius:3px 3px 0 0}
+::selection{background:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -2534,7 +2567,7 @@ const A = {
   theme: () => {
     const dark = document.documentElement.classList.toggle('dark');
     try { localStorage.setItem('forja-theme',dark?'dark':'light'); } catch {}
-    document.querySelector('meta[name=theme-color]').content = dark?'#111620':'#ffffff';
+    document.querySelector('meta[name=theme-color]').content = dark?'#0d0f13':'#eef0f3';
     render();
   },
   startEmpty: () => startWorkout('Entreno del ' + new Date().toLocaleDateString('es', { weekday: 'long' }), []),
