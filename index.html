@@ -121,7 +121,7 @@ nav{flex:none;z-index:6;display:flex;position:relative;background:var(--card);bo
 nav button{position:relative;z-index:1;flex:1;background:none;border:0;transition:color .3s;color:var(--mut);padding:10px 0 12px;font-size:12px;cursor:pointer}
 nav button b{display:block;font-size:20px}nav button.on{color:var(--acc)}
 /* resaltado que se desliza bajo la pestaña activa */
-#navpill{position:absolute;top:6px;left:8px;width:calc((100% - 16px) / 3);height:54px;border-radius:999px;background:rgba(35,77,219,.13);transition:transform .42s cubic-bezier(.3,1.25,.4,1),opacity .25s;pointer-events:none}
+#navpill{position:absolute;top:6px;left:8px;width:calc((100% - 16px) / 4);height:54px;border-radius:999px;background:rgba(35,77,219,.13);transition:transform .42s cubic-bezier(.3,1.25,.4,1),opacity .25s;pointer-events:none}
 ::view-transition-old(barra){animation:none;opacity:0}::view-transition-new(barra){animation:none}
 @media (prefers-reduced-motion:reduce){#navpill{transition:transform .28s ease,opacity .25s}}
 #rest{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;max-width:624px;margin:0 auto;background:rgba(34,40,54,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(160%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.25,1),opacity .25s,visibility 0s .35s}
@@ -404,7 +404,9 @@ header.home #title:before{content:"";display:inline-block;vertical-align:middle;
 .home>.row,#navpill{display:none}
 header.home ~ main{padding-bottom:28px}
 nav{background:white;border-color:var(--line)}
-nav button{font-size:12px;font-weight:550}
+nav button{font-size:clamp(11px,3.2vw,12px);font-weight:550}
+nav button[data-tab="trainers"]{flex:1.16}
+nav button.on:before{content:"";position:absolute;top:0;left:calc(50% - 13px);width:26px;height:3px;background:currentColor;border-radius:0 0 4px 4px}
 .card,.tile,#ask .in,#rest{background:white;border-color:var(--line);box-shadow:0 5px 16px #13213a09}
 #rest{box-shadow:0 4px 24px #13213a25}
 #toast,#ask .ask-actions .btn.danger{color:white}
@@ -653,6 +655,7 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
   <span id="navpill" aria-hidden="true"></span>
   <button data-tab="inicio"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z"/></svg></b>Inicio</button>
   <button data-tab="entreno"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12"/><path d="M8 8v8m8-8v8"/></svg></b>Entrenamiento</button>
+  <button data-tab="trainers"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m3 2a6 6 0 0 1 4 6"/></svg></b>Entrenadores</button>
   <button data-tab="perfil"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></b>Perfil</button>
 </nav>
 <div id="sheet" hidden></div>
@@ -669,11 +672,11 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 70; // súbelo junto con C en sw.js
+const VERSION = 71; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
-const TABS = ['inicio','entreno','perfil','ajustes'];
+const TABS = ['inicio','entreno','trainers','perfil','ajustes'];
 // Iconos originales de FORJA: una sola familia SVG, trazo uniforme y sin glifos del sistema.
 const ICONS = {
   moon:'<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>',
@@ -892,7 +895,7 @@ function render() {
   $('#view').innerHTML = html;
   mountTrainers();
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === V.tab); b.setAttribute('aria-current', b.dataset.tab === V.tab ? 'page' : 'false'); });
-  const ti = ['inicio', 'entreno', 'perfil'].indexOf(V.tab), pill = $('#navpill');
+  const ti = ['inicio', 'entreno', 'trainers', 'perfil'].indexOf(V.tab), pill = $('#navpill');
   pill.style.opacity = ti < 0 ? 0 : 1; if (ti >= 0) pill.style.transform = `translateX(${ti * 100}%)`; // directo: cambiar una variable CSS no anima; en Ajustes no se marca ninguna
   renderSheet(); tick();
   try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(V)); } catch {}
@@ -1238,7 +1241,7 @@ function pPerfil() {
         <button class="icon" data-a="nameEdit" aria-label="Cambiar nombre">${uiIcon('edit')}</button></div>
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
-    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="trainers">${uiIcon('user')} Buscar entrenador${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
+    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button></div>
     ${accountPanel()}
     <div class="section-head"><h2>Historial</h2>${S.workouts.length ? `<small>${S.workouts.length} ${S.workouts.length === 1 ? 'sesión' : 'sesiones'}</small>` : ''}</div>

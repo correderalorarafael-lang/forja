@@ -2,7 +2,7 @@
 const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Mi perfil profesional' };
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<p>Conecta tu cuenta para ver entrenadores y hablar con ellos.</p>'+accountPanel()];
-  return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargandoâ€¦</p></section>'];
+  return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 function proButton(label,action,id='',main=false) {
@@ -19,30 +19,30 @@ function trainerList(data,inbox) {
   const items = inbox ? data.chats : data.list;
   const heading = inbox ? '' : `<div class="row between">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi perfil':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}</div>
     <input class="search" id="findPro" placeholder="Nombre, especialidad o ciudad" aria-label="Buscar entrenador">`;
-  const empty = inbox ? 'AquÃ­ aparecerÃ¡n tus conversaciones.' : 'TodavÃ­a no hay perfiles publicados.';
+  const empty = inbox ? 'Aquí aparecerán tus conversaciones.' : 'Todavía no hay perfiles publicados.';
   return heading + items.map(t => `<button class="li" data-pro="${inbox?'thread':'professional'}" data-key="${esc(t.id)}">
     <b class="pro-avatar">${esc(t.name.charAt(0).toUpperCase())}</b><span>${esc(t.name)}
-    ${inbox?'':`<small>${esc(t.specialty)} Â· ${esc(t.location)}</small>`}</span>${uiIcon('chevron')}</button>`).join('') +
+    ${inbox?'':`<small>${esc(t.specialty)} · ${esc(t.location)}</small>`}</span>${uiIcon('chevron')}</button>`).join('') +
     `<p class="muted" id="noTrainers" ${items.length?'hidden':''}>${items.length?'Prueba otra ciudad o especialidad.':empty}</p>`;
 }
 function editProForm(p={}) {
-  return '<p class="muted">Solo estos datos se mostrarÃ¡n a los usuarios de FORJA. Tu correo y tus entrenamientos quedan fuera del perfil.</p>'+
-    proForm('publish',proField('Nombre pÃºblico','name',60,p.name)+proField('Especialidad','specialty',80,p.specialty)+
-    proField('Ciudad o modalidad online','location',60,p.location)+proField('CÃ³mo entrenas a tus clientes','bio',600,p.bio,true),'Publicar perfil');
+  return '<p class="muted">Solo estos datos se mostrarán a los usuarios de FORJA. Tu correo y tus entrenamientos quedan fuera del perfil.</p>'+
+    proForm('publish',proField('Nombre público','name',60,p.name)+proField('Especialidad','specialty',80,p.specialty)+
+    proField('Ciudad o modalidad online','location',60,p.location)+proField('Cómo entrenas a tus clientes','bio',600,p.bio,true),'Publicar perfil');
 }
 function professionalPage({profile:p,own,services,posts}) {
   return `<div class="pro-head"><b class="pro-avatar">${esc(p.name[0].toUpperCase())}</b><div><h2>${esc(p.name)}</h2>
-    <small>${esc(p.specialty)} Â· ${esc(p.location)}</small></div></div>
+    <small>${esc(p.specialty)} · ${esc(p.location)}</small></div></div>
     <p class="pro-copy">${esc(p.bio)}</p>
     <p class="muted">Perfil publicado por el entrenador. Credenciales sin verificar.</p>
     ${own ? proButton('Editar','editPro',p.id) + (p.visible ? proButton('Ocultar perfil','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',true)}
     <h2>Servicios</h2>
-    ${own ? '<details><summary>AÃ±adir servicio</summary>'+proForm('offer',proField('Servicio','title',80)+proField('QuÃ© incluye y duraciÃ³n','details',400,'',true)+
+    ${own ? '<details><summary>Añadir servicio</summary>'+proForm('offer',proField('Servicio','title',80)+proField('Qué incluye y duración','details',400,'',true)+
     '<label>Precio total en euros<input class="field" type="number" name="price" min="0.01" max="10000" step="0.01" required></label>','Publicar servicio')+'</details>':''}
-    ${services.map(o=>`<article class="card"><b>${esc(o.title)} Â· ${priceText(o.cents)}</b><p class="pro-copy">${esc(o.details)}</p>
+    ${services.map(o=>`<article class="card"><b>${esc(o.title)} · ${priceText(o.cents)}</b><p class="pro-copy">${esc(o.details)}</p>
       ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('') || '<p class="muted">Sin servicios publicados.</p>'}
     <h2>Publicaciones</h2>
-    ${own ? '<details><summary>Escribir publicaciÃ³n</summary>'+proForm('post',proField('Texto','body',1200,'',true),'Publicar')+'</details>':''}
+    ${own ? '<details><summary>Escribir publicación</summary>'+proForm('post',proField('Texto','body',1200,'',true),'Publicar')+'</details>':''}
     ${posts.map(post=>`<article class="card"><small>${new Date(post.created).toLocaleDateString('es')}</small><p class="pro-copy">${esc(post.body)}</p>
     ${own?proButton('Eliminar','removePost',post.id):''}</article>`).join('') || '<p class="muted">Sin publicaciones.</p>'}
     ${own?'':reportLink(p.id)}`;
@@ -56,7 +56,7 @@ function bubbles(data) {
     const buttons = m.status!=='pending' ? '' : data.pro ?
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
     return `<article class="bubble ${!!m.professional===data.pro?'mine':''}">
-      ${m.status ? `<b>${esc(m.title)} Â· ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud Â· ${states[m.status]}</b>
+      ${m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
       <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : esc(m.body)}
       <small>${new Date(m.created).toLocaleString('es',{dateStyle:'short',timeStyle:'short'})}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
@@ -100,7 +100,7 @@ async function mountTrainers() {
   }
   async function load() {
     clearTimeout(chatTimer);
-    root.innerHTML = '<div class="row between">'+proButton('Volver','back')+'<span role="alert"></span></div><div id="proBody">Cargandoâ€¦</div>';
+    root.innerHTML = '<div class="row between">'+(view.p==='trainers'?'':proButton('Volver','back'))+'<span role="alert"></span></div><div id="proBody">Cargando…</div>';
     const body = root.querySelector('#proBody');
     if (view.p==='thread') {
       body.innerHTML = '<div id="bubbles" role="log"></div>'+proForm('send','<input class="field" name="body" maxlength="1200" aria-label="Mensaje" placeholder="Mensaje" required>','Enviar')+
@@ -155,25 +155,25 @@ async function mountTrainers() {
     const button = e.target.closest('[data-pro]');
     if (!button) return;
     const action=button.dataset.pro, key=button.dataset.key;
-    if (action==='back') return backStack.length ? history.back() : go('perfil');
+    if (action==='back') return backStack.length ? history.back() : go('trainers');
     run(async()=>{
       if (Object.hasOwn(trainerViews,action)) return go(action,{id:key});
       if (action==='contact' || action==='request') {
         const offer=data.services.find(s=>s.id===key);
         if (offer && !await confirmForja('Solicitar '+offer.title,
-          priceText(offer.cents)+' Â· '+offer.details+'. El entrenador debe aceptar. AcordarÃ©is el pago directamente en el chat.',{accept:'Solicitar'})) return;
-        const alias=await textForja('CÃ³mo te verÃ¡ el entrenador','Usa tu nombre o un alias. Solo se compartirÃ¡ en esta conversaciÃ³n.',{value:S.profile.name,accept:'Continuar'});
+          priceText(offer.cents)+' · '+offer.details+'. El entrenador debe aceptar. Acordaréis el pago directamente en el chat.',{accept:'Solicitar'})) return;
+        const alias=await textForja('Cómo te verá el entrenador','Usa tu nombre o un alias. Solo se compartirá en esta conversación.',{value:S.profile.name,accept:'Continuar'});
         if (!alias || !active()) return;
         const chat=await api('contact',{alias});
         if (offer) await api('request',{id:chat.id,offer:key});
         go('thread',{id:chat.id});
       } else if (['accepted','declined','cancelled'].includes(action)) {
-        if (!await confirmForja(button.textContent,'Se actualizarÃ¡ la solicitud para ambos. El pago se gestiona fuera de FORJA.')) return;
+        if (!await confirmForja(button.textContent,'Se actualizará la solicitud para ambos. El pago se gestiona fuera de FORJA.')) return;
         await api('resolve',{status:action,message:key});
         await refresh();
       } else if (action==='retry') await load();
       else {
-        const message=action==='block'?'Se cerrarÃ¡ esta conversaciÃ³n y no podrÃ©is volver a escribiros.':'Se retirarÃ¡ de la vista de otros usuarios.';
+        const message=action==='block'?'Se cerrará esta conversación y no podréis volver a escribiros.':'Se retirará de la vista de otros usuarios.';
         if (!await confirmForja(button.textContent,message,{danger:true})) return;
         await api(action,{id:key||id});
         if (action==='block') go('trainers');
