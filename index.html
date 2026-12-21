@@ -658,6 +658,40 @@ header:not(.home){min-height:calc(68px + env(safe-area-inset-top))}
 .lib-tools .guide-link{margin:0;padding:12px 0}
 #view select.field{min-width:0}
 #view .account-link{color:var(--acc);overflow-wrap:anywhere}
+.coach-choice,.trainer-card{width:100%;display:grid;align-items:center;text-align:left;gap:14px;grid-template-columns:auto minmax(0,1fr) 18px;border:1px solid var(--line);border-radius:20px;cursor:pointer;background:var(--bg);color:var(--txt);padding:18px;margin:12px 0}
+.coach-choice{min-height:120px;background:var(--soft);border-color:transparent}
+.coach-choice.local{background:linear-gradient(115deg,#113bb9,#2958e5);color:white}
+.coach-choice>.ui-icon:first-child{width:46px;height:46px;padding:10px;border-radius:15px;background:var(--bg);color:var(--acc)}
+.coach-choice.local>.ui-icon:first-child{background:#ffffff24;color:white}
+.coach-choice b,.pro-text b{font-size:18px;letter-spacing:-.03em}
+.coach-choice small{display:block;color:inherit;opacity:.88;margin-top:5px;font-size:13px}
+.coach-choice[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:3px}
+.pro-actions,.pro-switch,.photo-choice,.pro-score{display:flex;align-items:center;gap:10px}
+.pro-actions{margin-top:22px;justify-content:space-between}
+.pro-switch{padding:4px;background:var(--soft);border-radius:14px;margin:12px 0}
+.pro-switch button,.near-me{border:0;min-height:44px;background:transparent;color:var(--acc);font-weight:650;cursor:pointer}
+.pro-switch button{flex:1;color:var(--mut);border-radius:11px}
+.pro-switch button[aria-pressed=true]{background:var(--bg);box-shadow:0 2px 6px #101d3512;color:var(--acc)}
+#trainers .near-me{font-size:14px;padding:0}
+#trainers .pro-switch + .row + p{font-size:13px;margin:0}
+#trainers #findPro{margin:12px 0 4px}
+#trainers .row select{width:auto;max-width:56%;font-size:14px}
+#trainers .pro-avatar{overflow:hidden;font-weight:700}
+.pro-avatar img{width:100%;height:100%;object-fit:cover}
+.trainer-card{row-gap:7px}.trainer-card .pro-avatar{grid-row:span 2}.trainer-card .pro-avatar,.pro-head .pro-avatar,.photo-choice .pro-avatar{width:72px;height:78px;border-radius:16px}
+.pro-text,.pro-head small{display:grid;gap:4px}
+.pro-text{font-size:14px}
+.pro-score{font-size:13px;font-weight:650;gap:5px;margin-top:4px}
+.pro-score svg{width:16px;height:16px;fill:#ffb435;stroke:#ffb435}
+.pro-price{grid-column:2/-1;font-weight:700;color:var(--acc)}
+.photo-choice{position:relative;color:var(--acc);font-weight:650;margin-bottom:16px}
+.photo-choice input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.photo-choice:focus-within{outline:2px solid var(--acc)}
+.pro-empty{text-align:center;padding:30px 8px;color:var(--mut)}
+.pro-empty b{display:block;color:var(--txt);margin-top:12px}
+#trainers form label{display:block;margin:12px 0;font-weight:600}
+#trainers form .photo-choice{display:flex}
+@media(max-width:370px){.coach-choice,.trainer-card{padding:13px;gap:10px}.coach-choice b{font-size:16px}}
 </style>
 </head>
 <body>
@@ -688,7 +722,7 @@ header:not(.home){min-height:calc(68px + env(safe-area-inset-top))}
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 72; // súbelo junto con C en sw.js
+const VERSION = 73; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -2088,7 +2122,7 @@ function askForja(config) {
     <div class="handle"></div><div class="ask-mark" aria-hidden="true">${uiIcon(config.icon || 'info')}</div>
     <h2 id="askTitle">${esc(config.title)}</h2><p id="askBody">${esc(config.body || '')}</p>
     <form id="askForm" novalidate>${config.mode === 'text' ? `<label class="muted" for="askInput">${esc(config.label || 'Nombre')}</label><input id="askInput" name="value" type="text" maxlength="40" placeholder="${esc(config.placeholder || '')}" value="${esc(config.value || '')}" autocomplete="off" required><small class="ask-error" id="askError" hidden>Escribe un nombre para continuar.</small>` : ''}
-      <div class="ask-actions"><button class="btn ghost" type="button" data-ask-cancel>Cancelar</button><button class="btn ${config.danger ? 'danger' : ''}" type="submit">${esc(config.accept || (config.mode === 'text' ? 'Guardar' : 'Continuar'))}</button></div></form>
+      <div class="ask-actions"><button class="btn ghost" type="button" data-ask-cancel>${esc(config.cancel || 'Cancelar')}</button><button class="btn ${config.danger ? 'danger' : ''}" type="submit">${esc(config.accept || (config.mode === 'text' ? 'Guardar' : 'Continuar'))}</button></div></form>
   </div>`;
   $('#ask').hidden = false;
   const promise = new Promise(resolve => { askResolve = resolve; });
@@ -2103,8 +2137,8 @@ function finishAsk() {
   askResolve = null; askValue = null; askConfig = null; askClosing = false;
   slideOut($('#ask'), () => { $('#ask').innerHTML = ''; resolve(value); });
 }
-function confirmForja(title, body, { danger = false, accept = 'Continuar', icon = danger ? 'trash' : 'info' } = {}) {
-  return askForja({ mode: 'confirm', title, body, danger, accept, icon }).then(value => value === true);
+function confirmForja(title, body, { cancel, danger = false, accept = 'Continuar', icon = danger ? 'trash' : 'info' } = {}) {
+  return askForja({ mode: 'confirm', title, body, danger, accept, cancel, icon }).then(value => value === true);
 }
 function textForja(title, body, options = {}) {
   return askForja({ mode: 'text', title, body, ...options }).then(value => typeof value === 'string' ? value.trim() : null);
@@ -2128,10 +2162,15 @@ async function newFolder() {
   if (!name) return null;
   const f = { id: uid(), name }; S.folders.push(f); fresh = `folder:${f.id}`; save(); return f;
 }
-async function setPhoto(file) { // recorte cuadrado de 256 px para que ocupe poco
+async function squarePhoto(file) { // recorte cuadrado de 256 px para que ocupe poco
   const img = await createImageBitmap(file), s = 256, k = Math.max(s / img.width, s / img.height), c = document.createElement('canvas');
   c.width = c.height = s; c.getContext('2d').drawImage(img, (s - img.width * k) / 2, (s - img.height * k) / 2, img.width * k, img.height * k);
-  S.profile.photo = c.toDataURL('image/jpeg', .8); save(); render();
+  img.close();
+  return c.toDataURL('image/jpeg', .8);
+}
+async function setPhoto(file) {
+  S.profile.photo = await squarePhoto(file);
+  save(); render();
 }
 // Preferencias del dispositivo, disponibles para todos durante la beta.
 function readCoach() {
