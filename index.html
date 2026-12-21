@@ -793,7 +793,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 79; // súbelo junto con C en sw.js
+const VERSION = 80; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1119,7 +1119,6 @@ function exCard(it, i) {
       <button class="rpe ${s.rpe ? 'on' : ''}" data-a="rpeMenu" data-i="${i}" data-j="${j}" aria-label="RPE (esfuerzo)">${s.rpe ? fmt(s.rpe) : '◔'}</button>
       <button class="chk" data-a="toggle" data-i="${i}" data-j="${j}" aria-label="Completar serie ${j+1}" aria-pressed="${!!s.done}">${uiIcon('check')}</button></div></div>`; }).join('')}
     ${active && next.sg ? `<div class="prog"><b>Prueba ${next.sg.kg ? fmt(next.sg.kg) + ' kg × ' : ''}${next.sg.reps} reps</b><small>${next.sg.reason || (prog?.up ? 'Completaste el objetivo anterior.' : 'Según tu último entreno. Puedes cambiarlo.')}</small></div>` : ''}
-    ${active ? `<button class="btn wide validate" data-a="toggle" data-i="${i}" data-j="${next.j}">Completar serie ${setLabel(it.sets,next.j)} ${uiIcon('check')}</button>` : ''}
     <button class="btn ghost wide" style="margin-top:8px" data-a="addSet" data-i="${i}">+ Añadir serie</button>
   </div>`;
 }
