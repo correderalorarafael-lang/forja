@@ -1,12 +1,14 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
-const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Mi perfil profesional' };
+const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador' };
 function trainerScreen() {
-  if (!acct) return [trainerViews[V.p], '<section id="trainers">'+trainerChoices()+'<p class="muted">Inicia sesión para ver los perfiles, publicar servicios y enviar mensajes.</p><div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p></section>'];
+  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-hero"><h2>Encuentra a tu entrenador</h2><p>Perfiles publicados por entrenadores reales: compara precios, lee reseñas y escribe directamente, sin intermediarios.</p>'+
+    '<ul class="pro-perks"><li>Presencial en tu ciudad u online</li><li>Pago directo con el entrenador</li><li>¿Eres entrenador? Publica tu anuncio gratis</li></ul>'+
+    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small class="muted">Inicia sesión con Google para ver perfiles y enviar mensajes.</small></div>'+trainerChoices()+'</section>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 function proButton(label,action,id='',main=false) {
-  return `<button class="btn ${main?'wide':'ghost sm'}" data-pro="${action}" data-key="${esc(id)}">${esc(label)}</button>`;
+  return `<button type="button" class="btn ${main?'wide':'ghost sm'}" data-pro="${action}" data-key="${esc(id)}">${esc(label)}</button>`;
 }
 function proField(label,name,max,value='',multi=false) {
   const attrs = `class="field" name="${name}" maxlength="${max}" required`;
@@ -45,25 +47,49 @@ function getZone() {
   });
 }
 function trainerList(data,inbox) {
-  if (inbox) return data.chats.map(t=>`<button class="li" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span>${esc(t.name)}</span>${uiIcon('chevron')}</button>`).join('') || '<p class="muted">Aquí aparecerán tus conversaciones.</p>';
-  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi perfil':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}</div>`;
-  if (!V.mode) return trainerChoices()+actions;
+  if (inbox) return data.chats.map(t=>`<button class="trainer-card chat-row" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><small>Abrir conversación</small></span>${uiIcon('chevron')}</button>`).join('') ||
+    `<div class="pro-empty">${uiIcon('user')}<b>Aún no tienes conversaciones</b><p>Entra en el perfil de un entrenador y pulsa «Hablar con…» para empezar.</p></div>`;
+  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi anuncio':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}</div>`;
+  if (!V.mode) return actions+trainerChoices()+(data.mine?'':'<div class="pro-promo"><b>¿Eres entrenador?</b><p>Regístrate con tu cuenta de FORJA, publica tu precio y recibe solicitudes de clientes.</p>'+proButton('Publicar mi anuncio','editPro','',true)+'</div>');
   const local=V.mode==='local';
-  return `<div class="pro-switch">${['local','online'].map(key=>`<button data-pro="choose" data-key="${key}" aria-pressed="${V.mode===key}">${modeNames[key]}</button>`).join('')}</div>
+  return actions+`<div class="pro-switch">${['local','online'].map(key=>`<button data-pro="choose" data-key="${key}" aria-pressed="${V.mode===key}">${modeNames[key]}</button>`).join('')}</div>
     ${local?`<div class="row between"><button class="near-me" data-pro="${V.origin?'city':'locate'}">${V.origin?'Buscar por ciudad':'Usar mi ubicación'}</button>
     ${V.origin?'<select class="field" id="radius" aria-label="Radio de búsqueda">'+[5,10,25,50,100].map(n=>`<option value="${n}" ${V.radius===n?'selected':''}>Hasta ${n} km</option>`).join('')+'</select>':''}</div>
     <p class="muted" role="status">${esc(V.notice)}</p>`:''}
     <input class="search" id="findPro" value="${esc(V.filter)}" placeholder="${local && !V.origin?'Ciudad, nombre o especialidad':'Nombre o especialidad'}" aria-label="Buscar entrenador">
     <div class="row between"><small id="resultCount" aria-live="polite"></small><select class="field" id="priceOrder" aria-label="Ordenar entrenadores">
       <option value="">${V.origin?'Más cercanos':'Por nombre'}</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option><option value="rating">Mejor valoración</option>
-    </select></div><div id="proResults"></div>${actions}`;
+    </select></div><div id="proResults"></div>`;
 }
-function editProForm(p={}) {
+async function adPhoto(file) {
+  const img=await createImageBitmap(file);
+  try {
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+    for (const limit of [1280,960,720,512]) {
+      const scale=Math.min(1,limit/Math.max(img.width,img.height));
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const src=canvas.toDataURL('image/jpeg',.81);
+      if (src.length<=230000) return src;
+    }
+    throw Error();
+  } finally { img.close(); }
+}
+function adPreview(gallery) {
+  return gallery.map((src,i)=>`<div><img src="${esc(src)}" alt="Foto ${i+1}">
+    <button type="button" data-pro="dropImage" data-key="${i}" aria-label="Quitar foto ${i+1}">Quitar</button></div>`).join('');
+}
+function editProForm(p={},services=[]) {
+  const offer=services.find(o=>o.id===p.offer);
   const mode=p.mode || 'local';
   return proForm('publish',`
+    <h2>${p.id?'Tus datos':'Regístrate como entrenador'}</h2>
     <label class="photo-choice"><span id="avatarPreview">${portrait({name:p.name||'+',photo:p.photo})}</span>
       <span>${p.photo?'Cambiar foto':'Añadir foto'}</span><input type="file" id="proPhoto" accept="image/*"></label>
-    ${p.photo?proButton('Quitar foto','clearPhoto'):''}
+    <span id="clearAvatar" ${p.photo?'':'hidden'}>${proButton('Quitar foto','clearPhoto')}</span>
     ${proField('Nombre público','name',60,p.name)}${proField('Especialidad','specialty',80,p.specialty)}
     <label>Modalidad<select class="field" name="mode">${Object.entries(modeNames).map(([k,label])=>`<option value="${k}" ${mode===k?'selected':''}>${label}</option>`).join('')}</select></label>
     <div id="serviceArea" ${mode==='online'?'hidden':''}>
@@ -72,8 +98,16 @@ function editProForm(p={}) {
       ${proButton('Usar ubicación actual','zone')}${proButton('Quitar zona','clearZone')}
       <p role="status" id="zoneLabel">${p.lat!=null?'Zona guardada':'Solo búsqueda por ciudad'}</p>
     </div>
-    ${proField('Cómo entrenas a tus clientes','bio',600,p.bio,true)}
-    <p class="muted">Tu perfil y tu foto serán visibles para los usuarios de FORJA.</p>`,'Publicar perfil');
+    <h2>Tu anuncio</h2>
+    <label>Descripción<textarea class="field" rows="4" name="bio" maxlength="600" required placeholder="A quién ayudas, cómo trabajas y qué incluye el precio…">${esc(p.bio)}</textarea></label>
+    <div class="ad-rate"><label>Precio (€)<input class="field" name="price" type="number" inputmode="decimal" step=".01" min=".01" max="10000" placeholder="35" value="${offer?offer.cents/100:''}" required></label>
+      <label>Por<select class="field" name="unit">${['Sesión','Semana','Mes','Bono'].map(u=>`<option ${offer?.title===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
+    <h2>Fotos de tu trabajo</h2><p class="muted">Añade hasta 4 fotos de tus sesiones o del progreso de tus clientes.</p>
+    <div id="adPreview">${adPreview(p.gallery||[])}</div>
+    <label class="photo-choice ad-upload" ${p.gallery?.length===4?'hidden':''}>+ Añadir fotos<input type="file" id="adFiles" multiple accept="image/*"></label>
+    <small id="adStatus" role="status"></small>
+    <label id="adRights" ${p.gallery?.length?'':'hidden'}><input type="checkbox" name="rights" ${p.gallery?.length?'required':''}> Tengo permiso para publicar estas fotos y el consentimiento de las personas que aparecen.</label>
+    <p class="muted">Visible para usuarios de FORJA con sesión iniciada. Puedes editar u ocultar el anuncio cuando quieras.</p>`,p.visible?'Guardar cambios':'Publicar anuncio');
 }
 function reviewSection({reviews,canReview}) {
   const mine=reviews.find(r=>r.mine);
@@ -86,20 +120,26 @@ function reviewSection({reviews,canReview}) {
 }
 function professionalPage(data) {
   const {profile:p,own,posts,reviews}=data;
-  const services=data.services.filter(o=>own || !o.mode || p.mode==='both' || o.mode===p.mode);
+  const ad=data.services.find(o=>o.id===p.offer);
+  const services=data.services.filter(o=>o!==ad && (own || !o.mode || p.mode==='both' || o.mode===p.mode));
   services.sort((a,b)=>Number(b.mode===V.serviceMode)-Number(a.mode===V.serviceMode) || a.cents-b.cents);
-  const mean=reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length;
+  const mean=reviews.length?reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length:0;
+  const stat=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
   return `<div class="pro-head">${portrait(p)}<div><h2>${esc(p.name)}</h2>
-    <small>${esc(p.specialty)} · ${esc(p.location)}</small>
-    ${p.mode==='online'?'':'<small>'+modeNames[p.mode]+'</small>'}${ratingText(mean,reviews.length)}</div></div>
+    <small>${esc(p.specialty)}${p.mode==='online'?'':' · '+esc(p.location)}</small>
+    <span class="pro-chip">${modeNames[p.mode]}</span></div></div>
+    <div class="pro-stats">${stat(reviews.length?mean.toFixed(1).replace('.',','):'—','Valoración')}${stat(reviews.length,reviews.length===1?'Reseña':'Reseñas')}${stat(data.services.length,data.services.length===1?'Servicio':'Servicios')}</div>
+    ${ad?`<strong class="ad-price">${priceText(ad.cents)} <small>por ${esc(ad.title.toLowerCase())}</small></strong>`:''}
     <p class="pro-copy">${esc(p.bio)}</p>
+    ${p.gallery?.length?`<div class="ad-gallery" tabindex="0" role="region" aria-label="Fotos del anuncio">${p.gallery.map((src,i)=>`<figure><img src="${esc(src)}" alt="Trabajo de ${esc(p.name)}, foto ${i+1}"><figcaption>${i+1} / ${p.gallery.length}</figcaption></figure>`).join('')}</div>`:''}
+    ${ad&&!own?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):''}
     <p class="muted">Perfil publicado por el entrenador. Credenciales sin verificar.</p>
-    ${own ? proButton('Editar','editPro',p.id) + (p.visible ? proButton('Ocultar perfil','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',true)}
-    <h2>Servicios</h2>
+    ${own ? proButton('Editar anuncio','editPro',p.id) + (p.visible ? proButton('Ocultar anuncio','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',!ad)}
+    ${own||services.length?'<h2>'+(ad?'Otros servicios':'Servicios')+'</h2>':''}
     ${own ? '<details><summary>Añadir servicio</summary>'+proForm('offer',(p.mode==='both'?'<label>Modalidad<select class="field" name="mode"><option value="local">Presencial</option><option value="online">Online</option></select></label>':'')+proField('Servicio','title',80)+proField('Qué incluye y duración','details',400,'',true)+
     '<label>Precio total en euros<input class="field" type="number" name="price" min="0.01" max="10000" step="0.01" required></label>','Publicar servicio')+'</details>':''}
-    ${services.map(o=>`<article class="card"><small>${modeNames[o.mode||p.mode]}</small><br><b>${esc(o.title)} · ${priceText(o.cents)}</b><p class="pro-copy">${esc(o.details)}</p>
-      ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('') || '<p class="muted">Sin servicios publicados.</p>'}
+    ${services.map(o=>`<article class="card pro-service"><div class="row between"><b>${esc(o.title)}</b><strong class="pro-price-tag">${priceText(o.cents)}</strong></div><span class="pro-chip">${modeNames[o.mode||p.mode]}</span><p class="pro-copy">${esc(o.details)}</p>
+      ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('') || (ad?'':'<p class="muted">Sin servicios publicados.</p>')}
     ${reviewSection(data)}
     <h2>Publicaciones</h2>
     ${own ? '<details><summary>Escribir publicación</summary>'+proForm('post',proField('Texto','body',1200,'',true),'Publicar')+'</details>':''}
@@ -207,7 +247,7 @@ async function mountTrainers() {
     $('#resultCount').textContent=list.length===1?'1 entrenador':list.length+' entrenadores';
     target.innerHTML=list.map(t=>`<button class="trainer-card" data-pro="professional" data-key="${esc(t.id)}">
       ${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><span>${esc(t.specialty)}</span>
-      <small>${view.mode==='online'?'Online':esc(t.location)}${view.origin?' · ≈ '+fmt(t.distance)+' km':''}</small>
+      <small>${view.mode==='online'?'Online':esc(t.location)}${view.origin&&isFinite(t.distance)?' · ≈ '+fmt(t.distance)+' km':''}</small>
       ${ratingText(t.rating,t.total)}</span>${uiIcon('chevron')}
       <span class="pro-price">${t.price==null?'Consultar precio':'Desde '+priceText(t.price)}</span></button>`).join('') ||
       `<div class="pro-empty">${uiIcon('user')}<b>${view.origin?'Sin resultados en esta zona':'Sin entrenadores disponibles'}</b>
@@ -256,7 +296,40 @@ async function mountTrainers() {
     }
     displayDirectory();
   }
-  root.onchange = e => {
+  let gallery=[];
+  function renderGallery() {
+    $('#adPreview').innerHTML=adPreview(gallery);
+    $('#adFiles').parentElement.hidden=gallery.length>=4;
+    $('#adRights').hidden=!gallery.length;
+    const rights=$('#adRights input');
+    rights.required=!!gallery.length;
+    rights.checked=false;
+  }
+  root.onchange = async e => {
+    if (e.target.id==='adFiles') {
+      const input=e.target, files=Array.from(input.files);
+      input.value='';
+      if (!files.length) return;
+      const status=$('#adStatus');
+      if (files.length+gallery.length>4) {
+        status.textContent='Solo caben '+(4-gallery.length)+' fotos más.';
+        return;
+      }
+      const submit=input.form.querySelector('[type=submit]');
+      input.disabled=submit.disabled=true;
+      status.textContent='Preparando fotos…';
+      try {
+        const added=[];
+        for (const file of files) added.push(await adPhoto(file));
+        if (!active()) return;
+        gallery.push(...added);
+        renderGallery();
+        status.textContent='';
+      } catch {
+        status.textContent='No se pudieron añadir las fotos. Prueba con JPG o PNG.';
+      } finally { input.disabled=submit.disabled=false; }
+      return;
+    }
     const el=e.target;
     if (el.id==='priceOrder') { view.order=el.value; showResults(); }
     if (el.id==='radius') { view.radius=Number(el.value); showResults(); }
@@ -266,6 +339,7 @@ async function mountTrainers() {
       photoJob=squarePhoto(file).then(src=>{
         if (!el.isConnected || file!==el.files[0]) return;
         photo=src;
+        $('#clearAvatar').hidden=false;
         $('#avatarPreview').innerHTML=portrait({photo});
       }).catch(()=>showError(Error('Elige otra imagen.')));
     }
@@ -294,8 +368,9 @@ async function mountTrainers() {
     } else {
       data = id ? await api('profile') : {};
       zone=data.profile?.lat!=null ? {lat:data.profile.lat,lng:data.profile.lng} : null;
+      gallery=data.profile?.gallery||[];
       photo=data.profile?.photo || '';
-      body.innerHTML = view.p==='editPro' ? editProForm(data.profile) : professionalPage(data);
+      body.innerHTML = view.p==='editPro' ? editProForm(data.profile,data.services) : professionalPage(data);
     }
   }
   async function run(fn) {
@@ -315,7 +390,11 @@ async function mountTrainers() {
     run(async()=>{
       const values=Object.fromEntries(new FormData(form));
       if (action==='publish') {
+        if ($('#adFiles').disabled) return;
         await photoJob;
+        values.gallery=gallery;
+        values.authorized=form.elements.rights.checked;
+        values.cents=Math.round(Number(values.price)*100);
         if (values.mode==='online') values.location='Online';
         if (!values.location.trim()) throw Error('Indica la ciudad o el barrio.');
         values.photo=photo;
@@ -328,12 +407,27 @@ async function mountTrainers() {
         form.lastBody=values.body;
         values.key=form.key;
       }
-      const result=await api(action,values);
+      const submit=form.querySelector('[type=submit]');
+      const label=submit.textContent;
+      let result;
+      try {
+        if (action==='publish') {
+          submit.disabled=true;
+          submit.textContent='Publicando…';
+          form.inert=true;
+        }
+        result=await api(action,values);
+      } finally {
+        form.inert=false;
+        submit.disabled=false;
+        submit.textContent=label;
+      }
       if (action==='send') {
         if (form.elements.body.value===values.body) form.reset();
         form.lastBody=null;
         await refresh(true);
       } else if (action==='publish') {
+        toast('Anuncio publicado');
         if (id) history.back();
         else go('professional',{id:result.id});
       } else await load();
@@ -364,7 +458,14 @@ async function mountTrainers() {
       return;
     }
     run(async()=>{
+      if (action==='dropImage') {
+        gallery.splice(Number(key),1);
+        renderGallery();
+        $('#adStatus').textContent='';
+        return;
+      }
       if (action==='clearPhoto') {
+        $('#clearAvatar').hidden=true;
         photo='';
         $('#proPhoto').value='';
         $('#avatarPreview').innerHTML=portrait({name:'+'});
