@@ -402,6 +402,12 @@ header.home ~ main{padding-bottom:28px}
 nav{background:white;border-color:var(--line)}
 nav button{font-size:clamp(11px,3.2vw,12px);font-weight:550}
 nav button[data-tab="trainers"]{flex:1.16}
+nav button.dot b{position:relative}
+nav button.dot b:after{content:"";position:absolute;top:-1px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--card)}
+.tcard{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--txt);width:100%;text-align:left}
+.tcard>button:first-child{flex:1;display:flex;flex-direction:column;gap:2px;text-align:left;color:inherit;background:none;border:0;padding:0}
+.tcard small{color:var(--mut)}.tcard .link{background:none;border:0;color:var(--acc);font-weight:650;white-space:nowrap}
+.tcard.quiet{background:var(--soft)}.tcard.quiet span{flex:1}
 nav button.on:before{content:"";position:absolute;top:0;left:calc(50% - 13px);width:26px;height:3px;background:currentColor;border-radius:0 0 4px 4px}
 .card,.tile,#ask .in,#rest{background:white;border-color:var(--line);box-shadow:0 5px 16px #13213a09}
 #rest{box-shadow:0 4px 24px #13213a25}
@@ -847,7 +853,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 83; // súbelo junto con C en sw.js
+const VERSION = 84; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1066,7 +1072,7 @@ function go(p, extra = {}) {
   V = { p, tab: sub && p !== 'ajustes' ? V.tab : p, ...extra };
   navigate(kind, () => { render(); $('#view').scrollTop = 0; });
 }
-addEventListener('popstate', () => { if (askResolve) finishAsk(); else if (menu) closeMenu(); else if (wheel) closeWheel(); else if (picker) { slideOut($('#sheet'), () => { picker = null; render(); if (pickedScroll) $('#view').scrollTo({ top: 1e9, behavior: 'smooth' }); pickedScroll = false; }); } else if (!TABS.includes(V.p)) { restorePage(); } });
+addEventListener('popstate', () => { if (askResolve) finishAsk(); else if (menu) closeMenu(); else if (wheel) closeWheel(); else if (picker) { slideOut($('#sheet'), () => { picker = null; render(); if (pickedScroll) $('#view').scrollTo({ top: 1e9, behavior: 'smooth' }); pickedScroll = false; }); } else if (!TABS.includes(V.p) && !V.root) { restorePage(); } });
 
 function restorePage() {
   const parent = V.p === 'ajustes' ? 'inicio' : V.tab;
@@ -1083,16 +1089,17 @@ function render() {
   document.documentElement.dataset.brasa = coach.style || '';
   const pages = { ...Object.fromEntries(Object.keys(trainerViews).map(key=>[key,trainerScreen])), preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel()], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
   if (!pages[V.p]) V = { p: 'inicio', tab: 'inicio' }; // pantalla guardada que ya no existe
+  if (V.p === 'trainers' && trainerMode()) V = { p: 'dashboard', tab: 'trainers', root: true }; // modo entrenador: la pestaña abre Mi panel
   const [title, html] = pages[V.p]();
   $('#title').textContent = title;
-  $('#backBtn').hidden = TABS.includes(V.p) || V.finished === true;
-  $('header [data-tab="ajustes"]').hidden = !TABS.includes(V.p) || (S.active && V.p === 'entreno');
+  $('#backBtn').hidden = TABS.includes(V.p) || V.root || V.finished === true;
+  $('header [data-tab="ajustes"]').hidden = !(TABS.includes(V.p) || V.root) || (S.active && V.p === 'entreno');
   $('header').classList.toggle('home', V.p === 'inicio');
   $('#avatar').innerHTML = S.profile.photo ? `<img alt="" src="${esc(S.profile.photo)}">` : esc(S.profile.name.trim().charAt(0).toUpperCase()) || uiIcon('user');
   $('nav [data-tab="entreno"]').lastChild.textContent = S.active ? 'Entreno' : 'Rutinas';
   $('#finishBtn').hidden = !(S.active && V.p === 'entreno');
   $('#view').innerHTML = html;
-  mountTrainers();
+  mountTrainers(); trainerNav();
   document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === V.tab); b.setAttribute('aria-current', b.dataset.tab === V.tab ? 'page' : 'false'); });
   renderSheet(); tick();
   try {
@@ -1424,7 +1431,7 @@ function pInicio() {
       const detail = a ? it.sets.filter(s=>s.done).length+' de '+n+' series' : n+(n===1?' serie':' series')+(it.reps?' · '+esc(it.reps)+' reps':'');
       return `<button class="li preview-ex" data-a="openEx" data-id="${e.id}">${thumb(e)}<span>${esc(e.name)}<small>${detail}</small></span>${uiIcon('chevron')}</button>`;
     }).join('')}` : '';
-  return ['FORJA', `<div class="today-title row between"><h2>${date}</h2>${progress}</div>
+  return ['FORJA', `${trainerCard()}<div class="today-title row between"><h2>${date}</h2>${progress}</div>
     <div class="weekstrip">${strip}</div>${focus}${list}`];
 }
 let pMetric = 'dur', histN = 5;
@@ -2108,7 +2115,7 @@ async function onGoogle({ credential }) {
       if (!link) { accountStatus('Cuenta sin vincular. Tus datos locales siguen guardados.'); return; }
     }
     recoveryBackup();
-    accountGeneration++; acct = d; saveAcct();
+    accountGeneration++; acct = d; saveAcct(); setTimeout(checkTrainer, 0);
     if (!S.profile.name && d.name) { S.profile.name = d.name; localStorage.setItem(KEY, JSON.stringify(S)); }
     accountStatus('Recuperando tus entrenamientos…'); const ok = await sync();
     if (ok) accountMessage = `Cuenta conectada. Tienes ${S.workouts.length} entrenamientos en el historial.`;
@@ -2615,7 +2622,7 @@ const MENU = {
     if (ok) accountMessage = `Sincronización completada. Tienes ${S.workouts.length} entrenamientos en el historial.`;
     render(); if (ok) toast(accountMessage);
   },
-  logout: () => { accountGeneration++; clearTimeout(syncT); syncPending = false; acct = null; saveAcct(); accountStatus('Sesión cerrada. Los datos siguen guardados en este dispositivo.'); window.google?.accounts.id.disableAutoSelect(); render(); },
+  logout: () => { accountGeneration++; clearTimeout(syncT); syncPending = false; acct = null; saveAcct(); localStorage.removeItem('forja-isTrainer'); trainerPending = 0; accountStatus('Sesión cerrada. Los datos siguen guardados en este dispositivo.'); window.google?.accounts.id.disableAutoSelect(); render(); },
   rDup: d => { const r = S.routines.find(x => x.id === d.id); S.routines.push({ ...structuredClone(r), id: uid(), name: r.name + ' (copia)', u: Date.now() }); save(); render(); toast('Rutina duplicada'); },
   rMove: d => openMenu('Mover a carpeta', S.folders.map(f => mItem('folder', esc(f.name), 'rMoveTo', `data-id="${d.id}" data-f="${f.id}"`)).join('')
     + mItem('copy', 'Sin carpeta', 'rMoveTo', `data-id="${d.id}" data-f=""`) + mItem('add', 'Nueva carpeta…', 'rMoveNew', `data-id="${d.id}"`)),
@@ -2641,6 +2648,8 @@ async function startWorkout(name, items) {
   save(); go('entreno');
 }
 const A = {
+  trainerMode: d => { localStorage.setItem('forja-modo', d.m); if (d.m === 'atleta' && V.root) { V = { p: 'inicio', tab: 'inicio' }; } render(); },
+  trainerPanel: () => go('trainers'),
   back: async () => {
     if (V.p === 'rutina') {
       const original = S.routines.find(r => r.id === draft.id) || { name:'', items:[] };
@@ -3090,7 +3099,7 @@ document.addEventListener('scroll', e => {
   const k = Math.round(sl.scrollLeft / sl.clientWidth);
   sl.nextElementSibling?.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === k));
 }, true);
-render();
+render(); checkTrainer();
 sync(); // al abrir: trae lo de otros dispositivos y sube lo de este
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 </script>

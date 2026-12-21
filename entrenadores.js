@@ -565,3 +565,38 @@ async function mountTrainers() {
     $('#proBody').innerHTML=proButton('Reintentar','retry');
   }
 }
+
+// ---- Modo entrenador (v84) ----
+let trainerPending = 0;
+const isTrainerAcct = () => !!acct && localStorage.getItem('forja-isTrainer') === '1';
+const trainerMode = () => isTrainerAcct() && localStorage.getItem('forja-modo') !== 'atleta';
+async function checkTrainer() {
+  const session = acct;
+  if (!session) { localStorage.removeItem('forja-isTrainer'); trainerPending = 0; return; }
+  try {
+    const r = await accountFetch('/entrenadores', {method:'POST', headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'}, body:JSON.stringify({action:'dashboard'})});
+    if (session !== acct) return;
+    if (r.ok) {
+      const d = await r.json();
+      localStorage.setItem('forja-isTrainer', '1');
+      trainerPending = (d.clients || []).reduce((n, c) => n + (c.pending || 0), 0);
+    } else if (r.status === 403) { localStorage.removeItem('forja-isTrainer'); trainerPending = 0; }
+    else return;
+  } catch { return; }
+  render();
+}
+function trainerNav() {
+  const b = document.querySelector('nav [data-tab="trainers"]');
+  if (!b) return;
+  const on = trainerMode();
+  b.lastChild.textContent = on ? 'Mi panel' : 'Entrenadores';
+  b.classList.toggle('dot', on && trainerPending > 0);
+}
+function trainerCard() {
+  if (!isTrainerAcct()) return '';
+  if (!trainerMode()) return `<button class="tcard quiet" data-a="trainerMode" data-m="entrenador">${uiIcon('user')}<span>Volver al modo entrenador</span>${uiIcon('chevron')}</button>`;
+  const n = trainerPending;
+  return `<section class="tcard"><button data-a="trainerPanel"><b>${n ? n+' solicitud'+(n===1?'':'es')+' pendiente'+(n===1?'':'s') : 'Todo al día'}</b>
+    <small>${n ? 'Un cliente espera tu respuesta' : 'Sin solicitudes pendientes'}</small></button>
+    <button class="link" data-a="trainerMode" data-m="atleta">Modo atleta</button></section>`;
+}
