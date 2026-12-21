@@ -725,6 +725,41 @@ nav button.on:before{background:var(--acc)}
 ::selection{background:var(--acc);color:#fff}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== v78: carácter "taller de gimnasio" ===== */
+:root{--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace}
+small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-title .week-goal{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.cobalt strong{color:#fff;opacity:.85}
+.today-title h2{font-size:34px;letter-spacing:-.055em;line-height:1.02;font-weight:800}.today-title h2:first-letter{text-transform:uppercase}
+.today-title .week-goal b{font:800 15px var(--mono);color:var(--txt);letter-spacing:0}
+.weekstrip{gap:4px}
+.wd i{border-radius:8px;background:var(--card);border:1px solid var(--line);font:700 14px var(--mono);color:var(--mut);width:100%;max-width:none;aspect-ratio:1/1.1}
+.wd.plan:not(.on) i{border:1px dashed #a2a3a5;background:transparent}
+.wd.plan:not(.on) i:after{display:none}
+.wd.on i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.wd.today i{background:var(--acc);border-color:var(--acc);color:#fff}
+.wd.today small{color:var(--acc);font-weight:800}
+.cobalt{border-radius:16px;background-color:var(--cta);background-image:repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.07) 23px 24px),repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.07) 23px 24px)}
+.cobalt h2{font-size:38px;letter-spacing:-.06em;line-height:.98;font-weight:800}
+.cobalt .btn{background:var(--bg);color:var(--ink);border-radius:10px;min-height:52px;font-weight:800;justify-content:space-between;padding:0 18px}
+:root.dark .cobalt .btn{background:#f3f5f8;color:#101216}
+.preview-head h2,.section-head h2{font-size:20px;letter-spacing:-.045em;font-weight:800}
+.preview-head button{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.li,.preview-ex{border-bottom:1px solid var(--line);background:transparent}
+.home-empty{border:1px dashed #a2a3a5;border-radius:14px;padding:16px;align-items:center;gap:14px}
+.home-empty .empty-mark{width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.home-empty .empty-mark img{width:100%;height:100%;object-fit:cover;filter:grayscale(.2) contrast(1.05)}
+.home-empty b{font-size:17px;letter-spacing:-.03em;font-weight:800}
+.stats b{font:800 28px var(--mono);letter-spacing:-.06em;color:var(--txt)}
+.profile-head .avatar{border-radius:14px;border:1px solid var(--line);background:var(--soft)}
+.profile-tools .tile{border-radius:12px;font-weight:700;letter-spacing:-.02em;min-height:56px;transition:transform .13s var(--ease),border-color .19s var(--ease)}
+.profile-tools .tile:active{transform:scale(.98);border-color:var(--acc)}
+.excard .sh span{font-size:10px}
+.set .chk{border-radius:10px}
+.toast,#toast{background:var(--ink);color:var(--bg);border-radius:10px;font-weight:600}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+#view>*{animation:rise .22s var(--ease) both}
+#view>*:nth-child(2){animation-delay:.03s}#view>*:nth-child(3){animation-delay:.06s}#view>*:nth-child(4){animation-delay:.09s}
 </style>
 </head>
 <body>
@@ -755,7 +790,7 @@ nav button.on:before{background:var(--acc)}
 <script src="visor.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 77; // súbelo junto con C en sw.js
+const VERSION = 78; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1039,7 +1074,7 @@ function pEntreno() {
           <button class="icon dots" data-a="folderMenu" data-id="${f.id}" aria-label="Opciones de la carpeta">⋮</button></div>
         ${f.closed ? '' : rs.map(rCard).join('') || '<p class="muted">Carpeta vacía. Mueve rutinas aquí desde su menú ⋮.</p>'}</div>`; }).join('')}
       ${loose.length ? (S.folders.length ? `<div class="fhead">Sin carpeta <small>(${loose.length})</small></div>` : '') + loose.map(rCard).join('') : ''}
-      ${S.routines.length ? '' : `<div class="home-empty"><span class="empty-mark" aria-hidden="true">${uiIcon('weight')}</span><div><b>Aún no tienes rutinas</b><p>Crea una, impórtala o guarda como rutina un entreno terminado.</p></div></div>`}`];
+      ${S.routines.length ? '' : `<div class="home-empty"><span class="empty-mark" aria-hidden="true"><img src="img/azul/b0-tn.jpg" alt=""></span><div><b>Esto está vacío</b><p>Monta tu primera rutina, impórtala o guarda como rutina un entreno terminado.</p></div></div>`}`];
   }
   return ['Entreno', `
     <section class="work-summary">
