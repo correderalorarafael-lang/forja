@@ -1176,6 +1176,83 @@ button.weekstrip{width:100%;padding:0 0 7px;background:none;border:0;cursor:poin
 #trainers .pro-land h2{font-size:26px;letter-spacing:-.035em;line-height:1.15}
 #trainers .pro-land .btn.ghost{background:none;border-style:solid}
 @media(max-width:365px){.cobalt{padding:16px}.routine-link{gap:8px}.routine-line .routine-day{width:36px}.preview-head h2{font-size:17px}.preview-head button{font-size:13px}}
+
+/* Registro de series */
+.work-summary{margin:0 0 16px}
+.work-summary .title-in{font-family:inherit;font-weight:700;font-size:20px;letter-spacing:-.03em}
+.work-summary .stats{margin:5px 0 12px}
+.work-summary .stats small,.excard .exprog,.excard .sh span,.excard .prog small,.routine-overview small,.routine-preview small,#libList small,#rest small{font-family:inherit;font-size:12px;line-height:1.35;letter-spacing:0;text-transform:none;font-weight:500}
+.work-summary .stats b{font-size:21px;font-weight:700}
+.excard{border-radius:18px;padding:13px 12px;margin:12px -5px}
+.excard .ex-head{gap:4px;padding-bottom:0;border:0}
+.excard button.exname{display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;min-width:0;padding:0;line-height:1.25;font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.excard .exname .thumb{width:54px;height:54px;flex:none;border-radius:12px}
+.excard .exprog{margin-top:4px;color:var(--mut)}
+.excard .exprog.ok{color:var(--ok)}
+.excard .set-tools{gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:3px 0 10px}
+.excard .set-tools button{display:inline-flex;gap:5px;font-weight:550;padding:0;min-height:44px}
+.excard .set-tools b{font-weight:550}
+.excard .form-demo{color:var(--acc);margin-left:auto}
+.excard .sh,.excard .set{gap:5px;padding-inline:3px;grid-template-columns:36px minmax(0,1.12fr) minmax(0,1fr) minmax(0,1fr) 44px 44px}
+.excard.simple-sets :is(.sh,.set){grid-template-columns:38px minmax(0,1.1fr) repeat(2,minmax(0,1fr)) 46px}
+.excard .sh{margin:8px 0 5px}
+.excard .sh span{font-weight:600}
+.excard .setwrap{margin:3px 0;border-radius:11px}
+.excard .set{padding-block:4px;min-height:52px}
+.excard .set :is(.prev,.n,.chk,.rpe,input){min-height:44px;min-width:0;font-variant-numeric:tabular-nums}
+.excard .set .prev{font-size:13px;font-weight:550;overflow-wrap:anywhere;line-height:1.1}
+.excard .set input{height:44px;border-radius:9px;font-size:17px;padding:0 2px;background:var(--soft);color:var(--txt);font-weight:650}
+.excard .set input::placeholder{color:var(--mut);font-weight:500;opacity:1}
+.excard .set input:focus{outline:2px solid var(--acc);outline-offset:-2px;background:var(--card)}
+.excard .set.pending-now input:not(:focus){background:var(--card)}
+.excard .set.pending-now .n{color:var(--acc)}
+.excard .set .chk:before{width:38px;border-radius:11px;box-shadow:none;background:var(--soft);border:0}
+.excard .set .chk{color:var(--mut)}
+.excard .set.pending-now .chk{color:white}
+.excard .set.pending-now .chk:before{background:var(--cta)}
+.excard .set.done{background:var(--mint)}
+.excard .set.done input:not(:focus){background:transparent}
+.excard .set.done .chk:before{background:#08775c}
+.excard .set.done .chk{color:white}
+.excard .prog{border:0;padding:0;margin:10px 4px;font-size:14px}
+.excard:has(.pending-now input:not(:placeholder-shown)) .prog{display:none}
+.excard .set-tools .form-demo[aria-expanded="true"]{text-decoration:underline;text-underline-offset:4px}
+.excard .prog small{margin:3px 0;font-size:13px}
+.excard .repeat-set{cursor:pointer;width:100%;padding:8px 4px;min-height:44px;font-size:14px;font-weight:600;background:none;border:0;color:var(--acc)}
+.excard [data-a="addSet"]{background:var(--soft);color:var(--txt);font-size:15px;min-height:45px}
+#view:has(.work-summary){scroll-padding:12px;padding-bottom:28px}
+body:has(.work-summary) #rest.show{position:relative;inset:auto;flex:none;width:calc(100% - 16px);margin:0 auto 6px;padding-block:8px;transition:none}
+body.kb:has(.work-summary) #rest.show .rnext{display:none}
+#rest .ring{width:37px;height:37px}
+#restclock{font-size:21px}
+.report-heading .stats b{font-size:clamp(18px,5vw,24px);overflow-wrap:anywhere}
+.report-heading small,.summary-list small{font-family:inherit;text-transform:none;font-size:13px;letter-spacing:0}
+.summary-list .row{padding-block:7px;line-height:1.45}
+.excard .set-tools button+button{margin-left:5px}
+.excard .set-tools .form-demo{margin-left:auto}
+.excard .set .prev:not(:disabled){text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#rest .rnext{display:flex;align-items:center;gap:8px}
+#rest .rnext[hidden]{display:none}
+#rest .rnext b{overflow:hidden;text-overflow:ellipsis}
+#rest .rnext small{flex:none}
+#restclock{font-variant-numeric:tabular-nums}
+.routine-overview b{font-size:23px}
+.routine-preview .li:last-child{border-bottom:0}
+.routine-preview .li{align-items:center}
+.routine-preview small{display:inline-block;margin-top:3px;font-size:13px}
+#libList .li{align-items:center;font-size:15px;font-weight:600}
+#libList small{color:var(--mut)}
+@media(max-width:374px){
+ .excard{padding:10px 8px}
+ .excard :is(.sh,.set){padding-inline:1px;gap:3px}
+ .excard.with-effort :is(.sh,.set){grid-template-columns:30px minmax(0,1.1fr) repeat(2,minmax(0,1fr)) 38px 42px}
+ .excard.simple-sets :is(.sh,.set){grid-template-columns:32px minmax(0,1.1fr) repeat(2,minmax(0,1fr)) 44px}
+ .excard .set-tools{gap:6px}
+ .excard .set-tools button,.excard .set .prev{font-size:12px}
+ .excard .sh span{font-size:11px}
+ .excard .set input{font-size:16px}
+ .work-summary .stats b{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1537,33 +1614,40 @@ function pEntreno() {
     <button class="btn ghost wide" data-a="pick" data-mode="workout">+ Añadir ejercicio</button>
     `];
 }
+function lastMatchingSet(it, j) {
+  return it.sets.slice(0, j).findLast(s => s.done && s.reps > 0 && (s.t || '') === (it.sets[j].t || ''));
+}
 function exCard(it, i) {
   const prev = prevSets(it.exId);
   const e = ex(it.exId), list = S.active.items, next = nextUp();
   const active = next?.i === i;
+  const repeat = active && lastMatchingSet(it, next.j);
   const note = S.notes[it.exId] || '', prog = progression(it), nd = it.sets.filter(s => s.done).length, complete = nd === it.sets.length && nd > 0;
   // récord en vivo: la mejor serie hecha de hoy si supera el mejor 1RM estimado del historial
   const best = bestE1rm(it.exId), top = it.sets.reduce((m, s, j) => s.done && s.t !== 'w' && +s.kg > 0 && e1rm({ kg: +s.kg, reps: +s.reps }) > (m < 0 ? best : e1rm({ kg: +it.sets[m].kg, reps: +it.sets[m].reps })) ? j : m, -1);
   const prJ = best > 0 ? top : -1;
   return `<div class="card excard ${coach.showEffort || it.sets.some(s => s.rpe) ? 'with-effort' : 'simple-sets'} ${active ? "current-ex" : ""} ${it.ss ? 'ss' : ''} ${complete ? 'complete' : ''} ${fresh === 'ex:' + i ? 'fresh' : ''}">
     ${it.ss ? `<small class="sslabel">${uiIcon('link')} Superserie ${ssLetter(list, i)}</small>` : ''}
-    ${active && illustrated(e) ? movement(e) : ""}
+
     <div class="row between ex-head" data-drag="workout" data-i="${i}">
-      <b class="exname" data-a="openEx" data-id="${it.exId}">${active && illustrated(e) ? "" : thumb(e)}<span>${esc(e.name)}<small class="exprog ${complete ? 'ok' : ''}">${complete ? uiIcon('check') + ' Completado' : `${nd}/${it.sets.length} series`}${prJ >= 0 ? ` · <em class="prtag">${uiIcon('award')} Récord</em>` : ''}</small></span></b>
+      <button class="exname" data-a="openEx" data-id="${it.exId}">${thumb(e)}<span>${esc(e.name)}<small class="exprog ${complete ? 'ok' : ''}">${complete ? uiIcon('check') + ' Completado' : `${nd}/${it.sets.length} series`}${prJ >= 0 ? ` · <em class="prtag">${uiIcon('award')} Récord</em>` : ''}</small></span></button>
       <button class="icon dots" data-a="exMenu" data-i="${i}" aria-label="Opciones del ejercicio">⋮</button></div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px">${restStepper('restStep', i, it.rest)}
-      <button class="restchip" data-a="noteOpen" data-id="${it.exId}">${uiIcon('note')} Nota</button></div>
+    <div class="row set-tools">${restStepper('restStep', i, it.rest)}
+      <button class="restchip" data-a="noteOpen" data-id="${it.exId}">${uiIcon('note')} Nota</button>
+      ${illustrated(e) ? `<button class="restchip form-demo" data-a="showDemo" data-i="${i}" aria-expanded="false" aria-controls="demo-${i}">${uiIcon('play')} Técnica</button>` : ''}</div>
+    <div id="demo-${i}" hidden></div>
 
     ${note || noteOpen === it.exId ? `<div class="noterow ${fresh === 'note:' + it.exId ? 'fresh' : ''}">${uiIcon('note')}<input class="note" data-note="${it.exId}" id="note-${it.exId}" value="${esc(note)}" placeholder="Escribe una nota (asiento, agarre…)"></div>` : ''}
-    <div class="sh"><span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span>Esfuerzo</span><span>Lista</span></div>
+    <div class="sh"><span>Serie</span><span title="Toca los valores para copiarlos del último entreno">Anterior</span><span>Kg</span><span>Reps</span><span title="Esfuerzo">RPE</span><span>Hecha</span></div>
     ${it.sets.map((s, j) => { const p = prev[j], sg = suggest(it, j); return `<div class="setwrap ${fresh === `set:${i}:${j}` ? 'fresh' : ''}"><div class="swbg" aria-hidden="true">${uiIcon('trash')} Borrar</div><div class="set ${active && next.j === j ? "pending-now" : ""} ${s.done ? 'done' : ''} ${fresh === `done:${i}:${j}` ? 'justdone' : fresh === `undo:${i}:${j}` ? 'justundo' : ''}" data-si="${i}" data-sj="${j}">
-      <button class="n t-${s.t || ''} ${j === prJ ? 'isPr' : ''}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="Opciones de la serie${j === prJ ? ' (récord)' : ''}">${j === prJ ? uiIcon('award') : setLabel(it.sets, j)}</button>
-      <button class="prev" data-a="usePrev" data-i="${i}" data-j="${j}" ${p ? '' : 'disabled'}>${p ? `${fmt(p.kg)}×${p.reps}` : '—'}</button>
-      <input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg === '' ? '' : fmt(s.kg)}" placeholder="${sg ? fmt(sg.kg) : p ? fmt(p.kg) : ''}" aria-label="kg">
-      <input inputmode="numeric" data-i="${i}" data-j="${j}" data-f="reps" value="${s.reps}" placeholder="${sg ? sg.reps : p ? p.reps : esc(it.target || '')}" aria-label="Repeticiones">
+      <button class="n t-${s.t || ''} ${j === prJ ? 'isPr' : ''}" data-a="setMenu" data-i="${i}" data-j="${j}" aria-label="Opciones de la serie ${j+1}${j === prJ ? ' (récord)' : ''}">${j === prJ ? uiIcon('award') : setLabel(it.sets, j)}</button>
+      <button class="prev" aria-label="${p ? `Copiar del último entreno, ${fmt(p.kg)} kg por ${p.reps} repeticiones` : 'Sin serie anterior'}" data-a="usePrev" data-i="${i}" data-j="${j}" ${p ? '' : 'disabled'}>${p ? `${fmt(p.kg)}×${p.reps}` : '—'}</button>
+      <input inputmode="decimal" enterkeyhint="next" data-i="${i}" data-j="${j}" data-f="kg" value="${s.kg === '' ? '' : fmt(s.kg)}" placeholder="${sg ? fmt(sg.kg) : p ? fmt(p.kg) : ''}" aria-label="Peso en kg, serie ${j+1}">
+      <input inputmode="numeric" enterkeyhint="done" data-i="${i}" data-j="${j}" data-f="reps" value="${s.reps}" placeholder="${sg ? sg.reps : p ? p.reps : esc(it.target || '')}" aria-label="Repeticiones, serie ${j+1}">
       <button class="rpe ${s.rpe ? 'on' : ''}" data-a="rpeMenu" data-i="${i}" data-j="${j}" aria-label="RPE (esfuerzo)">${s.rpe ? fmt(s.rpe) : '◔'}</button>
-      <button class="chk" data-a="toggle" data-i="${i}" data-j="${j}" aria-label="Completar serie ${j+1}" aria-pressed="${!!s.done}">${uiIcon('check')}</button></div></div>`; }).join('')}
-    ${active && next.sg ? `<div class="prog"><b>Prueba ${next.sg.kg ? fmt(next.sg.kg) + ' kg × ' : ''}${next.sg.reps} reps</b><small>${next.sg.reason || (prog?.up ? 'Completaste el objetivo anterior.' : 'Según tu último entreno. Puedes cambiarlo.')}</small></div>` : ''}
+      <button class="chk" data-a="toggle" data-i="${i}" data-j="${j}" aria-label="${s.done ? 'Desmarcar' : 'Completar'} serie ${j+1}" aria-pressed="${!!s.done}">${uiIcon('check')}</button></div></div>`; }).join('')}
+    ${repeat ? `<button class="repeat-set" data-a="repeatSet" data-i="${i}" data-j="${next.j}">Repetir serie anterior · ${repeat.kg ? fmt(repeat.kg)+' kg × ' : ''}${repeat.reps} reps</button>` : ''}
+    ${active && next.sg && !it.sets[next.j].reps && it.sets[next.j].kg === '' ? `<div class="prog"><b>Prueba ${next.sg.kg ? fmt(next.sg.kg) + ' kg × ' : ''}${next.sg.reps} reps</b><small>${next.sg.reason || (prog?.up ? 'Completaste el objetivo anterior.' : 'Según tu último entreno. Puedes cambiarlo.')}</small></div>` : ''}
     <button class="btn ghost wide" style="margin-top:8px" data-a="addSet" data-i="${i}">+ Añadir serie</button>
   </div>`;
 }
@@ -1606,9 +1690,9 @@ function pRutinaVer() {
   const sets = r.items.reduce((t, it) => t + it.sets, 0);
   const secs = r.items.reduce((t, it) => t + it.sets * (45 + (it.rest ?? S.rest)), 0); // ~45 s por serie + descanso
   return [r.name, `
-    <div class="card stats"><div><small>Ejercicios</small><b>${r.items.length}</b></div><div><small>Series totales</small><b>${sets}</b></div><div><small>Duración aprox.</small><b>${fdur(secs * 1000)}</b></div></div>
+    <div class="card stats routine-overview"><div><small>Ejercicios</small><b>${r.items.length}</b></div><div><small>Series</small><b>${sets}</b></div><div><small>Duración est.</small><b>${fdur(secs * 1000)}</b></div></div>
     <button class="btn big" data-a="startRoutine" data-id="${r.id}">Empezar rutina</button>
-    <div class="card">${r.items.map((it, i) => { const e = ex(it.exId); return `<button class="li ${it.ss ? 'ssli' : ''}" data-a="openEx" data-id="${e.id}">${thumb(e)}
+    <div class="card routine-preview">${r.items.map((it, i) => { const e = ex(it.exId); return `<button class="li ${it.ss ? 'ssli' : ''}" data-a="openEx" data-id="${e.id}">${thumb(e)}
       <span><b>${esc(e.name)}</b><br><small>${it.ss ? `Superserie ${ssLetter(r.items, i)} · ` : ''}${it.sets} series${it.reps ? ` · ${esc(it.reps)} reps` : ''} · ${uiIcon('timer')} ${restTxt(it.rest ?? S.rest)}</small></span></button>`; }).join('')}</div>
     <details class="fold"><summary>Músculos trabajados</summary>${muscleBars(r.items.map(it => ({ exId: it.exId, n: it.sets })), "Distribución por músculo")}</details>
     <button class="btn ghost wide" data-a="editRoutine" data-id="${r.id}">Editar rutina</button>`];
@@ -1931,7 +2015,7 @@ function pResumen() {
       <span style="flex:1">${esc(ex(r.it.exId).name)}<br><small>${fmt(r.top.kg)} kg × ${r.top.reps} · 1RM ~${fmt(e1rm(r.top))} kg (+${fmt(r.gain)})</small></span></div>`).join('')}</div>` : ''}
     ${ups.length ? `<div class="card prog up"><h3>${uiIcon('up')} Sugerencias para la próxima sesión</h3>${ups.map(r => `<p style="margin:6px 0">${esc(ex(r.it.exId).name)}: <b>${fmt(r.next)} kg × ${r.min}</b></p>`).join('')}
       <small>Alcanzaste el objetivo en todas las series de trabajo.</small></div>` : ''}
-    <div class="card"><h3>Ejercicios</h3>${rows.map(r => `<div class="row" style="margin-top:8px">${thumb(ex(r.it.exId))}
+    <div class="card summary-list"><h3>Ejercicios</h3>${rows.map(r => `<div class="row" style="margin-top:8px">${thumb(ex(r.it.exId))}
       <span style="flex:1">${esc(ex(r.it.exId).name)}<br><small>${work(r.it.sets).length} series${r.top ? ` · mejor ${fmt(r.top.kg)} × ${r.top.reps}` : ''}</small></span>${arrow(r.diff)}</div>`).join('')}
       <small style="display:block;margin-top:8px">↑ ↓ = comparado con la última vez que hiciste cada ejercicio</small></div>
     <details class="fold"><summary>Músculos trabajados</summary>${muscleBars(w.items.map(it => ({ exId: it.exId, n: work(it.sets).length })), "Distribución por músculo")}</details>
@@ -2094,7 +2178,7 @@ function replaceRecommendations() {
 }
 function pEjercicios() {
   return ['Ejercicios', `
-    <input class="search" data-search="lib" value="${esc(F.lib.q)}" placeholder="Ejercicio o músculo…">
+    <input class="search" data-search="lib" value="${esc(F.lib.q)}" aria-label="Buscar ejercicio o músculo" placeholder="Buscar ejercicio o músculo">
     ${chips('lib')}
     <div class="lib-tools"><a class="guide-link" href="guia.html">Guía visual ${uiIcon('arrow')}</a>
       <button class="btn sm ghost" data-a="showCustom" aria-controls="customForm" aria-expanded="false">+ Crear ejercicio</button></div>
@@ -3137,14 +3221,39 @@ const A = {
   },
   chip: d => { F[d.k].m = d.m; if (d.k === 'pick') renderSheet(); else smooth(render); },
   rmEx: async d => { const it = S.active.items[d.i]; if (it.sets.some(s => s.done) && !(await confirmForja('Quitar ejercicio', 'También se quitarán las series que ya has registrado.', { danger: true, accept: 'Quitar ejercicio' }))) return; S.active.items.splice(d.i, 1); save(); smooth(render); },
-  addSet: d => { const l = S.active.items[d.i].sets; l.push({ kg: '', reps: '', done: false }); fresh = `set:${d.i}:${l.length - 1}`; save(); render(); },
+  addSet: d => {
+    const sets = S.active.items[d.i].sets;
+    sets.push({ kg: '', reps: '', done: false });
+    fresh = `set:${d.i}:${sets.length - 1}`;
+    save(); render();
+    document.querySelector(`.set[data-si="${d.i}"][data-sj="${sets.length - 1}"]`)?.scrollIntoView({block:'nearest'});
+  },
+  showDemo: d => {
+    const box = $('#demo-' + d.i), btn = $('.form-demo[data-i="' + d.i + '"]');
+    box.hidden = !box.hidden;
+    box.innerHTML = box.hidden ? '' : movement(ex(S.active.items[d.i].exId));
+    btn.setAttribute('aria-expanded', String(!box.hidden));
+  },
+  repeatSet: d => {
+    const it = S.active.items[d.i], s = it.sets[d.j], last = lastMatchingSet(it, +d.j);
+    if (!last || !s || s.done) return;
+    Object.assign(s, { kg: last.kg, reps: last.reps });
+    save(); render();
+    const row = $('.pending-now');
+    row?.querySelector('[data-f="reps"]')?.focus();
+    row?.scrollIntoView({block:'nearest'});
+  },
   usePrev: d => { const it = S.active.items[d.i], p = prevSets(it.exId)[d.j]; Object.assign(it.sets[d.j], { kg: p.kg, reps: p.reps }); save(); render(); },
   toggle: d => {
     const it = S.active.items[d.i], s = it.sets[d.j];
     if (!s.done) {
       const p = prevSets(it.exId)[d.j], sg = suggest(it, d.j);
+      if (s.reps !== '' && (!Number.isInteger(+s.reps) || +s.reps < 1)) return toast('Indica un número entero de repeticiones');
       if (!(s.reps > 0)) s.reps = sg?.reps ?? (p ? p.reps : parseInt(it.target) || ''); // sugerencia, anterior o mínimo del objetivo
-      if (!(s.reps > 0)) return toast('Escribe las repeticiones');
+      if (!(s.reps > 0)) {
+        document.querySelector(`.set[data-si="${d.i}"][data-sj="${d.j}"] [data-f="reps"]`)?.focus();
+        return toast('Escribe las repeticiones');
+      }
       if (s.kg === '') s.kg = sg?.kg ?? (p ? p.kg : 0); // sin peso = peso corporal
       s.done = true; fresh = `done:${d.i}:${d.j}`;
       const best = bestE1rm(it.exId), mine = e1rm({ kg: +s.kg, reps: +s.reps });
@@ -3162,7 +3271,7 @@ const A = {
     if (s.done) requestAnimationFrame(() => {
       const row = $('.pending-now');
       if (!row || V.p !== 'entreno') return;
-      const limit = S.active?.restEnd ? $('#view').getBoundingClientRect().bottom - $('#rest').offsetHeight - 14 : $('#view').getBoundingClientRect().bottom;
+      const limit = $('#view').getBoundingClientRect().bottom - 6;
       if (row.getBoundingClientRect().bottom > limit || row.getBoundingClientRect().top < $('#view').getBoundingClientRect().top)
         row.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});
     });
@@ -3454,6 +3563,12 @@ document.addEventListener('click', e => {
   A[el.dataset.a]?.(el.dataset, el);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && e.target.matches('.set input[data-f]')) {
+    e.preventDefault();
+    if (e.target.dataset.f === 'kg') e.target.closest('.set').querySelector('[data-f="reps"]').focus();
+    else e.target.blur();
+    return;
+  }
   if (e.key === 'Enter' && !e.isComposing && e.target.matches('textarea[data-w="name"]')) {
     e.preventDefault(); e.target.blur();
   }
@@ -3462,7 +3577,11 @@ document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.f) {
     const s = S.active.items[d.i].sets[d.j], v = t.value.replace(',', '.').trim();
-    s[d.f] = v === '' || isNaN(v) ? '' : Number(v); save(); updStats();
+    if (v && (!Number.isFinite(Number(v)) || (d.f === 'reps' && !/^\d+$/.test(v)))) {
+      t.value = s[d.f] === '' ? '' : String(s[d.f]).replace('.', ',');
+      return;
+    }
+    s[d.f] = v === '' ? '' : Number(v); save(); updStats();
   } else if (d.w) { S.active[d.w] = t.value.replace(/[\r\n]+/g, ' '); save(); }
   else if (d.d) draft[d.d] = t.value;
   else if (d.rr) draft.items[d.rr].reps = t.value.trim();
@@ -3490,7 +3609,11 @@ document.addEventListener('change', e => {
   else if (t.id === 'importFile' && t.files[0]) importData(t.files[0]);
   else if (t.id === 'impImg' && t.files.length) ocrImport([...t.files]);
 });
-document.addEventListener('focusin', e => { if (e.target.dataset.f) e.target.select(); });
+document.addEventListener('focusin', e => {
+  if (!e.target.matches('.set input[data-f]')) return;
+  e.target.select();
+  e.target.closest('.set').scrollIntoView({block:'nearest'});
+});
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js');
