@@ -733,7 +733,7 @@ function trainerNav() {
   const on = trainerMode();
   b.lastChild.textContent = 'Entrenadores';
   document.querySelectorAll('nav [data-t]').forEach(x => x.hidden = !on);
-  ['inicio','entreno','trainers'].forEach(t => { document.querySelector(`nav [data-tab="${t}"]`).hidden = on; });
+  ['inicio','entreno','nutricion','trainers'].forEach(t => { document.querySelector(`nav [data-tab="${t}"]`).hidden = on; });
   document.querySelector('nav [data-t="dashboard"]')?.classList.toggle('dot', on && trainerPending > 0);
 }
 let trainerMine;

@@ -397,7 +397,7 @@ header.home #title{display:flex;align-items:center;font-size:25px;font-weight:95
 header.home #title:before{content:"";display:inline-block;vertical-align:middle;flex:none;width:34px;height:34px;background:url("brasa.svg") center/contain no-repeat;margin:0 6px 0 -4px}
 .dark header.home #title:before{background-image:url("brasa-dark.svg")}
 #avatar{display:none}
-.home #avatar{display:block;width:44px;height:44px;font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:50%;background:#e7edf9;cursor:pointer}
+#avatar:not([hidden]){display:grid;place-items:center;flex:none;width:44px;height:44px;font-weight:700;font-size:14px;border:0;border-radius:50%;background:var(--soft);color:var(--acc);cursor:pointer}
 header.home ~ main{padding-bottom:28px}
 nav{background:white;border-color:var(--line)}
 nav button{font-size:clamp(11px,3.2vw,12px);font-weight:550}
@@ -449,7 +449,7 @@ header:not(.home) #title:before{display:none}
 header:not(.home) #title{font-size:21px;overflow-wrap:anywhere}
 header:not(.home) .row{flex:none}
 header.home #title{font-size:24px;letter-spacing:-.06em;font-style:italic}
-.home #avatar{background:var(--soft);border:0;color:var(--acc)}
+#avatar[aria-current="page"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 header.home~main{padding-top:22px}
 .today-title h2{font-size:clamp(22px,6.6vw,28px)}
 .today-title h2:first-letter{text-transform:uppercase}
@@ -524,7 +524,7 @@ nav button.on .ui-icon{stroke-width:2.25}
  .work-summary .stats b{font-size:17px}.excard{padding-inline:7px}.excard .sh{font-size:11px}
  header:not(.home) #title{font-size:17px}.week-goal{font-size:12px}
 }
-.home #avatar{padding:0;overflow:hidden}
+#avatar{padding:0;overflow:hidden}
 #avatar img{width:100%;height:100%;object-fit:cover}
 .profile-tools{margin:8px 0 20px}
 .profile-tools .tile{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 2px;min-height:54px;font-size:15px;gap:14px}
@@ -892,12 +892,12 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <nav>
 
   <button data-tab="inicio"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z"/></svg></b>Inicio</button>
-  <button data-tab="entreno"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12"/><path d="M8 8v8m8-8v8"/></svg></b>Entrenamiento</button>
+  <button data-tab="entreno"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12"/><path d="M8 8v8m8-8v8"/></svg></b>Rutinas</button>
+  <button data-tab="nutricion"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18"/><path d="M18 21V3c-2.5 1.5-4 4.5-4 8v2h4"/></svg></b>Nutrición</button>
   <button data-tab="trainers"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m3 2a6 6 0 0 1 4 6"/></svg></b>Entrenadores</button>
   <button data-a="tnav" data-t="dashboard" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg></b>Panel</button>
   <button data-a="tnav" data-t="messages" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/></svg></b>Chats</button>
   <button data-a="tnav" data-t="anuncio" hidden><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v3a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1Zm15-1a3 3 0 0 1 0 5"/></svg></b>Anuncio</button>
-  <button data-tab="perfil"><b><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></b>Perfil</button>
 </nav>
 <div id="sheet" hidden></div>
 <div id="toast"></div>
@@ -916,11 +916,11 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="nutricion.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 93; // súbelo junto con C en sw.js
+const VERSION = 94; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
-const TABS = ['inicio','entreno','trainers','perfil'];
+const TABS = ['inicio','entreno','nutricion','trainers','perfil'];
 // Iconos originales de FORJA: una sola familia SVG, trazo uniforme y sin glifos del sistema.
 const ICONS = {
   moon:'<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>',
@@ -1153,11 +1153,14 @@ function render() {
   const pages = { ...Object.fromEntries(Object.keys(trainerViews).map(key=>[key,trainerScreen])), preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, nutricion: pNutricion, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel()], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
   if (!pages[V.p]) V = { p: 'inicio', tab: 'inicio' }; // pantalla guardada que ya no existe
   if (V.p === 'trainers' && trainerMode()) V = { p: 'dashboard', tab: 'trainers', root: true }; // modo entrenador: la pestaña abre Mi panel
+  if (TABS.includes(V.p)) V.tab = V.p; // vistas guardadas de cuando Nutrición colgaba de Perfil
   const [title, html] = pages[V.p]();
   $('#title').textContent = title;
   $('#backBtn').hidden = TABS.includes(V.p) || V.root || V.finished === true;
   $('header [data-tab="ajustes"]').hidden = !(TABS.includes(V.p) || V.root) || (S.active && V.p === 'entreno');
   $('header').classList.toggle('home', V.p === 'inicio');
+  $('#avatar').hidden = $('header [data-tab="ajustes"]').hidden;
+  $('#avatar').setAttribute('aria-current', V.p === 'perfil' ? 'page' : 'false');
   $('#avatar').innerHTML = S.profile.photo ? `<img alt="" src="${esc(S.profile.photo)}">` : esc(S.profile.name.trim().charAt(0).toUpperCase()) || uiIcon('user');
   $('nav [data-tab="entreno"]').lastChild.textContent = S.active ? 'Entreno' : 'Rutinas';
   $('#finishBtn').hidden = !(S.active && V.p === 'entreno');
@@ -1509,7 +1512,7 @@ function pPerfil() {
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
     ${trainerSwitch()}
-    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="nutricion">${uiIcon('target')} Nutrición${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
+    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button>
     <button class="tile account-link" data-a="goSub" data-p="cuenta">${uiIcon('cloud')} ${acct ? 'Mi cuenta y sincronización' : 'Iniciar sesión o recuperar datos'}${uiIcon('chevron')}</button></div>
     <div class="section-head"><h2>Historial</h2>${S.workouts.length ? `<small>${S.workouts.length} ${S.workouts.length === 1 ? 'sesión' : 'sesiones'}</small>` : ''}</div>
@@ -3116,7 +3119,7 @@ function endDrag() {
 document.addEventListener('click', e => {
   if (swallowClick) { swallowClick = false; return; } // el clic que sigue a soltar el arrastre
   const el = e.target.closest('[data-a],[data-tab]'); if (!el || el.disabled) return;
-  if (el.dataset.tab) { picker = null; go(el.dataset.tab); return; }
+  if (el.dataset.tab) { picker = null; if (el.dataset.tab === 'nutricion') nuDay = null; go(el.dataset.tab); return; }
   A[el.dataset.a]?.(el.dataset, el);
 });
 document.addEventListener('keydown', e => {
