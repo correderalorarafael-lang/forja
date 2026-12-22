@@ -42,11 +42,14 @@ const Nutricion = (() => {
 if (typeof module !== 'undefined') module.exports = Nutricion;
 
 /* ---------- Pantalla y diario ---------- */
-let nuDay = null, nuDialog = null; // nuDay null = hoy
+let nuDay = null, nuDialog = null, nuClosing = false; // nuDay null = hoy
 
 const nuToday = () => nuDay && nuDay < today() ? nuDay : today();
 const nuDiet = () => S.diet?.id ? S.diet : null;
 const nuEntries = d => (S.diary || []).filter(x => x.d === d);
+// Lo que toca comer ese día: el menú semanal si lo hay y vale; si no, la dieta activa.
+const nuWeekDay = d => wkApplies() ? Semana.dayOf(wkWeek(), d) : null;
+const nuPlan = d => { const day = nuWeekDay(d); return day ? Semana.planMeals(day, d) : Nutricion.planMeals(nuDiet()); };
 const nuMac = x => `${Nutricion.int(x.k)} kcal · P${Math.round(x.p)} C${Math.round(x.c)} G${Math.round(x.f)}`;
 
 function nuAdd(list) {
@@ -88,8 +91,10 @@ function nuRow(name, ing, m) {
 }
 
 function pNutricion() {
-  const d = nuToday(), now = today(), diet = nuDiet(), entries = nuEntries(d), goal = Nutricion.goalsOf(diet);
-  const plan = Nutricion.planMeals(diet), meals = plan.length ? plan : Nutricion.DEFAULT_MEALS.map(n => ({n, items:[]}));
+  const d = nuToday(), now = today(), diet = nuDiet(), entries = nuEntries(d), week = nuWeekDay(d), cfg = week && S.week.cfg;
+  let goal = Nutricion.goalsOf(diet);
+  if (!goal.k && cfg) goal = {k:cfg.kcal, p:cfg.p, c:cfg.c, f:cfg.f};
+  const plan = nuPlan(d), meals = plan.length ? plan : Nutricion.DEFAULT_MEALS.map(n => ({n, items:[]}));
   const names = new Set(meals.map(x => x.n)), refs = new Set(plan.flatMap(x => x.items.map(i => i.ref)));
   for (const x of entries) if (!names.has(x.meal)) { names.add(x.meal); meals.push({n:x.meal, items:[]}); }
   const label = d === now ? 'Hoy' : d === Nutricion.shift(now, -1) ? 'Ayer' : new Date(d + 'T12:00:00').toLocaleDateString('es', {weekday:'long', day:'numeric', month:'short'});
@@ -105,16 +110,18 @@ function pNutricion() {
       <div class="nu-acts"><button data-nu="food" data-meal="${esc(meal.n)}">${uiIcon('add')} Añadir alimento</button>${pending.length > 1 ? `<button data-nu="all" data-meal="${esc(meal.n)}">${uiIcon('check')} Toda la toma</button>` : ''}</div></section>`;
   }).join('');
   return ['Nutrición', `<div class="nu-day"><button data-nu="day" data-n="-1" aria-label="Día anterior">${uiIcon('chevron')}</button><b aria-live="polite">${esc(label)}</b><button data-nu="day" data-n="1" aria-label="Día siguiente" ${d === now ? 'disabled' : ''}>${uiIcon('chevron')}</button></div>
-    ${nuSummary(Nutricion.sum(entries), goal)}
-    ${diet ? `<div class="nu-diet"><b>${esc(diet.name)}</b>${diet.notes ? `<p class="muted">${esc(diet.notes)}</p>` : ''}</div>` : '<p class="muted">Aún no tienes una dieta activa. Cuando tu entrenador te envíe una por el chat, pulsa «Usar esta dieta». Mientras tanto puedes anotar lo que comes y poner tus objetivos.</p>'}
+    ${goal.k ? nuSummary(Nutricion.sum(entries), goal) : `<section class="card plan-start"><h2>¿Cuánto deberías comer?</h2><p class="muted">Te calculamos tus calorías con tu edad, altura y peso. Después solo tienes que apuntar lo que comes.</p><button class="btn wide" data-nu="goals">Calcular mis calorías</button></section>${entries.length ? nuSummary(Nutricion.sum(entries), goal) : ''}`}
+    ${goal.k || week ? wkEntry() : ''}
+    ${week ? '' : diet ? `<div class="nu-diet"><b>${esc(diet.name)}</b>${diet.notes ? `<p class="muted">${esc(diet.notes)}</p>` : ''}</div>` : ''}
     ${cards}
-    <div class="nu-tools"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet ? `<button class="btn sm ghost" data-nu="drop">Quitar dieta</button>` : ''}</div>
+    <div class="nu-tools"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet && !(week && !diet.meals?.length) ? `<button class="btn sm ghost" data-nu="drop">${diet.meals?.length ? 'Quitar dieta' : 'Quitar objetivos'}</button>` : ''}</div>
     <p class="muted nu-note">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`];
 }
 
 function dietCard() {
   const diet = nuDiet();
-  if (!diet || trainerMode()) return '';
+  if (trainerMode()) return '';
+  if (!diet) return `<button class="card wk-entry" data-nu="open"><span class="wk-ico">${uiIcon('target')}</span><span><b>Nutrición</b><small>${Nutricion.goalsOf(null).k ? 'Apunta lo que comes hoy' : 'Calcula tus calorías y apunta lo que comes'}</small></span>${uiIcon('chevron')}</button>`;
   const goal = Nutricion.goalsOf(diet), eaten = Nutricion.sum(nuEntries(today()));
   return `<button class="card nu-home" data-nu="open"><span class="row between"><b>${uiIcon('target')} Nutrición de hoy</b>${uiIcon('chevron')}</span>
     <span class="nu-home-k"><b>${Nutricion.int(eaten.k)}</b>${goal.k ? ` / ${Nutricion.int(goal.k)}` : ''} kcal</span>
@@ -127,7 +134,7 @@ function dietCard() {
 if (typeof document !== 'undefined') addEventListener('popstate', e => {
   if (!nuDialog) return;
   e.stopImmediatePropagation();
-  const el = nuDialog; nuDialog = null;
+  const el = nuDialog; nuDialog = null; nuClosing = false;
   el.close(); el.remove();
 });
 function nuOpen(title, body) {
@@ -144,11 +151,9 @@ function nuOpen(title, body) {
   el.showModal();
   return el;
 }
-let nuClosing = false;
 function nuClose() {
   if (!nuDialog || nuClosing) return;
   nuClosing = true;
-  addEventListener('popstate', () => { nuClosing = false; }, {once:true, capture:true});
   history.back();
 }
 const nuField = (name, label, value = '', mode = 'decimal') => `<label class="nu-field"><span>${label}</span><input class="field" name="${name}" inputmode="${mode}" autocomplete="off" maxlength="${mode === 'text' ? 80 : 7}" value="${esc(value)}"></label>`;
@@ -308,17 +313,38 @@ function nuFoodDialog(meal, preset) {
   if (preset) hand(preset.n); else start();
 }
 
+/* Calculadora de calorías compartida por los objetivos y el menú semanal. Rellena k, p, c y f del formulario. */
+function nuCalcHtml(open) {
+  return `<details class="wk-calc"${open ? ' open' : ''}><summary>¿No sabes cuántas kcal necesitas?</summary>
+      <div class="nu-grid"><label class="nu-field"><span>Sexo</span><select class="field" name="sex"><option value="m">Hombre</option><option value="w">Mujer</option></select></label>${nuField('age', 'Edad', '', 'numeric')}${nuField('height', 'Altura (cm)', '', 'numeric')}${nuField('weight', 'Peso (kg)', '')}</div>
+      <label class="nu-field"><span>Actividad</span><select class="field" name="activity">${Semana.ACTIVITY.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label class="nu-field"><span>Qué buscas</span><select class="field" name="goal"><option value="lose">Perder grasa</option><option value="keep" selected>Mantenerme</option><option value="gain">Ganar músculo</option></select></label>
+      <p class="mb-msg bad" role="alert" data-calcmsg></p><button type="button" class="btn sm ghost" data-calc>Calcular</button>
+      <p class="muted">Es una estimación. Si estás embarazada o tienes una enfermedad, pregunta antes a tu médico.</p></details>`;
+}
+function nuCalc(form) {
+  const val = n => Nutricion.dec(form.elements[n].value), out = form.querySelector('[data-calcmsg]'), age = val('age'), height = val('height'), weight = val('weight');
+  out.textContent = !(age >= 18 && age <= 90) ? 'Pon una edad entre 18 y 90 años.' : !(height >= 130 && height <= 220) ? 'Pon la altura en centímetros, entre 130 y 220.' : !(weight >= 35 && weight <= 250) ? 'Pon el peso en kilos, entre 35 y 250.' : '';
+  if (out.textContent) return;
+  const r = Semana.estimate({sex:form.elements.sex.value, age, height, weight, activity:+form.elements.activity.value, goal:form.elements.goal.value});
+  for (const [n, x] of [['k', r.kcal], ['p', r.p], ['c', r.c], ['f', r.f]]) form.elements[n].value = x;
+  form.querySelector('.wk-calc').open = false;
+  form.elements.k.focus();
+  toast(`Calculado: ${wkInt(r.kcal)} kcal al día`);
+}
 function nuGoalsDialog() {
   const diet = nuDiet(), goal = Nutricion.goalsOf(diet), show = x => x ? String(Math.round(x)) : '';
   const el = nuOpen('Objetivos del día', `<form novalidate>${diet?.meals?.length ? '<p class="muted">Tu entrenador ha fijado estos objetivos. Si los cambias, solo cambian en tu diario.</p>' : ''}
+    ${nuCalcHtml(!goal.k)}
     <div class="nu-grid">${nuField('k', 'kcal', show(goal.k), 'numeric')}${nuField('p', 'Proteína (g)', show(goal.p), 'numeric')}${nuField('c', 'Carbohidratos (g)', show(goal.c), 'numeric')}${nuField('f', 'Grasa (g)', show(goal.f), 'numeric')}</div>
-    <p class="mb-msg bad" role="alert"></p><button class="btn wide" type="submit">Guardar</button></form>`);
+    <p class="mb-msg bad" role="alert" data-msg></p><button class="btn wide" type="submit">Guardar</button></form>`);
   if (!el) return;
+  el.querySelector('[data-calc]').addEventListener('click', () => nuCalc(el.querySelector('form')));
   el.querySelector('form').addEventListener('submit', e => {
     e.preventDefault();
     const v = {};
     for (const key of ['k','p','c','f']) { const raw = e.target.elements[key].value.trim(); v[key] = raw ? Nutricion.dec(raw) : 0; }
-    if (Object.values(v).includes(null) || v.k > 9999 || Math.max(v.p, v.c, v.f) > 999 || !(v.k || v.p || v.c || v.f)) { el.querySelector('.mb-msg').textContent = 'Escribe al menos un objetivo, solo con números.'; return; }
+    if (Object.values(v).includes(null) || v.k > 9999 || Math.max(v.p, v.c, v.f) > 999 || !(v.k || v.p || v.c || v.f)) { el.querySelector('[data-msg]').textContent = 'Escribe al menos un objetivo, solo con números.'; return; }
     S.diet = {...(diet || {id:'own', name:'Mis objetivos', meals:[], notes:''}), kcal:v.k, p:v.p, c:v.c, f:v.f, u:Date.now()};
     save(); nuClose(); render(); toast('Objetivos guardados');
   });
@@ -327,7 +353,7 @@ function nuGoalsDialog() {
 if (typeof document !== 'undefined') document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-nu]');
   if (!b) return;
-  const {nu, ref, id, meal, n} = b.dataset, plan = Nutricion.planMeals(nuDiet()), entries = nuEntries(nuToday());
+  const {nu, ref, id, meal, n} = b.dataset, plan = nuPlan(nuToday()), entries = nuEntries(nuToday());
   if (nu === 'open') { nuDay = null; return go('nutricion'); }
   if (nu === 'food') return nuFoodDialog(meal);
   if (nu === 'goals') return nuGoalsDialog();

@@ -208,7 +208,8 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
     return e;
   }
   function fit(id,kcal) { return {id,s:clamp(kcal/macros({id,s:1}).k,.6,1.9)}; }
-  function suggest(cfg) {
+  // cost(meals) suma un coste propio a cada propuesta (el menú semanal lo usa para no repetir platos).
+  function suggest(cfg,cost=()=>0) {
     const layout=LAYOUT[cfg.count], ok=DISHES.filter(d=>!conflict(d,cfg));
     const pool=Object.fromEntries(['d','m','c','n','x'].map(s=>[s,ok.filter(d=>d.slots.includes(s))]));
     const missing=layout.find(([,s])=>!pool[s].length);
@@ -231,7 +232,8 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
       }
       const mains=meals.map(m=>BY_ID.get(m.items[0].id).ing[0][0]);
       const repeat=layout.length-new Set(meals.map(m=>m.items[0].id)).size+(mains.length-new Set(mains).size)*.3;
-      found.push({meals,repeat,e:error(totals(meals),cfg)+repeat*.25});
+      const extra=repeat*.25+cost(meals);
+      found.push({meals,extra,e:error(totals(meals),cfg)+extra});
     }
     found.sort((a,b)=>a.e-b.e);
     const best=found.slice(0,14).map(x=>{
@@ -246,7 +248,7 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
         }
         if (!moved) break;
       }
-      return {meals:x.meals,e:e+x.repeat*.25};
+      return {meals:x.meals,e:e+x.extra};
     }).sort((a,b)=>a.e-b.e);
     return {meals:pick(best.slice(0,3)).meals};
   }
@@ -285,7 +287,7 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
     return x ? {n:x[1],ing:x[2]||'',m:x[3],how:BY_NAME.get(x[1])?.how||''} : null;
   }
 
-  return {FOODS,DISHES,BY_ID,EXCLUDE,DIETS,LAYOUT,plain,conflict,restricted,unknownTerms,macros,add,totals,ingredients,nameOf,suggest,swap,payload,parseLine,tagsOf};
+  return {FOODS,DISHES,BY_ID,EXCLUDE,DIETS,LAYOUT,plain,conflict,restricted,unknownTerms,macros,add,totals,ingredients,nameOf,suggest,swap,payload,parseLine,tagsOf,grams,error,fit,clamp};
 })();
 if (typeof module!=='undefined') module.exports=Recetas;
 
