@@ -109,13 +109,16 @@ function pNutricion() {
       ${extra.map(x => `<div class="nu-item on">${nuRow(x.n, '', x)}<button class="nu-x" data-nu="remove" data-id="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${uiIcon('trash')}</button></div>`).join('')}
       <div class="nu-acts"><button data-nu="food" data-meal="${esc(meal.n)}">${uiIcon('add')} Añadir alimento</button>${pending.length > 1 ? `<button data-nu="all" data-meal="${esc(meal.n)}">${uiIcon('check')} Toda la toma</button>` : ''}</div></section>`;
   }).join('');
+  // Sin objetivo, dieta ni nada apuntado: solo la tarjeta de calorías y un botón para apuntar.
+  const fresh = !goal.k && !entries.length && !plan.length, hour = new Date().getHours();
+  const nowMeal = Nutricion.DEFAULT_MEALS[hour < 11 ? 0 : hour < 16 ? 1 : hour < 19 ? 2 : 3];
   return ['Nutrición', `<div class="nu-day"><button data-nu="day" data-n="-1" aria-label="Día anterior">${uiIcon('chevron')}</button><b aria-live="polite">${esc(label)}</b><button data-nu="day" data-n="1" aria-label="Día siguiente" ${d === now ? 'disabled' : ''}>${uiIcon('chevron')}</button></div>
     ${goal.k ? nuSummary(Nutricion.sum(entries), goal) : `<section class="card plan-start"><h2>¿Cuánto deberías comer?</h2><p class="muted">Te calculamos tus calorías con tu edad, altura y peso. Después solo tienes que apuntar lo que comes.</p><button class="btn wide" data-nu="goals">Calcular mis calorías</button></section>${entries.length ? nuSummary(Nutricion.sum(entries), goal) : ''}`}
     ${goal.k || week ? wkEntry() : ''}
     ${week ? '' : diet ? `<div class="nu-diet"><b>${esc(diet.name)}</b>${diet.notes ? `<p class="muted">${esc(diet.notes)}</p>` : ''}</div>` : ''}
-    ${cards}
+    ${fresh ? `<button class="btn ghost wide" data-nu="food" data-meal="${nowMeal}">${uiIcon('add')} Añadir alimento</button>` : `${cards}
     <div class="nu-tools"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet && !(week && !diet.meals?.length) ? `<button class="btn sm ghost" data-nu="drop">${diet.meals?.length ? 'Quitar dieta' : 'Quitar objetivos'}</button>` : ''}</div>
-    <p class="muted nu-note">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`];
+    <p class="muted nu-note">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`}`];
 }
 
 function dietCard() {

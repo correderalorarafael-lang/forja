@@ -1,9 +1,9 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
 const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', dashboard:'Mi panel' };
 function trainerScreen() {
-  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, lee reseñas y habla con quien te va a entrenar. Todo desde la app donde ya registras tus entrenos.</p>'+
-    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small>Inicia sesión con Google para ver los perfiles y escribir.</small></div>'+trainerChoices()+
-    '<h2>Cómo funciona</h2><ol class="pro-steps"><li><b>Compara</b><span>Precio, especialidad y reseñas en cada perfil.</span></li><li><b>Habla</b><span>Pregunta lo que necesites por el chat antes de decidir.</span></li><li><b>Entrena</b><span>Solicita el servicio y sigue la rutina en FORJA.</span></li></ol>'+altaCard()+'</section>'];
+  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, habla con quien te va a entrenar y sigue su rutina en FORJA.</p>'+
+    '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Quiero ser entrenador</button></div>'+
+    '<div id="gbtn"'+(accountMessage?'':' hidden')+'></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p></div></section>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -333,34 +333,15 @@ async function mountTrainers() {
   const root = $('#trainers');
   if (!root) return;
   if (!acct) {
-    root.onclick=async e=>{
-      if (e.target.closest('[data-pro="alta"]')) {
-        try { sessionStorage.setItem('forja-quiero-alta','1'); } catch {}
-        $('#gbtn').scrollIntoView({block:'center',behavior:'smooth'});
-        $('#accountStatus').textContent='Inicia sesión con Google y seguimos con tu alta de entrenador.';
-        return;
-      }
-      const choice=e.target.closest('[data-pro="choose"]');
-      if (!choice) return;
-      const current=V;
-      V.mode=choice.dataset.key;
-      V.origin=null;
-      V.radius=25;
-      root.querySelectorAll('.coach-choice').forEach(b=>b.setAttribute('aria-pressed',b===choice));
-      $('#gbtn').scrollIntoView({block:'center'});
-      $('#accountStatus').textContent='Continúa con Google para ver entrenadores '+(V.mode==='local'?'cerca de ti.':'online.');
-      if (V.mode==='local' && await confirmForja('¿Buscar cerca de ti?','Calcularemos distancias en tu móvil. También puedes buscar por ciudad.',{accept:'Usar ubicación',cancel:'Por ciudad'})) {
-        try {
-          const coords=await getZone();
-          if (current.mode==='local') {
-            current.origin=coords;
-            current.notice='Distancias aproximadas en línea recta.';
-          }
-        } catch {
-          current.notice='Ubicación no disponible. Busca por ciudad.';
-          if (root.isConnected) $('#accountStatus').textContent=current.notice+' Inicia sesión para continuar.';
-        }
-      }
+    root.onclick=e=>{
+      const button=e.target.closest('[data-pro="find"],[data-pro="alta"]');
+      if (!button) return;
+      const alta=button.dataset.pro==='alta';
+      try { sessionStorage[alta?'setItem':'removeItem']('forja-quiero-alta','1'); } catch {}
+      $('#gbtn').hidden=false;
+      mountGoogle();
+      $('#accountStatus').textContent=alta?'Inicia sesión con Google y seguimos con tu alta de entrenador.':'Inicia sesión con Google para ver los perfiles.';
+      $('#gbtn').scrollIntoView({block:'center',behavior:'smooth'});
     };
     return;
   }
