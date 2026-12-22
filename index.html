@@ -697,6 +697,8 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
 .nu-acts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)}.nu-acts button{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0;border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer}.nu-acts svg{width:18px;height:18px}.nu-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nu-tools>*{flex:1 1 auto;white-space:nowrap;font-size:14px;padding-inline:10px}.nu-note{font-size:13px;text-align:center;margin:12px 0 0}.nu-diet{margin-bottom:10px}
 .nu-dialog .mbox{max-height:85vh;overflow:auto;text-align:left}.nu-field{display:block;margin:8px 0;font-size:13px;color:var(--mut)}.nu-field input,.nu-field select{width:100%;margin-top:4px}.nu-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.nu-preview{margin:8px 0;font-size:14px;min-height:20px}
 .nu-home{display:block;width:100%;text-align:left;border:0;color:var(--txt);font:inherit;cursor:pointer}.nu-home-k{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.nu-home .bar{display:block}.nu-home-m{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--mut)}
+.nu-shops{display:flex;gap:8px;margin:10px -4px;padding:2px 4px;overflow-x:auto;scrollbar-width:none}.nu-shops::-webkit-scrollbar{display:none}.nu-shops .chip{flex:none;min-height:44px;color:var(--txt)}.nu-shops .chip.on{color:var(--on-acc)}.nu-source{margin:14px 0 4px;color:var(--mut);font-size:12px}.nu-source a{color:inherit}
+@media(min-width:700px){.nu-shops{flex-wrap:wrap}}
 #trainers [role=alert]{color:var(--bad);font-size:14px}
 header [hidden],#view button[hidden],#customForm[hidden]{display:none}
 .routine-inputs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
@@ -910,10 +912,11 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script src="recetas.js"></script>
+<script src="alimentos.js"></script>
 <script src="nutricion.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 92; // súbelo junto con C en sw.js
+const VERSION = 93; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)

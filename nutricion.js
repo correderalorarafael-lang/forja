@@ -162,6 +162,7 @@ function nuCatalog() {
   for (const x of S.ownDishes || []) push({n:x.n, m:{k:+x.k||0, p:+x.p||0, c:+x.c||0, f:+x.f||0}});
   for (const x of Recetas.DISHES) push({n:x.n, m:Recetas.macros({id:x.id, s:1}), ing:Recetas.ingredients({id:x.id, s:1})});
   for (const [n, p, c, f, , unit] of Object.values(Recetas.FOODS)) push({n:cap(n), m:{k:4*p+4*c+9*f, p, c, f}, food:true, unit});
+  for (const x of Alimentos.lista) push(x);
   return {recent, all:out};
 }
 
@@ -172,21 +173,80 @@ function nuFoodDialog(meal, preset) {
   let shown = [], query = '';
   const finish = x => { nuAdd([{...x, meal, ref:preset?.ref}]); nuClose(); render(); toast('Añadido al diario'); };
 
+  // Productos de supermercado (Open Food Facts). Solo cuenta la última petición.
+  let shop = localStorage.getItem('forja-super') || '', net = {items:[], next:0, state:'', sig:''}, ctrl = null, timer = 0;
+  if (!Alimentos.SUPERS.some(x => x[0] === shop)) shop = '';
+  const chain = () => Alimentos.SUPERS.find(x => x[0] === shop)?.[1];
+  const stop = () => { clearTimeout(timer); ctrl?.abort(); ctrl = null; };
+  el.addEventListener('close', stop);
+
   function search() {
-    box.innerHTML = `<input class="field" type="search" placeholder="Buscar alimento o plato" aria-label="Buscar alimento o plato" value="${esc(query)}"><button class="btn sm ghost mb-full" type="button" data-hand>${uiIcon('edit')} Escribirlo a mano</button><div data-list></div>`;
+    const chip = ([key, name]) => `<button type="button" class="chip ${key === shop ? 'on' : ''}" data-shop="${key}" aria-pressed="${key === shop}">${esc(name)}</button>`;
+    box.innerHTML = `<input class="field" type="search" autocomplete="off"><div class="nu-shops" role="group" aria-label="Supermercado">${[['', 'Todos'], ...Alimentos.SUPERS].map(chip).join('')}</div><button class="btn sm ghost mb-full" type="button" data-hand>${uiIcon('edit')} Escribirlo a mano</button><div data-list></div>`;
+    const input = box.querySelector('input');
+    input.value = query;
+    input.addEventListener('input', () => { query = input.value; ask(350); });
+    choose(shop);
+    const on = box.querySelector('.nu-shops .on'), bar = on.parentElement;
+    bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 60;
+  }
+  function choose(key) {
+    shop = key;
+    if (key) localStorage.setItem('forja-super', key); else localStorage.removeItem('forja-super');
+    for (const b of box.querySelectorAll('[data-shop]')) { b.classList.toggle('on', b.dataset.shop === key); b.setAttribute('aria-pressed', b.dataset.shop === key); }
+    const input = box.querySelector('input');
+    input.placeholder = key ? `Buscar en ${chain()}` : 'Buscar alimento, plato o marca';
+    input.setAttribute('aria-label', input.placeholder);
+    ask(0);
+  }
+  // Con supermercado se puede hojear sin escribir; en «Todos» hacen falta 3 letras.
+  function ask(wait) {
+    const text = query.trim(), words = shop && text.length < 2 ? '' : text, sig = `${shop}|${words.toLowerCase()}`;
+    if (net.sig !== sig || net.state === 'error') {
+      stop();
+      const need = shop || words.length > 2;
+      net = {items:[], next:0, state:need ? 'load' : '', sig, words};
+      if (need) timer = setTimeout(() => more(1), wait);
+    }
     list();
-    box.querySelector('input').addEventListener('input', e => { query = e.target.value; list(); });
+  }
+  async function more(page) {
+    stop();
+    const mine = ctrl = new AbortController(), limit = setTimeout(() => mine.abort(), 12000), had = net.items.length;
+    net.state = 'load'; net.next = page;
+    if (had) list();
+    try {
+      const d = await Alimentos.buscar(net.words, shop, page, mine.signal);
+      if (ctrl !== mine) return;
+      net.items.push(...d.items.filter(x => !net.items.some(y => y.id === x.id)));
+      net.next = d.next; net.state = 'ok';
+    } catch { if (ctrl !== mine) return; net.state = 'error'; }
+    finally { clearTimeout(limit); }
+    list();
+    if (had) box.querySelectorAll('[data-net]')[had]?.focus({preventScroll:true});
   }
   function list() {
+    const target = box.querySelector('[data-list]');
+    if (!target) return;
     const words = Recetas.plain(query).split(/\s+/).filter(Boolean);
     const hit = x => { const n = Recetas.plain(x.n); return words.every(w => n.includes(w)); };
-    const old = words.length ? recent.filter(hit) : recent;
-    const rest = words.length ? all.filter(hit).slice(0, 40) : all.filter(x => x.food).slice(0, 30);
-    shown = [...old, ...rest];
-    const row = (x, i) => `<div class="mb-row"><button class="mb-pick" type="button" data-pick="${i}"><b>${esc(x.n)}</b><small>${nuMac(x.m)}${x.food ? ' por 100 g' : x.recent ? '' : ' por ración'}</small></button>${uiIcon('chevron')}</div>`;
-    box.querySelector('[data-list]').innerHTML = (old.length ? `<h3 class="mb-label">Recientes</h3>${old.map(row).join('')}` : '')
-      + (rest.length ? `<h3 class="mb-label">${words.length ? 'Resultados' : 'Alimentos'}</h3>${rest.map((x, i) => row(x, i + old.length)).join('')}` : '')
+    const first = x => { const n = Recetas.plain(x.n); return n.startsWith(words[0]) ? 0 : n.includes(' ' + words[0]) ? 1 : 2; };
+    // Con un supermercado elegido solo salen sus productos.
+    const old = shop ? [] : words.length ? recent.filter(hit) : recent;
+    const rest = shop ? [] : words.length ? all.filter(hit).sort((a, b) => first(a) - first(b)).slice(0, 40) : all.filter(x => x.food).slice(0, 30);
+    shown = [...old, ...rest, ...net.items];
+    const row = (x, i) => `<div class="mb-row"><button class="mb-pick" type="button" data-pick="${i}" ${x.id ? 'data-net' : ''}><b>${esc(x.n)}</b><small>${nuMac(x.m)}${x.food ? ' por 100 g' : x.recent ? '' : ' por ración'}</small></button>${uiIcon('chevron')}</div>`;
+    const part = (title, items, from) => items.length ? `<h3 class="mb-label">${title}</h3>${items.map((x, i) => row(x, i + from)).join('')}` : '';
+    const where = shop ? `Productos de ${esc(chain())}` : 'Productos de supermercado';
+    let foot = '';
+    if (net.state === 'load') foot = '<p class="muted" role="status">Buscando productos…</p>';
+    else if (net.state === 'error') foot = `<p class="muted" role="status">No he podido cargar los productos. Revisa la conexión.</p><button class="btn sm ghost mb-full" type="button" data-more>Reintentar</button>`;
+    else if (net.next) foot = '<button class="btn sm ghost mb-full" type="button" data-more>Ver más productos</button>';
+    if (net.state === 'ok' && !net.items.length) foot = (shop ? `<p class="muted" role="status">No encuentro ese producto en ${esc(chain())}. Prueba con otra palabra o escríbelo a mano.</p><button class="btn sm ghost mb-full" type="button" data-shop="">Buscar en todos</button>` : '') + foot;
+    if (net.items.length) foot += '<p class="nu-source">Datos de <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL), una base abierta: compara con la etiqueta.</p>';
+    target.innerHTML = (part('Recientes', old, 0) + part(words.length ? 'Resultados' : 'Alimentos', rest, old.length) + part(where, net.items, old.length + rest.length) + foot)
       || '<p class="muted">No encuentro ese alimento. Puedes escribirlo a mano con los datos de la etiqueta.</p>';
+    if (!shop && !shown.length && net.state === 'ok') target.insertAdjacentHTML('afterbegin', '<p class="muted" role="status">No encuentro ese alimento. Puedes escribirlo a mano con los datos de la etiqueta.</p>');
   }
   function amount(x) {
     let mode = x.food ? x.unit ? 'u' : 'g' : 'r';
@@ -237,8 +297,10 @@ function nuFoodDialog(meal, preset) {
   function start() {
     box.onsubmit = null;
     box.onclick = e => {
-      const pick = e.target.closest('[data-pick]');
-      if (pick) amount(shown[pick.dataset.pick]);
+      const pick = e.target.closest('[data-pick]'), store = e.target.closest('[data-shop]');
+      if (store) choose(store.dataset.shop);
+      else if (e.target.closest('[data-more]')) { const page = net.next || 1; if (net.state !== 'load') more(page); if (!net.items.length) list(); }
+      else if (pick) amount(shown[pick.dataset.pick]);
       else if (e.target.closest('[data-hand]')) hand(query.trim());
     };
     search();
