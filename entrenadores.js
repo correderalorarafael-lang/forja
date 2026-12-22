@@ -225,7 +225,7 @@ function routineCard(m,data) {
     <ul>${r.items.map(i=>`<li><span>${esc(i.name)}</span><small>${num(i.sets)} series${i.ss?' · '+esc(i.ss):''}</small></li>`).join('')}</ul>
     ${data.pro?'':proButton('Añadir a mis rutinas','addRoutine',m.id,true)}</div>`;
 }
-function nutritionCard(m) {
+function nutritionCard(m,data) {
   let r; try { r=JSON.parse(m.payload); } catch { return ''; }
   if (!r || !Array.isArray(r.meals)) return '';
   const macro=(l,v)=>num(v)?`<span><b>${num(v)}</b> ${l}</span>`:'';
@@ -233,7 +233,8 @@ function nutritionCard(m) {
     <p class="chat-macros">${macro('kcal',r.kcal)}${macro('g prot.',r.p)}${macro('g carb.',r.c)}${macro('g grasa',r.f)}</p>
     <ul>${r.meals.map(x=>`<li><span>${esc(x.n)}</span>${menuMealHtml(x.t)}</li>`).join('')}</ul>
     ${r.notes?`<p class="muted chat-notes">${esc(r.notes)}</p>`:''}
-    ${r.meals.some(x=>String(x.t).split('\n').some(l=>Recetas.parseLine(l)))?'<p class="muted">Pesos en crudo salvo que se indique. Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>':''}</div>`;
+    ${r.meals.some(x=>String(x.t).split('\n').some(l=>Recetas.parseLine(l)))?'<p class="muted">Pesos en crudo salvo que se indique. Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>':''}
+    ${data.pro?'':S.diet?.id===m.id?'<button class="btn sm ghost wide" data-nu="open">Ver mi diario</button>':proButton('Usar esta dieta','useDiet',m.id,true)}</div>`;
 }
 function nutritionForm() {
   return `<form class="chat-menu chat-nutri-form" id="nutriForm" data-task="nutrition" hidden>
@@ -257,7 +258,7 @@ function bubbles(data) {
     const buttons = m.status!=='pending' ? '' : data.pro ?
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
     const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
-      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m) : esc(m.body);
+      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m,data) : esc(m.body);
     const time=new Date(m.created).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
     return `${sep}<article class="bubble ${mine?'mine':''}">${content}<small>${time}${mine?' ✓':''}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
@@ -653,6 +654,11 @@ async function mountTrainers() {
         await api('send',{body:r.name,key:crypto.randomUUID(),attach:{kind:'routine',name:r.name,items}});
         $('#chatMenu').hidden=true;
         await refresh(true);
+        return;
+      }
+      if (action==='useDiet') {
+        const m=data.messages.find(x=>x.id===key); if (!m) return;
+        useDiet(m.id,JSON.parse(m.payload)); toast('Dieta activada'); go('nutricion');
         return;
       }
       if (action==='addRoutine') {

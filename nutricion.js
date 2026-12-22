@@ -1,0 +1,285 @@
+// Diario de comidas del cliente: dieta activa (S.diet), lo comido cada día (S.diary) y progreso de macros.
+const Nutricion = (() => {
+  const KEEP_DAYS = 180, DEFAULT_MEALS = ['Desayuno','Comida','Merienda','Cena'];
+  const MACROS = [['p','Proteína'],['c','Carbohidratos'],['f','Grasa']];
+  const r1 = x => Math.round(x * 10) / 10;
+  const int = x => Math.round(x).toLocaleString('es');
+  // Acepta coma o punto; vacío o no válido = null.
+  const dec = v => { const s = String(v ?? '').trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null; };
+  const sum = list => list.reduce((t, x) => ({k:t.k+(+x.k||0), p:t.p+(+x.p||0), c:t.c+(+x.c||0), f:t.f+(+x.f||0)}), {k:0,p:0,c:0,f:0});
+  const macrosOf = m => { const x = /(\d+) kcal · P(\d+) C(\d+) G(\d+)/.exec(m || ''); return x ? {k:+x[1],p:+x[2],c:+x[3],f:+x[4]} : null; };
+  const shift = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+  // Tomas de la dieta. «Comida (2)» es la continuación de «Comida» (el chat reparte las tomas largas).
+  function planMeals(diet) {
+    const out = [];
+    for (const [i, meal] of (Array.isArray(diet?.meals) ? diet.meals : []).entries()) {
+      const name = String(meal?.n || 'Comida').replace(/ \(\d+\)$/, '');
+      let target = out.find(x => x.n === name);
+      if (!target) out.push(target = {n:name, items:[]});
+      String(meal?.t || '').split('\n').forEach((line, j) => {
+        if (!line.trim()) return;
+        const dish = Recetas.parseLine(line);
+        target.items.push({ref:`${diet.id}:${i}:${j}`, n:dish ? dish.n : line.trim(), ing:dish?.ing || '', m:dish ? macrosOf(dish.m) : null});
+      });
+    }
+    return out;
+  }
+  // Objetivos del día; si el entrenador no los puso, se suman los platos (solo si todos llevan macros).
+  function goalsOf(diet) {
+    const g = {k:+diet?.kcal || 0, p:+diet?.p || 0, c:+diet?.c || 0, f:+diet?.f || 0};
+    const items = planMeals(diet).flatMap(x => x.items);
+    if (items.length && items.every(x => x.m)) {
+      const t = sum(items.map(x => x.m));
+      for (const key of ['k','p','c','f']) if (!g[key]) g[key] = t[key];
+    }
+    if (!g.k && g.p && g.c && g.f) g.k = 4*g.p + 4*g.c + 9*g.f;
+    return g;
+  }
+  const prune = (diary, now) => { const from = shift(now, -KEEP_DAYS); return diary.filter(x => x.d >= from); };
+  return {DEFAULT_MEALS, MACROS, r1, int, dec, sum, shift, planMeals, goalsOf, prune};
+})();
+if (typeof module !== 'undefined') module.exports = Nutricion;
+
+/* ---------- Pantalla y diario ---------- */
+let nuDay = null, nuDialog = null; // nuDay null = hoy
+
+const nuToday = () => nuDay && nuDay < today() ? nuDay : today();
+const nuDiet = () => S.diet?.id ? S.diet : null;
+const nuEntries = d => (S.diary || []).filter(x => x.d === d);
+const nuMac = x => `${Nutricion.int(x.k)} kcal · P${Math.round(x.p)} C${Math.round(x.c)} G${Math.round(x.f)}`;
+
+function nuAdd(list) {
+  const { r1 } = Nutricion, d = nuToday();
+  S.diary = Nutricion.prune([...(S.diary || []), ...list.map(x => ({id:uid(), d, n:x.n.slice(0, 120), k:r1(x.k), p:r1(x.p), c:r1(x.c), f:r1(x.f), meal:x.meal, ...(x.ref ? {ref:x.ref} : {}), u:Date.now()}))], today());
+  save();
+}
+function nuRemove(ids) {
+  for (const id of ids) gone('d:' + id);
+  S.diary = (S.diary || []).filter(x => !ids.includes(x.id));
+  save();
+}
+// Dieta recibida en el chat → dieta activa.
+function useDiet(id, plan) {
+  S.diet = {id, name:String(plan.name || 'Mi dieta'), kcal:+plan.kcal || 0, p:+plan.p || 0, c:+plan.c || 0, f:+plan.f || 0, meals:plan.meals, notes:String(plan.notes || ''), u:Date.now()};
+  nuDay = null;
+  save();
+}
+
+function nuSummary(eaten, goal) {
+  const over = goal.k && eaten.k > goal.k, pct = goal.k ? Math.min(1, eaten.k / goal.k) : 0, len = 2 * Math.PI * 52;
+  const big = goal.k ? Nutricion.int(Math.abs(goal.k - eaten.k)) : Nutricion.int(eaten.k);
+  const bars = Nutricion.MACROS.map(([key, label]) => {
+    const g = goal[key], v = eaten[key], left = Math.round(g - v);
+    return `<div class="nu-macro"><div><span>${label}</span><b>${Math.round(v)}${g ? ` / ${Math.round(g)}` : ''} g</b></div>
+      ${g ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100, v / g * 100)}%"></i></div><small>${left > 0 ? `Faltan ${left} g` : left < 0 ? `${-left} g de más` : 'Objetivo cumplido'}</small>` : ''}</div>`;
+  }).join('');
+  return `<div class="card nu-sum"><div class="nu-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" stroke-dasharray="${pct * len} ${len}" ${pct ? '' : 'hidden'}/></svg>
+      <div><b>${big}</b><small>${goal.k ? over ? 'kcal de más' : 'kcal restantes' : 'kcal hoy'}</small></div></div>
+    <div class="nu-macros">${bars}</div>
+    <p class="muted nu-line">${Nutricion.int(eaten.k)} kcal comidas${goal.k ? ` de ${Nutricion.int(goal.k)}` : ''}</p></div>`;
+}
+
+function pNutricion() {
+  const d = nuToday(), now = today(), diet = nuDiet(), entries = nuEntries(d), goal = Nutricion.goalsOf(diet);
+  const plan = Nutricion.planMeals(diet), meals = plan.length ? plan : Nutricion.DEFAULT_MEALS.map(n => ({n, items:[]}));
+  const names = new Set(meals.map(x => x.n)), refs = new Set(plan.flatMap(x => x.items.map(i => i.ref)));
+  for (const x of entries) if (!names.has(x.meal)) { names.add(x.meal); meals.push({n:x.meal, items:[]}); }
+  const label = d === now ? 'Hoy' : d === Nutricion.shift(now, -1) ? 'Ayer' : new Date(d + 'T12:00:00').toLocaleDateString('es', {weekday:'long', day:'numeric', month:'short'});
+  const cards = meals.map(meal => {
+    const mine = entries.filter(x => x.meal === meal.n), extra = mine.filter(x => !refs.has(x.ref));
+    const pending = meal.items.filter(x => x.m && !entries.some(e => e.ref === x.ref));
+    return `<section class="card nu-meal"><div class="row between"><h3>${esc(meal.n)}</h3><span class="muted">${Nutricion.int(Nutricion.sum(mine).k)} kcal</span></div>
+      ${meal.items.map(x => {
+        const done = entries.find(e => e.ref === x.ref);
+        return `<button class="nu-item ${done ? 'on' : ''}" data-nu="toggle" data-ref="${esc(x.ref)}" aria-pressed="${!!done}"><i class="nu-check">${done ? uiIcon('check') : ''}</i><span><b>${esc(x.n)}</b>${x.ing ? `<small>${esc(x.ing)}</small>` : ''}<small class="nu-kcal">${done ? nuMac(done) : x.m ? nuMac(x.m) : 'Sin macros: tócalo para anotarlos'}</small></span></button>`;
+      }).join('')}
+      ${extra.map(x => `<div class="nu-item on"><i class="nu-check">${uiIcon('check')}</i><span><b>${esc(x.n)}</b><small class="nu-kcal">${nuMac(x)}</small></span><button class="nu-x" data-nu="remove" data-id="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${uiIcon('trash')}</button></div>`).join('')}
+      <div class="nu-tools"><button class="btn sm ghost" data-nu="food" data-meal="${esc(meal.n)}">${uiIcon('add')} Añadir alimento</button>${pending.length > 1 ? `<button class="btn sm ghost" data-nu="all" data-meal="${esc(meal.n)}">${uiIcon('check')} Toda la toma</button>` : ''}</div></section>`;
+  }).join('');
+  return ['Nutrición', `<div class="nu-day"><button data-nu="day" data-n="-1" aria-label="Día anterior">${uiIcon('chevron')}</button><b aria-live="polite">${esc(label)}</b><button data-nu="day" data-n="1" aria-label="Día siguiente" ${d === now ? 'disabled' : ''}>${uiIcon('chevron')}</button></div>
+    ${nuSummary(Nutricion.sum(entries), goal)}
+    ${diet ? `<div class="nu-diet"><b>${esc(diet.name)}</b>${diet.notes ? `<p class="muted">${esc(diet.notes)}</p>` : ''}</div>` : '<p class="muted">Aún no tienes una dieta activa. Cuando tu entrenador te envíe una por el chat, pulsa «Usar esta dieta». Mientras tanto puedes anotar lo que comes y poner tus objetivos.</p>'}
+    ${cards}
+    <div class="nu-tools nu-end"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet ? `<button class="btn sm ghost" data-nu="drop">Quitar dieta</button>` : ''}</div>
+    <p class="muted">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`];
+}
+
+function dietCard() {
+  const diet = nuDiet();
+  if (!diet || trainerMode()) return '';
+  const goal = Nutricion.goalsOf(diet), eaten = Nutricion.sum(nuEntries(today()));
+  return `<button class="card nu-home" data-nu="open"><span class="row between"><b>${uiIcon('target')} Nutrición de hoy</b>${uiIcon('chevron')}</span>
+    <span class="nu-home-k"><b>${Nutricion.int(eaten.k)}</b>${goal.k ? ` / ${Nutricion.int(goal.k)}` : ''} kcal</span>
+    ${goal.k ? `<span class="bar" aria-hidden="true"><i style="width:${Math.min(100, eaten.k / goal.k * 100)}%"></i></span>` : ''}
+    <span class="nu-home-m">${Nutricion.MACROS.map(([key, label]) => `<span>${label}<b>${Math.round(eaten[key])}${goal[key] ? ` / ${Math.round(goal[key])}` : ''} g</b></span>`).join('')}</span></button>`;
+}
+
+/* ---------- Diálogos ---------- */
+// Se registra antes que el popstate de index.html: con el diálogo abierto, «atrás» solo cierra el diálogo.
+if (typeof document !== 'undefined') addEventListener('popstate', e => {
+  if (!nuDialog) return;
+  e.stopImmediatePropagation();
+  const el = nuDialog; nuDialog = null;
+  el.close(); el.remove();
+});
+function nuOpen(title, body) {
+  if (nuDialog) return null;
+  const el = document.createElement('dialog');
+  el.className = 'mb nu-dialog';
+  el.setAttribute('aria-label', title);
+  el.innerHTML = `<header><b>${esc(title)}</b><button class="btn sm ghost" type="button" data-close>Cerrar</button></header><div class="mb-scroll">${body}</div>`;
+  el.addEventListener('click', e => { if (e.target.closest('[data-close]')) nuClose(); });
+  el.addEventListener('cancel', e => { e.preventDefault(); nuClose(); });
+  document.body.append(el);
+  history.pushState({forjaFood:true}, '');
+  nuDialog = el;
+  el.showModal();
+  return el;
+}
+let nuClosing = false;
+function nuClose() {
+  if (!nuDialog || nuClosing) return;
+  nuClosing = true;
+  addEventListener('popstate', () => { nuClosing = false; }, {once:true, capture:true});
+  history.back();
+}
+const nuField = (name, label, value = '', mode = 'decimal') => `<label class="nu-field"><span>${label}</span><input class="field" name="${name}" inputmode="${mode}" autocomplete="off" maxlength="${mode === 'text' ? 80 : 7}" value="${esc(value)}"></label>`;
+
+// Todo lo que se puede buscar: recientes, platos propios, recetas y alimentos.
+function nuCatalog() {
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1), seen = new Set(), out = [];
+  const push = x => { const key = Recetas.plain(x.n); if (!seen.has(key)) { seen.add(key); out.push(x); } };
+  for (const x of [...(S.diary || [])].sort((a, b) => b.u - a.u)) if (out.length < 12) push({n:x.n, m:x, recent:true});
+  const recent = out.splice(0); seen.clear();
+  for (const x of S.ownDishes || []) push({n:x.n, m:{k:+x.k||0, p:+x.p||0, c:+x.c||0, f:+x.f||0}});
+  for (const x of Recetas.DISHES) push({n:x.n, m:Recetas.macros({id:x.id, s:1}), ing:Recetas.ingredients({id:x.id, s:1})});
+  for (const [n, p, c, f, , unit] of Object.values(Recetas.FOODS)) push({n:cap(n), m:{k:4*p+4*c+9*f, p, c, f}, food:true, unit});
+  return {recent, all:out};
+}
+
+function nuFoodDialog(meal, preset) {
+  const el = nuOpen(`Añadir a ${meal}`, '');
+  if (!el) return;
+  const box = el.querySelector('.mb-scroll'), {recent, all} = nuCatalog();
+  let shown = [], query = '';
+  const finish = x => { nuAdd([{...x, meal, ref:preset?.ref}]); nuClose(); render(); toast('Añadido al diario'); };
+
+  function search() {
+    box.innerHTML = `<input class="field" type="search" placeholder="Buscar alimento o plato" aria-label="Buscar alimento o plato" value="${esc(query)}"><button class="btn sm ghost mb-full" type="button" data-hand>${uiIcon('edit')} Escribirlo a mano</button><div data-list></div>`;
+    list();
+    box.querySelector('input').addEventListener('input', e => { query = e.target.value; list(); });
+  }
+  function list() {
+    const words = Recetas.plain(query).split(/\s+/).filter(Boolean);
+    const hit = x => { const n = Recetas.plain(x.n); return words.every(w => n.includes(w)); };
+    const old = words.length ? recent.filter(hit) : recent;
+    const rest = words.length ? all.filter(hit).slice(0, 40) : all.filter(x => x.food).slice(0, 30);
+    shown = [...old, ...rest];
+    const row = (x, i) => `<div class="mb-row"><button class="mb-pick" type="button" data-pick="${i}"><b>${esc(x.n)}</b><small>${nuMac(x.m)}${x.food ? ' por 100 g' : x.recent ? '' : ' por ración'}</small></button>${uiIcon('chevron')}</div>`;
+    box.querySelector('[data-list]').innerHTML = (old.length ? `<h3 class="mb-label">Recientes</h3>${old.map(row).join('')}` : '')
+      + (rest.length ? `<h3 class="mb-label">${words.length ? 'Resultados' : 'Alimentos'}</h3>${rest.map((x, i) => row(x, i + old.length)).join('')}` : '')
+      || '<p class="muted">No encuentro ese alimento. Puedes escribirlo a mano con los datos de la etiqueta.</p>';
+  }
+  function amount(x) {
+    let mode = x.food ? x.unit ? 'u' : 'g' : 'r';
+    const value = {u:'1', g:'100', r:'1'};
+    const draw = () => {
+      box.innerHTML = `<h3>${esc(x.n)}</h3>${x.ing ? `<p class="muted">${esc(x.ing)}</p>` : ''}
+        ${x.food && x.unit ? `<div class="mb-chips"><button type="button" class="chip ${mode === 'u' ? 'on' : ''}" data-mode="u" aria-pressed="${mode === 'u'}">Unidades (${x.unit} g)</button><button type="button" class="chip ${mode === 'g' ? 'on' : ''}" data-mode="g" aria-pressed="${mode === 'g'}">Gramos</button></div>` : ''}
+        <form novalidate>${nuField('q', {u:'Unidades', g:'Gramos', r:'Raciones'}[mode], value[mode])}<p class="nu-preview" aria-live="polite"></p>
+        <button class="btn wide" type="submit">Añadir</button><button class="btn wide ghost" type="button" data-back>Volver a buscar</button></form>`;
+      const input = box.querySelector('input');
+      input.addEventListener('input', () => { value[mode] = input.value; preview(); });
+      preview();
+      input.focus(); input.select();
+    };
+    const result = () => {
+      const q = Nutricion.dec(value[mode]);
+      if (!q || q > (mode === 'g' ? 5000 : 50)) return null;
+      const s = mode === 'g' ? q / 100 : mode === 'u' ? q * x.unit / 100 : q, show = String(q).replace('.', ',');
+      const n = mode === 'g' ? `${x.n} (${show} g)` : mode === 'u' ? `${x.n} (${show} ud.)` : q === 1 ? x.n : `${x.n} × ${show}`;
+      return {n, k:x.m.k*s, p:x.m.p*s, c:x.m.c*s, f:x.m.f*s};
+    };
+    const preview = () => { const m = result(); box.querySelector('.nu-preview').textContent = m ? nuMac(m) : 'Escribe una cantidad válida.'; box.querySelector('[type=submit]').disabled = !m; };
+    box.onsubmit = e => { e.preventDefault(); const m = result(); if (m) finish(m); };
+    box.onclick = e => {
+      const chip = e.target.closest('[data-mode]');
+      if (chip) { mode = chip.dataset.mode; draw(); }
+      else if (e.target.closest('[data-back]')) start();
+    };
+    draw();
+  }
+  function hand(name = '') {
+    box.innerHTML = `<form novalidate>${nuField('n', 'Nombre', name.slice(0, 80), 'text')}<div class="nu-grid">${nuField('p', 'Proteína (g)')}${nuField('c', 'Carbohidratos (g)')}${nuField('f', 'Grasa (g)')}${nuField('k', 'kcal')}</div>
+      <p class="muted">Pon lo que has comido, no los valores por 100 g. Si dejas las kcal vacías, las calculo con los macros.</p><p class="mb-msg bad" role="alert"></p>
+      <button class="btn wide" type="submit">Añadir</button><button class="btn wide ghost" type="button" data-back>Buscar en la lista</button></form>`;
+    box.onclick = e => { if (e.target.closest('[data-back]')) start(); };
+    box.onsubmit = e => {
+      e.preventDefault();
+      const form = e.target.elements, n = form.n.value.trim(), v = {};
+      let bad = '';
+      for (const key of ['p','c','f','k']) { const raw = form[key].value.trim(); v[key] = raw ? Nutricion.dec(raw) : 0; if (v[key] === null || v[key] > (key === 'k' ? 9999 : 999)) bad = 'Revisa las cantidades: solo números.'; }
+      if (!bad && !form.k.value.trim()) v.k = 4*v.p + 4*v.c + 9*v.f;
+      if (!n) bad = 'Escribe el nombre.'; else if (!bad && !v.k) bad = 'Escribe las kcal o los macros.';
+      if (bad) { box.querySelector('.mb-msg').textContent = bad; return; }
+      finish({n, ...v});
+    };
+    box.querySelector(name ? '[name=p]' : '[name=n]').focus();
+  }
+  function start() {
+    box.onsubmit = null;
+    box.onclick = e => {
+      const pick = e.target.closest('[data-pick]');
+      if (pick) amount(shown[pick.dataset.pick]);
+      else if (e.target.closest('[data-hand]')) hand(query.trim());
+    };
+    search();
+  }
+  if (preset) hand(preset.n); else start();
+}
+
+function nuGoalsDialog() {
+  const diet = nuDiet(), goal = Nutricion.goalsOf(diet), show = x => x ? String(Math.round(x)) : '';
+  const el = nuOpen('Objetivos del día', `<form novalidate>${diet?.meals?.length ? '<p class="muted">Tu entrenador ha fijado estos objetivos. Si los cambias, solo cambian en tu diario.</p>' : ''}
+    <div class="nu-grid">${nuField('k', 'kcal', show(goal.k), 'numeric')}${nuField('p', 'Proteína (g)', show(goal.p), 'numeric')}${nuField('c', 'Carbohidratos (g)', show(goal.c), 'numeric')}${nuField('f', 'Grasa (g)', show(goal.f), 'numeric')}</div>
+    <p class="mb-msg bad" role="alert"></p><button class="btn wide" type="submit">Guardar</button></form>`);
+  if (!el) return;
+  el.querySelector('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = {};
+    for (const key of ['k','p','c','f']) { const raw = e.target.elements[key].value.trim(); v[key] = raw ? Nutricion.dec(raw) : 0; }
+    if (Object.values(v).includes(null) || v.k > 9999 || Math.max(v.p, v.c, v.f) > 999 || !(v.k || v.p || v.c || v.f)) { el.querySelector('.mb-msg').textContent = 'Escribe al menos un objetivo, solo con números.'; return; }
+    S.diet = {...(diet || {id:'own', name:'Mis objetivos', meals:[], notes:''}), kcal:v.k, p:v.p, c:v.c, f:v.f, u:Date.now()};
+    save(); nuClose(); render(); toast('Objetivos guardados');
+  });
+}
+
+if (typeof document !== 'undefined') document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-nu]');
+  if (!b) return;
+  const {nu, ref, id, meal, n} = b.dataset, plan = Nutricion.planMeals(nuDiet()), entries = nuEntries(nuToday());
+  if (nu === 'open') { nuDay = null; return go('nutricion'); }
+  if (nu === 'food') return nuFoodDialog(meal);
+  if (nu === 'goals') return nuGoalsDialog();
+  if (nu === 'day') { const next = Nutricion.shift(nuToday(), +n); nuDay = next >= today() ? null : next; }
+  if (nu === 'remove') { nuRemove([id]); toast('Quitado del diario'); }
+  if (nu === 'toggle') {
+    const done = entries.filter(x => x.ref === ref);
+    if (done.length) nuRemove(done.map(x => x.id));
+    else {
+      const group = plan.find(x => x.items.some(i => i.ref === ref)), item = group?.items.find(i => i.ref === ref);
+      if (!item) return;
+      if (!item.m) return nuFoodDialog(group.n, item);
+      nuAdd([{n:item.n, ...item.m, meal:group.n, ref}]);
+    }
+  }
+  if (nu === 'all') nuAdd((plan.find(x => x.n === meal)?.items || []).filter(x => x.m && !entries.some(y => y.ref === x.ref)).map(x => ({n:x.n, ...x.m, meal, ref:x.ref})));
+  if (nu === 'drop') {
+    if (!await askForja({title:'¿Quitar la dieta?', body:'Lo que ya has anotado se conserva. Si te la envió tu entrenador, puedes volver a usarla desde el chat.', accept:'Quitar', danger:true, icon:'target'})) return;
+    S.diet = {u:Date.now()}; save();
+  }
+  render();
+  // Al repintar se pierde el foco: se devuelve al mismo control.
+  [...document.querySelectorAll('[data-nu]')].find(x => x.dataset.nu === nu && x.dataset.ref === ref && x.dataset.meal === meal && x.dataset.n === n && !x.disabled)?.focus({preventScroll:true});
+});

@@ -687,6 +687,15 @@ html.dark[data-brasa="menta"]{--acc:#65e8c1}
 .mb-totals{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;font-variant-numeric:tabular-nums}.mb-totals b{font-size:17px}.mb-totals i{font-style:normal;font-size:12px;color:var(--mut)}.mb-totals small{display:block;font-size:12px;color:var(--mut);margin:0}
 .mb-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.mb-row>span,.mb-pick{flex:1;min-width:0;text-align:left}
 .mb-pick{border:0;background:none;color:var(--txt);font:inherit;padding:4px 0;min-height:44px;cursor:pointer}
+.nu-sum{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.nu-ring{position:relative;flex:none;width:116px;height:116px}.nu-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.nu-ring circle{fill:none;stroke:var(--line);stroke-width:9}.nu-ring circle.on{stroke:var(--acc);stroke-linecap:round}.nu-ring>:not(svg){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.nu-ring b{font-size:24px;line-height:1.1}.nu-ring small{color:var(--mut);font-size:12px}
+.nu-macros{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.nu-macro>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}.nu-macro .bar{height:7px}.nu-macro small,.nu-line{color:var(--mut);font-size:12px}.nu-macro small,.nu-ring small{display:block;text-transform:none;letter-spacing:0}.nu-sum>.nu-line{flex-basis:100%;margin:0;text-align:center}
+.nu-day{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.nu-day button{width:44px;height:44px;border:0;background:none;color:var(--txt);cursor:pointer}.nu-day button:first-child svg{transform:rotate(180deg)}.nu-day button:disabled{opacity:.3;cursor:default}
+.nu-meal h3{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}.nu-item{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:52px}.nu-item>span{min-width:0}.nu-item small{display:block;color:var(--mut)}.nu-item.on small{color:var(--txt)}button.nu-item{width:100%;border-width:1px 0 0;border-style:solid;border-color:var(--line);background:none;padding:6px 0;text-align:left;cursor:pointer}.nu-item small{font-family:inherit;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}.nu-item small.nu-kcal{margin-left:0}
+.nu-check,.nu-x{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}.nu-check{color:var(--acc)}.nu-kcal{margin-left:auto;flex:none;font-size:13px;color:var(--mut)}
+.nu-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nu-tools>*{flex:1}.nu-end{margin-left:auto}.nu-diet{margin-bottom:10px}
+.nu-dialog .mbox{max-height:85vh;overflow:auto;text-align:left}.nu-field{display:block;margin:8px 0;font-size:13px;color:var(--mut)}.nu-field input,.nu-field select{width:100%;margin-top:4px}.nu-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.nu-preview{margin:8px 0;font-size:14px;min-height:20px}
+.nu-home{display:block;width:100%;text-align:left;border:0;color:var(--txt);font:inherit;cursor:pointer}.nu-home-k{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.nu-home .bar{display:block}.nu-home-m{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--mut)}
 #trainers [role=alert]{color:var(--bad);font-size:14px}
 header [hidden],#view button[hidden],#customForm[hidden]{display:none}
 .routine-inputs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
@@ -900,9 +909,10 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="ejercicios.js"></script>
 <script src="visor.js"></script>
 <script src="recetas.js"></script>
+<script src="nutricion.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 90; // súbelo junto con C en sw.js
+const VERSION = 91; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1037,8 +1047,8 @@ function validateData(data) {
       }
     }
   }
-  for (const key of ['custom', 'body', 'folders']) if (data[key] !== undefined && !Array.isArray(data[key])) throw new Error('La copia contiene listas no válidas.');
-  for (const key of ['profile', 'notes', 'alias', 'deleted']) if (data[key] !== undefined && (!data[key] || typeof data[key] !== 'object' || Array.isArray(data[key]))) throw new Error('La copia contiene ajustes no válidos.');
+  for (const key of ['custom', 'body', 'folders', 'diary']) if (data[key] !== undefined && !Array.isArray(data[key])) throw new Error('La copia contiene listas no válidas.');
+  for (const key of ['profile', 'notes', 'alias', 'deleted', 'diet']) if (data[key] !== undefined && (!data[key] || typeof data[key] !== 'object' || Array.isArray(data[key]))) throw new Error('La copia contiene ajustes no válidos.');
   return { ...defaults(), ...data };
 }
 const gone = key => S.deleted[key] = Date.now(); // marca un borrado para la sincronización
@@ -1136,7 +1146,7 @@ function restorePage() {
 }
 function render() {
   document.documentElement.dataset.brasa = coach.style || '';
-  const pages = { ...Object.fromEntries(Object.keys(trainerViews).map(key=>[key,trainerScreen])), preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel()], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
+  const pages = { ...Object.fromEntries(Object.keys(trainerViews).map(key=>[key,trainerScreen])), preferencias: pPreferences, inicio: pInicio, perfil: pPerfil, nutricion: pNutricion, stats: pStats, calendario: pCalendario, entreno: pEntreno, ejercicios: pEjercicios, ajustes: pAjustes, cuenta: () => ['Cuenta y sincronización', accountPanel()], rutina: pRutina, rutinaVer: pRutinaVer, importar: pImportar, importarHist: pImportarHist, cuerpo: pCuerpo, discos: pDiscos, workout: pWorkout, resumen: pResumen, ejercicio: pEjercicio };
   if (!pages[V.p]) V = { p: 'inicio', tab: 'inicio' }; // pantalla guardada que ya no existe
   if (V.p === 'trainers' && trainerMode()) V = { p: 'dashboard', tab: 'trainers', root: true }; // modo entrenador: la pestaña abre Mi panel
   const [title, html] = pages[V.p]();
@@ -1481,7 +1491,7 @@ function pInicio() {
       return `<button class="li preview-ex" data-a="openEx" data-id="${e.id}">${thumb(e)}<span>${esc(e.name)}<small>${detail}</small></span>${uiIcon('chevron')}</button>`;
     }).join('')}` : '';
   return ['FORJA', `${trainerCard()}<div class="today-title row between"><h2>${date}</h2>${progress}</div>
-    <div class="weekstrip">${strip}</div>${focus}${list}`];
+    <div class="weekstrip">${strip}</div>${focus}${dietCard()}${list}`];
 }
 let pMetric = 'dur', histN = 5;
 function pPerfil() {
@@ -1495,7 +1505,7 @@ function pPerfil() {
         <div class="stats" style="margin-top:6px"><div><small>Entrenos</small><b>${S.workouts.length}</b></div><div><small>Récords</small><b>${total}</b></div></div></div></div>
     ${S.workouts.length ? weeklyChart(pMetric, true) : ''}
     ${trainerSwitch()}
-    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
+    <div class="profile-tools"><button class="tile" data-a="goSub" data-p="nutricion">${uiIcon('target')} Nutrición${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="stats">${uiIcon('bars')} Estadísticas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="ejercicios">${uiIcon('exercise')} Ejercicios${uiIcon('chevron')}</button>
       <button class="tile" data-a="goSub" data-p="cuerpo">${uiIcon('ruler')} Medidas${uiIcon('chevron')}</button><button class="tile" data-a="goSub" data-p="calendario">${uiIcon('calendar')} Calendario${uiIcon('chevron')}</button>
     <button class="tile account-link" data-a="goSub" data-p="cuenta">${uiIcon('cloud')} ${acct ? 'Mi cuenta y sincronización' : 'Iniciar sesión o recuperar datos'}${uiIcon('chevron')}</button></div>
     <div class="section-head"><h2>Historial</h2>${S.workouts.length ? `<small>${S.workouts.length} ${S.workouts.length === 1 ? 'sesión' : 'sesiones'}</small>` : ''}</div>
@@ -2108,6 +2118,7 @@ function mergeData(a, b) {
     workouts: join(a.workouts, b.workouts, id, 'w:').sort((x, y) => y.start - x.start),
     routines: join(a.routines, b.routines, id, 'r:'), folders: join(a.folders, b.folders, id, 'f:'), custom: join(a.custom, b.custom, id, 'c:'),
     ...(a.menus || b.menus ? { menus: join(a.menus, b.menus, id, 'm:') } : {}), ...(a.ownDishes || b.ownDishes ? { ownDishes: join(a.ownDishes, b.ownDishes, id, 'o:') } : {}),
+    ...(a.diary || b.diary ? { diary: join(a.diary, b.diary, id, 'd:') } : {}), ...(a.diet || b.diet ? { diet: (b.diet?.u || 0) > (a.diet?.u || 0) ? b.diet : a.diet || b.diet } : {}),
     body: join(a.body, b.body, o => o.t, 'b:').sort((x, y) => x.t - y.t),
     notes: { ...b.notes, ...a.notes }, alias: { ...b.alias, ...a.alias },
     profile: a.profile?.name || a.profile?.photo ? a.profile : b.profile || a.profile };
