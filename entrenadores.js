@@ -3,7 +3,7 @@ const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messa
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, habla con quien te va a entrenar y sigue su rutina en FORJA.</p>'+
     '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Quiero ser entrenador</button></div>'+
-    '<div id="gbtn"'+(accountMessage?'':' hidden')+'></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p></div></section>'];
+    '<p role="status" id="accountStatus">'+esc(accountMessage)+'</p></div></section>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -338,10 +338,7 @@ async function mountTrainers() {
       if (!button) return;
       const alta=button.dataset.pro==='alta';
       try { sessionStorage[alta?'setItem':'removeItem']('forja-quiero-alta','1'); } catch {}
-      $('#gbtn').hidden=false;
-      mountGoogle();
-      $('#accountStatus').textContent=alta?'Inicia sesión con Google y seguimos con tu alta de entrenador.':'Inicia sesión con Google para ver los perfiles.';
-      $('#gbtn').scrollIntoView({block:'center',behavior:'smooth'});
+      openWelcome(alta?'Inicia sesión y seguimos con tu alta de entrenador.':'Inicia sesión para ver los perfiles.');
     };
     return;
   }
