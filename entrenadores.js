@@ -1,9 +1,9 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
-const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', dashboard:'Mi panel' };
+const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', dashboard:'Mi panel' };
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-hero"><h2>Encuentra a tu entrenador</h2><p>Perfiles publicados por entrenadores reales: compara precios, lee reseñas y escribe directamente, sin intermediarios.</p>'+
-    '<ul class="pro-perks"><li>Presencial en tu ciudad u online</li><li>Pago directo con el entrenador</li><li>¿Eres entrenador? Publica tu anuncio gratis</li></ul>'+
-    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small class="muted">Inicia sesión con Google para ver perfiles y enviar mensajes.</small></div>'+trainerChoices()+'</section>'];
+    '<ul class="pro-perks"><li>Presencial en tu ciudad u online</li><li>Pago directo con el entrenador</li></ul>'+
+    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small class="muted">Inicia sesión con Google para ver perfiles y enviar mensajes.</small></div>'+trainerChoices()+altaCard()+'</section>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -49,8 +49,8 @@ function getZone() {
 function trainerList(data,inbox) {
   if (inbox) return data.chats.map(t=>`<button class="trainer-card chat-row" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><small>Abrir conversación</small></span>${uiIcon('chevron')}</button>`).join('') ||
     `<div class="pro-empty">${uiIcon('user')}<b>Aún no tienes conversaciones</b><p>Entra en el perfil de un entrenador y pulsa «Hablar con…» para empezar.</p></div>`;
-  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${proButton(data.mine?'Mi anuncio':'Soy entrenador',data.mine?'professional':'editPro',data.mine)}${data.mine?proButton('Mi panel','dashboard'):''}</div>`;
-  if (!V.mode) return actions+trainerChoices()+(data.mine?'':'<div class="pro-promo"><b>¿Eres entrenador?</b><p>Regístrate con tu cuenta de FORJA, publica tu precio y recibe solicitudes de clientes.</p>'+proButton('Publicar mi anuncio','editPro','',true)+'</div>');
+  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${data.mine?proButton('Mi anuncio','professional',data.mine)+proButton('Mi panel','dashboard'):''}</div>`;
+  if (!V.mode) return actions+trainerChoices()+(data.mine?'':altaCard());
   const local=V.mode==='local';
   return actions+`<div class="pro-switch">${['local','online'].map(key=>`<button data-pro="choose" data-key="${key}" aria-pressed="${V.mode===key}">${modeNames[key]}</button>`).join('')}</div>
     ${local?`<div class="row between"><button class="near-me" data-pro="${V.origin?'city':'locate'}">${V.origin?'Buscar por ciudad':'Usar mi ubicación'}</button>
@@ -82,23 +82,19 @@ function adPreview(gallery) {
   return gallery.map((src,i)=>`<div><img src="${esc(src)}" alt="Foto ${i+1}">
     <button type="button" data-pro="dropImage" data-key="${i}" aria-label="Quitar foto ${i+1}">Quitar</button></div>`).join('');
 }
-function editProForm(p={},services=[]) {
-  const offer=services.find(o=>o.id===p.offer);
-  const mode=p.mode || 'local';
-  return proForm('publish',`
-    <h2>${p.id?'Tus datos':'Regístrate como entrenador'}</h2>
+const proWho = p => `
     <label class="photo-choice"><span id="avatarPreview">${portrait({name:p.name||'+',photo:p.photo})}</span>
       <span>${p.photo?'Cambiar foto':'Añadir foto'}</span><input type="file" id="proPhoto" accept="image/*"></label>
     <span id="clearAvatar" ${p.photo?'':'hidden'}>${proButton('Quitar foto','clearPhoto')}</span>
-    ${proField('Nombre público','name',60,p.name)}${proField('Especialidad','specialty',80,p.specialty)}
-    <label>Modalidad<select class="field" name="mode">${Object.entries(modeNames).map(([k,label])=>`<option value="${k}" ${mode===k?'selected':''}>${label}</option>`).join('')}</select></label>
+    ${proField('Nombre público','name',60,p.name)}${proField('Especialidad','specialty',80,p.specialty)}`;
+const proArea = (p,mode) => `
     <div id="serviceArea" ${mode==='online'?'hidden':''}>
       <label>Ciudad o barrio<input class="field" name="location" maxlength="60" value="${esc(mode==='online'?'':p.location)}"></label>
       <p class="muted">Desde tu lugar de entrenamiento, añade la zona para aparecer en búsquedas cercanas. Se publicará redondeada a dos decimales.</p>
       ${proButton('Usar ubicación actual','zone')}${proButton('Quitar zona','clearZone')}
       <p role="status" id="zoneLabel">${p.lat!=null?'Zona guardada':'Solo búsqueda por ciudad'}</p>
-    </div>
-    <h2>Tu anuncio</h2>
+    </div>`;
+const proAd = (p,offer) => `
     <label>Descripción<textarea class="field" rows="4" name="bio" maxlength="600" required placeholder="A quién ayudas, cómo trabajas y qué incluye el precio…">${esc(p.bio)}</textarea></label>
     <div class="ad-rate"><label>Precio (€)<input class="field" name="price" type="number" inputmode="decimal" step=".01" min=".01" max="10000" placeholder="35" value="${offer?offer.cents/100:''}" required></label>
       <label>Por<select class="field" name="unit">${['Sesión','Semana','Mes','Bono'].map(u=>`<option ${offer?.title===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
@@ -107,7 +103,59 @@ function editProForm(p={},services=[]) {
     <label class="photo-choice ad-upload" ${p.gallery?.length===4?'hidden':''}>+ Añadir fotos<input type="file" id="adFiles" multiple accept="image/*"></label>
     <small id="adStatus" role="status"></small>
     <label id="adRights" ${p.gallery?.length?'':'hidden'}><input type="checkbox" name="rights" ${p.gallery?.length?'required':''}> Tengo permiso para publicar estas fotos y el consentimiento de las personas que aparecen.</label>
-    <p class="muted">Visible para usuarios de FORJA con sesión iniciada. Puedes editar u ocultar el anuncio cuando quieras.</p>`,p.visible?'Guardar cambios':'Publicar anuncio');
+    <p class="muted">Visible para usuarios de FORJA con sesión iniciada. Puedes editar u ocultar el anuncio cuando quieras.</p>`;
+function editProForm(p={},services=[]) {
+  const offer=services.find(o=>o.id===p.offer);
+  const mode=p.mode || 'local';
+  return proForm('publish',`<h2>Tus datos</h2>${proWho(p)}
+    <label>Modalidad<select class="field" name="mode">${Object.entries(modeNames).map(([k,label])=>`<option value="${k}" ${mode===k?'selected':''}>${label}</option>`).join('')}</select></label>${proArea(p,mode)}
+    <h2>Tu anuncio</h2>${proAd(p,offer)}`,p.visible?'Guardar cambios':'Publicar anuncio');
+}
+/* Alta de entrenador: tres pasos sobre el mismo formulario de publicar */
+const ALTA_KEY = 'forja-alta', ALTA_STEPS = ['Quién eres','Cómo trabajas','Tu anuncio'];
+const altaModes = { local:'En persona, en tu zona', online:'A distancia, sin límite de ciudad', both:'En persona y a distancia' };
+const altaCard = () => `<section class="alta-card"><h2>¿Entrenas a otras personas?</h2>
+  <p>Date de alta, publica tu anuncio con tu precio y recibe solicitudes de clientes en FORJA.</p>
+  <button type="button" class="btn wide" data-pro="alta">Quiero ser entrenador</button></section>`;
+function altaDraft() { try { return JSON.parse(localStorage.getItem(ALTA_KEY)) || {}; } catch { return {}; } }
+function altaForm(d) {
+  const mode=altaModes[d.mode] ? d.mode : 'local';
+  const offer={cents:Number(d.price)>0?Math.round(d.price*100):0,title:d.unit};
+  return `<form data-task="publish" class="alta" novalidate>
+    <div class="alta-top"><p id="altaStep" role="status"></p><div class="alta-bar" aria-hidden="true">${ALTA_STEPS.map(()=>'<i></i>').join('')}</div></div>
+    <fieldset><legend>Quién eres</legend><p class="muted">Es lo primero que verán tus clientes. Una foto en la que se te vea bien da confianza.</p>${proWho(d)}</fieldset>
+    <fieldset hidden><legend>Cómo trabajas</legend><div class="alta-modes" role="radiogroup" aria-label="Modalidad">
+      ${Object.entries(altaModes).map(([k,t])=>`<label><input type="radio" name="mode" value="${k}" ${mode===k?'checked':''}><span><b>${modeNames[k]}</b><small>${t}</small></span></label>`).join('')}</div>${proArea({location:d.location},mode)}</fieldset>
+    <fieldset hidden><legend>Tu anuncio</legend>${proAd({bio:d.bio},offer.cents?offer:{title:d.unit,cents:0})}</fieldset>
+    <div class="alta-nav"><button type="button" class="btn ghost" data-pro="altaBack" hidden>Atrás</button><button type="submit" class="btn">Siguiente</button></div></form>`;
+}
+function altaShow(form,step) {
+  form.dataset.step=step;
+  form.querySelectorAll('fieldset').forEach((el,i)=>el.hidden=i!==step);
+  form.querySelectorAll('.alta-bar i').forEach((el,i)=>el.classList.toggle('on',i<=step));
+  form.querySelector('#altaStep').textContent=`Paso ${step+1} de ${ALTA_STEPS.length}`;
+  form.querySelector('[data-pro=altaBack]').hidden=!step;
+  form.querySelector('[type=submit]').textContent=step===ALTA_STEPS.length-1?'Publicar anuncio':'Siguiente';
+  $('#view').scrollTop=0;
+}
+function altaSave(form) {
+  const v=Object.fromEntries(new FormData(form)), keep={};
+  for (const k of ['name','specialty','mode','location','bio','price','unit']) keep[k]=v[k];
+  try { localStorage.setItem(ALTA_KEY,JSON.stringify(keep)); } catch {}
+}
+/* true cuando ya se puede publicar; si no, avisa o pasa al siguiente paso */
+function altaNext(form) {
+  const step=+form.dataset.step, f=form.elements;
+  for (const el of form.querySelectorAll('fieldset')[step].querySelectorAll('input,textarea,select')) {
+    if (el.matches('[type=file],[type=radio]')) continue;
+    if (el.name==='location') el.required=f.mode.value!=='online';
+    if (el.matches('[type=text],textarea,input:not([type])')) el.setCustomValidity(el.required&&!el.value.trim()?'Completa este campo.':'');
+    if (!el.reportValidity()) return false;
+  }
+  if (step===ALTA_STEPS.length-1) return true;
+  altaShow(form,step+1);
+  form.querySelectorAll('fieldset')[step+1].querySelector('legend').scrollIntoView({block:'nearest'});
+  return false;
 }
 function reviewSection({reviews,canReview}) {
   const mine=reviews.find(r=>r.mine);
@@ -283,6 +331,12 @@ async function mountTrainers() {
   if (!root) return;
   if (!acct) {
     root.onclick=async e=>{
+      if (e.target.closest('[data-pro="alta"]')) {
+        try { sessionStorage.setItem('forja-quiero-alta','1'); } catch {}
+        $('#gbtn').scrollIntoView({block:'center',behavior:'smooth'});
+        $('#accountStatus').textContent='Inicia sesión con Google y seguimos con tu alta de entrenador.';
+        return;
+      }
       const choice=e.target.closest('[data-pro="choose"]');
       if (!choice) return;
       const current=V;
@@ -499,12 +553,22 @@ async function mountTrainers() {
       $('#view').scrollTop = view.scroll || 0;
     } else if (view.p==='dashboard') {
       body.innerHTML = dashboardPage(await api('dashboard'));
+    } else if (view.p==='alta') {
+      const {mine}=await api('directory'); // con anuncio ya creado no se empieza de cero
+      if (mine) { V={p:'professional',tab:view.tab,root:view.root,id:mine}; return render(); }
+      zone=null; gallery=[]; photo='';
+      body.innerHTML=altaForm(altaDraft());
+      altaShow(body.querySelector('form'),0);
     } else {
       data = id ? await api('profile') : {};
       zone=data.profile?.lat!=null ? {lat:data.profile.lat,lng:data.profile.lng} : null;
       gallery=data.profile?.gallery||[];
       photo=data.profile?.photo || '';
       body.innerHTML = view.p==='editPro' ? editProForm(data.profile,data.services) : professionalPage(data);
+      if (view.welcome) {
+        body.insertAdjacentHTML('afterbegin','<section class="alta-ok" role="status"><h2>Ya eres entrenador</h2><p>Tu anuncio está publicado. Abajo tienes tus menús de entrenador: chats, panel y anuncio. Para volver a tus entrenamientos, cambia a modo atleta desde Perfil.</p></section>');
+        view.welcome=false;
+      }
     }
   }
   async function run(fn) {
@@ -514,6 +578,8 @@ async function mountTrainers() {
     try { await fn(); } catch(err) { showError(err); } finally { busy=false; }
   }
   root.oninput = e => {
+    const alta=e.target.closest('form.alta');
+    if (alta) { e.target.setCustomValidity?.(''); return altaSave(alta); }
     if (e.target.id!=='findPro') return;
     view.filter = e.target.value;
     showResults();
@@ -521,6 +587,7 @@ async function mountTrainers() {
   root.onsubmit = e => {
     e.preventDefault();
     const form=e.target, action=form.dataset.task;
+    if (form.matches('.alta') && !altaNext(form)) return;
     run(async()=>{
       const values=Object.fromEntries(new FormData(form));
       if (action==='publish') {
@@ -573,6 +640,12 @@ async function mountTrainers() {
         form.lastBody=null;
         await refresh(true);
       } else if (action==='publish') {
+        if (view.p==='alta') {
+          try { localStorage.removeItem(ALTA_KEY); localStorage.removeItem('forja-modo'); localStorage.setItem('forja-isTrainer','1'); } catch {}
+          trainerMine=result.id;
+          trainerGo('professional',{id:result.id,welcome:true},'anuncio');
+          return;
+        }
         toast('Anuncio publicado');
         if (id) history.back();
         else {
@@ -612,6 +685,11 @@ async function mountTrainers() {
         gallery.splice(Number(key),1);
         renderGallery();
         $('#adStatus').textContent='';
+        return;
+      }
+      if (action==='altaBack') {
+        const form=button.closest('form');
+        altaShow(form,form.dataset.step-1);
         return;
       }
       if (action==='clearPhoto') {
@@ -753,7 +831,7 @@ async function trainerAds() {
       if (!r.ok) throw Error();
       trainerMine = d.mine || null;
     }
-    trainerGo(trainerMine ? 'professional' : 'editPro', trainerMine ? { id: trainerMine } : {}, 'anuncio');
+    trainerGo(trainerMine ? 'professional' : 'alta', trainerMine ? { id: trainerMine } : {}, 'anuncio');
   } catch { toast('No se pudo abrir tu anuncio. Revisa la conexión.'); }
 }
 function trainerSwitch() {

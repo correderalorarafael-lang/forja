@@ -774,6 +774,28 @@ header,header.home{background:color-mix(in srgb,var(--bg) 88%,transparent);borde
 .pro-perks li:before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--mint);box-shadow:inset 0 0 0 4px var(--card),0 0 0 1px var(--ok)}
 .pro-promo{border-style:dashed;margin-top:14px}
 .pro-promo b{display:block;font-size:17px;margin-bottom:4px}
+.alta-card,.alta-ok{margin-top:16px;padding:22px 20px;border-radius:22px;background:var(--pale)}
+.alta-card h2,.alta-ok h2{margin:0 0 6px;font-size:21px;line-height:1.2;text-wrap:balance}
+.alta-card p,.alta-ok p{margin:0;color:var(--mut);line-height:1.5}
+.alta-card .btn{margin-top:16px}
+.alta-ok{margin:0 0 16px}
+.alta-top{margin-bottom:20px}
+.alta-top p{margin:0 0 8px;color:var(--mut);font-size:14px;font-weight:600}
+.alta-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.alta-bar i{height:5px;border-radius:99px;background:var(--line)}
+.alta-bar i.on{background:var(--acc)}
+.alta fieldset{border:0;margin:0;padding:0;min-width:0}
+.alta legend{padding:0;margin-bottom:6px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.alta-modes{display:grid;gap:10px;margin:14px 0}
+#trainers .alta-modes label{display:flex;align-items:center;gap:12px;margin:0;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer}
+#trainers .alta-modes label:has(:checked){border-color:var(--acc);background:var(--pale)}
+#trainers .alta-modes label:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.alta-modes input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+.alta-modes b,.alta-modes small{display:block}
+.alta-modes small{margin-top:2px;color:var(--mut);font-size:14px;font-weight:400}
+.alta-nav{display:flex;gap:10px;margin-top:22px}
+.alta-nav .btn{flex:1;margin:0}
+.alta-nav [hidden]{display:none}
 .pro-chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--pale);color:var(--acc);font-size:12px;font-weight:700}
 .pro-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .pro-stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
@@ -916,7 +938,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="nutricion.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 94; // súbelo junto con C en sw.js
+const VERSION = 95; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -2198,6 +2220,8 @@ async function onGoogle({ credential }) {
     accountStatus('Recuperando tus entrenamientos…'); const ok = await sync();
     if (ok) accountMessage = `Cuenta conectada. Tienes ${S.workouts.length} entrenamientos en el historial.`;
     render(); if (ok) toast('Cuenta conectada y entrenamientos sincronizados');
+    if (V.p === 'trainers' && sessionStorage.getItem('forja-quiero-alta')) go('alta'); // venía de «Quiero ser entrenador»
+    sessionStorage.removeItem('forja-quiero-alta');
   } catch (e) { accountStatus('No se pudo iniciar sesión' + (e.message ? ': ' + e.message : '')); toast(accountMessage); }
 }
 const VAPID_PUBLIC = 'BEvuR-UIkZdGorQHM2bYE0CEsRHFREodvOL7dS_Kb0m0AFIqYTw7lewUETtHR12wWigrnYScTfA-JWVdkvKX4gs';
