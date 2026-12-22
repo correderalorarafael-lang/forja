@@ -1,11 +1,13 @@
 // Fotos en img/bN-0.jpg y bN-1.jpg (inicio y final): free-exercise-db, dominio público (Unlicense).
 // El orden fija los ids (b0, b1…) que guarda el historial: añade al final, nunca reordenes ni borres.
+// Solo para referencias guardadas antes de retirar el ejercicio.
+const retiredExercises = new Map([['b120', { id: 'b120', name: 'Patada de tríceps con mancuerna', muscle: 'Brazos', how: [], sec: [], main: ['Tr\u00edceps'], tip: '' }]]);
 function hasMotion(e) {
   const id = e.imageId || e.id;
-  return typeof id === 'string' && /^b[0-9]+$/.test(id) && LIB[Number(id.slice(1))]?.id === id;
+  return typeof id === 'string' && /^b[0-9]+$/.test(id) && LIB.some(item => item.id === id);
 }
 function motionURL(e) {
-  return `img/azul/${e.imageId || e.id}.mp4?v=azul2`;
+  return `img/azul/${e.imageId || e.id}.mp4?v=azul3`;
 }
 const E = (name, muscle, main, sec, how, tip) => ({ name, muscle, main, sec, how, tip });
 // Nombres en inglés (mismo orden): sirven para reconocer el historial exportado de otras apps.
@@ -164,7 +166,7 @@ const LIB = [
     'Con el codo un poco doblado, sube el brazo hacia el lado hasta la altura del hombro.',
     'Aguanta un instante arriba.',
     'Baja despacio y repite. Luego cambia de lado.'],
-    'La polea mantiene la tensión todo el recorrido, también abajo. (La foto muestra el mismo movimiento con mancuerna.)'),
+    'La polea mantiene la tensión todo el recorrido, también abajo.'),
   E('Elevaciones frontales', 'Hombros', ['Hombros (parte delantera)'], ['Pecho (parte alta)'], [
     'De pie con una mancuerna en cada mano delante de los muslos.',
     'Sube un brazo (o los dos) hacia delante, casi recto, hasta la altura de los ojos.',
@@ -369,12 +371,12 @@ const LIB = [
     'Gira el tronco a un lado llevando las manos junto a la cadera.',
     'Gira al otro lado. Cada giro cuenta como una repetición.'],
     'El giro sale del tronco, no solo de mover los brazos.'),
-  E('Extensión de gemelos en prensa', 'Piernas', ['Gemelos'], [], [
-    'Siéntate en la prensa con la espalda apoyada y pon solo la parte delantera de los pies en el borde bajo de la plataforma.',
-    'Estira las piernas sin bloquear las rodillas y quita los seguros.',
-    'Deja que la plataforma baje doblando los tobillos, hasta notar el gemelo estirado.',
-    'Empuja con las puntas de los pies hasta estirar los tobillos al máximo. Aguanta un segundo y baja despacio.'],
-    'Las rodillas se quedan quietas durante todo el ejercicio: solo se mueven los tobillos.'),
+  E('Extensión de gemelos en prensa de placas', 'Piernas', ['Gemelos'], [], [
+    'Ajusta el asiento y apoya la espalda. Coloca los metatarsos en el borde inferior de la plataforma, con los talones libres.',
+    'Mantén las piernas extendidas sin bloquear las rodillas.',
+    'Deja bajar los talones con control hasta notar un estiramiento cómodo.',
+    'Empuja con el antepié y vuelve despacio sin perder el apoyo.'],
+    'Mueve solo los tobillos. Evita los rebotes.'),
   E('Extensión de cuádriceps a una pierna', 'Piernas', ['Cuádriceps'], [], [
     'Siéntate en la máquina de extensiones con el rodillo apoyado en la parte baja de una espinilla.',
     'Deja la otra pierna relajada, fuera del rodillo, y agárrate a las asas.',
@@ -386,7 +388,7 @@ const LIB = [
     'Apoya el otro pie en el suelo o déjalo recogido, fuera de la plataforma.',
     'Quita los seguros y baja la plataforma doblando la rodilla hacia el pecho.',
     'Empuja con el talón hasta casi estirar la pierna. Termina la serie y cambia de pierna.'],
-    'Usa bastante menos peso que con dos piernas y no dejes que la rodilla se vaya hacia dentro. (La foto muestra la prensa con las dos piernas.)'),
+    'Usa bastante menos peso que con dos piernas y no dejes que la rodilla se vaya hacia dentro.'),
   E('Peso muerto unilateral', 'Piernas', ['Isquiotibiales (parte trasera del muslo)', 'Glúteos'], ['Zona lumbar', 'Abdomen'], [
     'De pie sobre una pierna, con una pesa (mancuerna o kettlebell) en la mano contraria.',
     'Inclina el tronco hacia delante con la espalda recta mientras la pierna libre se va estirando hacia atrás.',
@@ -440,13 +442,13 @@ const LIB = [
     'Levanta la otra pierna y mantenla recogida o estirada en el aire.',
     'Sube la cadera empujando con el talón hasta que el cuerpo quede recto de los hombros a la rodilla.',
     'Aprieta el glúteo arriba y baja despacio. Luego cambia de pierna.'],
-    'Puedes añadir peso con una mancuerna sobre la cadera. (La foto muestra el puente a una pierna en el suelo.)'),
+    'Puedes añadir peso con una mancuerna sobre la cadera.'),
   E('Curl bayesian en polea', 'Brazos', ['Bíceps'], ['Antebrazos'], [
     'Pon la polea baja, agarra el asa con una mano y da un par de pasos alejándote, de espaldas a la máquina.',
     'Deja que el brazo quede estirado un poco por detrás del cuerpo, notando el bíceps estirado.',
     'Dobla el codo subiendo la mano hacia el hombro, sin mover el codo hacia delante.',
     'Baja despacio hasta estirar de nuevo. Termina y cambia de brazo.'],
-    'Trabaja el bíceps muy estirado, que es donde más crece. (La foto muestra el curl a un brazo de cara a la polea.)'),
+    'Trabaja el bíceps muy estirado, que es donde más crece.'),
   E('Curl en banco inclinado (mancuernas)', 'Brazos', ['Bíceps'], ['Antebrazos'], [
     'Inclina el respaldo unos 45-60° y túmbate con una mancuerna en cada mano y los brazos colgando.',
     'Mantén los hombros pegados al respaldo y las palmas mirando hacia delante.',
@@ -458,7 +460,7 @@ const LIB = [
     'Lleva la mano por detrás de la cabeza, hacia el hombro contrario, con el codo apuntando hacia delante y arriba.',
     'Estira el brazo en diagonal hacia arriba y hacia fuera, como sacando una espada.',
     'Vuelve despacio notando el tríceps estirado. Termina y cambia de brazo.'],
-    'Trabaja mucho la parte larga del tríceps. (La foto muestra la extensión por encima de la cabeza con cuerda.)'),
+    'Trabaja mucho la parte larga del tríceps.'),
   E('Extensión de tríceps a un brazo en polea', 'Brazos', ['Tríceps'], [], [
     'Pon un asa en la polea alta (o media) y agárrala con una mano.',
     'Pega el codo al costado con el brazo doblado.',
@@ -616,9 +618,6 @@ LIB.push(
   { id: 'b119', img: true, variant: true, name: 'Extensión de tríceps con banda elástica', en: 'Band Triceps Pushdown', muscle: 'Brazos',
     main: ['Tríceps'], sec: [],
     how: ['Ancla la banda arriba y estira los brazos hacia los muslos.'], tip: 'Comprueba el anclaje.' },
-  { id: 'b120', img: true, variant: true, name: 'Patada de tríceps con mancuerna', en: 'Dumbbell Triceps Kickback', muscle: 'Brazos',
-    main: ['Tríceps'], sec: [],
-    how: ['Inclina el tronco y extiende el codo con el brazo junto al costado.'], tip: 'Evita balancear la mancuerna.' },
   { id: 'b121', img: true, variant: true, name: 'Fondos en máquina de tríceps', en: 'Seated Dip Machine', muscle: 'Brazos',
     main: ['Tríceps'], sec: [],
     how: ['Apoya la espalda y planta ambos pies en el suelo. Mantén los codos cerca del cuerpo.', 'Empuja las asas hacia abajo y vuelve con control, sin llevar los codos muy por detrás del torso.'], tip: 'Mantén los hombros bajos.' },
@@ -721,5 +720,9 @@ LIB.push(
   { id: 'b154', img: true, variant: true, name: 'Remo en T con apoyo de pecho', en: 'Chest Supported T Bar Row', aliases: 'remo en punta máquina T-bar', muscle: 'Espalda',
     main: ['Espalda (parte media)', 'Espalda (dorsales)'], sec: ['Bíceps', 'Hombros (parte trasera)'],
     how: ['Coloca los pies en la plataforma y apoya el pecho en la almohadilla inclinada. Mira al suelo.', 'Elige las empuñaduras horizontales para el agarre cerrado o las diagonales para el abierto. Mantén el mismo agarre durante la serie. Lleva los codos hacia atrás y acerca las manos a las costillas.', 'Baja la palanca con control hasta extender los brazos.'],
-    tip: 'Mantén el pecho apoyado y los pies quietos durante toda la repetición.' }
+    tip: 'Mantén el pecho apoyado y los pies quietos durante toda la repetición.' },
+  { id: 'b155', img: true, variant: true, name: 'Extensión de gemelos en prensa de discos', en: '45 Degree Leg Press Calf Raise', aliases: 'gemelos prensa inclinada 45 grados', muscle: 'Piernas',
+    main: ['Gemelos'], sec: [],
+    how: ['Apoya la espalda y la cadera en el respaldo reclinado. Ajusta los topes de seguridad.', 'Apoya ambos antepiés en el borde inferior de la plataforma, justo detrás de los dedos. Deja los talones fuera.', 'Mantén las rodillas extendidas sin bloquearlas. Baja los talones con control hasta notar un estiramiento cómodo.', 'Empuja con el antepié moviendo solo los tobillos y vuelve despacio a la posición inicial.'],
+    tip: 'La demostración muestra un recorrido parcial. Mantén el apoyo y evita rebotar al bajar.' }
 );

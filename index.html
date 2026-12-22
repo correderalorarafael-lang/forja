@@ -1035,7 +1035,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="plan.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 98; // súbelo junto con C en sw.js
+const VERSION = 99; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1197,7 +1197,7 @@ const allEx = () => {
   const base = LIB.filter(e => !linked.has(e.id));
   return [...base, ...custom];
 };
-const ex = id => LIB.find(e => e.id === id) || withGuide(S.custom.find(e => e.id === id) || { id, name: '(ejercicio borrado)', muscle: '' });
+const ex = id => LIB.find(e => e.id === id) || retiredExercises.get(id) || withGuide(S.custom.find(e => e.id === id) || { id, name: '(ejercicio borrado)', muscle: '' });
 const e1rm = s => s.reps === 1 ? s.kg : s.kg * (1 + s.reps / 30); // Epley
 const vol = w => w.items.reduce((t, it) => t + it.sets.reduce((u, s) => u + (s.done === false ? 0 : (+s.kg || 0) * (+s.reps || 0)), 0), 0);
 // Unilaterales: cada lado se apunta como una fila, así que 2 filas = 1 serie real (para series y reparto muscular).
