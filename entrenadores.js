@@ -1,9 +1,9 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
 const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', dashboard:'Mi panel' };
 function trainerScreen() {
-  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-hero"><h2>Encuentra a tu entrenador</h2><p>Perfiles publicados por entrenadores reales: compara precios, lee reseñas y escribe directamente, sin intermediarios.</p>'+
-    '<ul class="pro-perks"><li>Presencial en tu ciudad u online</li><li>Pago directo con el entrenador</li></ul>'+
-    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small class="muted">Inicia sesión con Google para ver perfiles y enviar mensajes.</small></div>'+trainerChoices()+altaCard()+'</section>'];
+  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, lee reseñas y habla con quien te va a entrenar. Todo desde la app donde ya registras tus entrenos.</p>'+
+    '<div id="gbtn"></div><p role="status" id="accountStatus">'+esc(accountMessage)+'</p><small>Inicia sesión con Google para ver los perfiles y escribir.</small></div>'+trainerChoices()+
+    '<h2>Cómo funciona</h2><ol class="pro-steps"><li><b>Compara</b><span>Precio, especialidad y reseñas en cada perfil.</span></li><li><b>Habla</b><span>Pregunta lo que necesites por el chat antes de decidir.</span></li><li><b>Entrena</b><span>Solicita el servicio y sigue la rutina en FORJA.</span></li></ol>'+altaCard()+'</section>'];
   return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
@@ -21,10 +21,10 @@ const modeNames = {local:'Presencial',online:'Online',both:'Presencial y online'
 function trainerChoices() {
   const pin = '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>';
   const screen = '<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8m-4-4v4"/><circle cx="12" cy="9" r="2"/><path d="M8 15a4 4 0 0 1 8 0"/>';
-  const choice=(mode,icon,copy)=>`<button class="coach-choice ${mode}" data-pro="choose" data-key="${mode}">
+  const choice=(mode,icon,title,copy)=>`<button class="coach-choice" data-pro="choose" data-key="${mode}">
     <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true">${icon}</svg>
-    <span><b>Entrenador ${modeNames[mode].toLowerCase()}</b><small>${copy}</small></span>${uiIcon('chevron')}</button>`;
-  return `<h2>¿Cómo quieres entrenar?</h2>${choice('local',pin,'Cerca de ti o en otra ciudad')}${choice('online',screen,'Desde cualquier lugar')}`;
+    <span><b>${title}</b><small>${copy}</small></span></button>`;
+  return `<h2>¿Cómo quieres entrenar?</h2><div class="coach-modes">${choice('local',pin,'Presencial','Cerca de ti o en otra ciudad')}${choice('online',screen,'Online','Desde cualquier lugar')}</div>`;
 }
 function portrait(t) {
   return `<span class="pro-avatar">${t.photo ? `<img alt="" src="${esc(t.photo)}">` : esc(t.name[0].toUpperCase())}</span>`;
@@ -114,9 +114,9 @@ function editProForm(p={},services=[]) {
 /* Alta de entrenador: tres pasos sobre el mismo formulario de publicar */
 const ALTA_KEY = 'forja-alta', ALTA_STEPS = ['Quién eres','Cómo trabajas','Tu anuncio'];
 const altaModes = { local:'En persona, en tu zona', online:'A distancia, sin límite de ciudad', both:'En persona y a distancia' };
-const altaCard = () => `<section class="alta-card"><h2>¿Entrenas a otras personas?</h2>
-  <p>Date de alta, publica tu anuncio con tu precio y recibe solicitudes de clientes en FORJA.</p>
-  <button type="button" class="btn wide" data-pro="alta">Quiero ser entrenador</button></section>`;
+const altaCard = () => `<section class="alta-card"><div><h2>¿Eres entrenador?</h2>
+  <p>Publica tu anuncio con tu precio, recibe solicitudes y lleva a tus clientes desde un panel propio.</p></div>
+  <button type="button" class="btn ghost" data-pro="alta">Quiero ser entrenador</button></section>`;
 function altaDraft() { try { return JSON.parse(localStorage.getItem(ALTA_KEY)) || {}; } catch { return {}; } }
 function altaForm(d) {
   const mode=altaModes[d.mode] ? d.mode : 'local';
@@ -163,8 +163,12 @@ function reviewSection({reviews,canReview}) {
     ${proForm('review',`<label>Puntuación<select class="field" name="rating" required><option value="">Elige una puntuación</option>
     ${[5,4,3,2,1].map(n=>`<option value="${n}" ${mine?.rating===n?'selected':''}>${n} de 5</option>`).join('')}</select></label>`+
     proField('Tu experiencia','body',600,mine?.body,true),'Publicar reseña')}</details>` : '';
-  return `<h2>Reseñas (${reviews.length})</h2>${editor}${mine?proButton('Eliminar mi reseña','deleteReview'):''}
-    ${reviews.map(r=>`<article class="card"><b>${r.rating} / 5</b> · ${r.mine?'Tu reseña':'Cliente'} · ${new Date(r.created).toLocaleDateString('es')}<p class="pro-copy">${esc(r.body)}</p></article>`).join('') || '<p class="muted">Aún no hay reseñas.</p>'}`;
+  if (!reviews.length && !canReview) return '';
+  const stars=n=>`<span class="pro-stars" role="img" aria-label="${n} de 5"><i style="width:${n*20}%"></i></span>`;
+  const mean=reviews.length?reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length:0;
+  return `<h2>Reseñas</h2>${reviews.length?`<div class="pro-mean"><b>${mean.toFixed(1).replace('.',',')}</b><span>${stars(mean.toFixed(1))}<small>${reviews.length} ${reviews.length===1?'reseña':'reseñas'}</small></span></div>`:'<p class="muted">Aún no hay reseñas.</p>'}
+    ${editor}${mine?proButton('Eliminar mi reseña','deleteReview'):''}
+    ${reviews.length?`<div class="pro-rows">${reviews.map(r=>`<article><div class="pro-line">${stars(r.rating)}<small>${r.mine?'Tu reseña':'Cliente'} · ${new Date(r.created).toLocaleDateString('es')}</small></div><p class="pro-copy">${esc(r.body)}</p></article>`).join('')}</div>`:''}`;
 }
 function professionalPage(data) {
   const {profile:p,own,posts,reviews}=data;
@@ -172,28 +176,27 @@ function professionalPage(data) {
   const services=data.services.filter(o=>o!==ad && (own || !o.mode || p.mode==='both' || o.mode===p.mode));
   services.sort((a,b)=>Number(b.mode===V.serviceMode)-Number(a.mode===V.serviceMode) || a.cents-b.cents);
   const mean=reviews.length?reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length:0;
-  const stat=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
-  return `<div class="pro-head">${portrait(p)}<div><h2>${esc(p.name)}</h2>
-    <small>${esc(p.specialty)}${p.mode==='online'?'':' · '+esc(p.location)}</small>
-    <span class="pro-chip">${modeNames[p.mode]}</span></div></div>
-    <div class="pro-stats">${stat(reviews.length?mean.toFixed(1).replace('.',','):'—','Valoración')}${stat(reviews.length,reviews.length===1?'Reseña':'Reseñas')}${stat(data.services.length,data.services.length===1?'Servicio':'Servicios')}</div>
-    ${ad?`<strong class="ad-price">${priceText(ad.cents)} <small>por ${esc(ad.title.toLowerCase())}</small></strong>`:''}
-    <p class="pro-copy">${esc(p.bio)}</p>
+  const buy=own ? `${proButton('Mi panel','dashboard','',true)}<div class="pro-own">${proButton('Editar anuncio','editPro',p.id)}${p.visible?proButton('Ocultar anuncio','hide'):''}</div>${p.visible?'':'<p>Perfil oculto. Edita y publica para volver a aparecer.</p>'}`
+    : (ad?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):'')+proButton('Hablar con '+p.name,'contact','',!ad);
+  return `<div class="pro-profile"><div class="pro-id">
+    <div class="pro-head">${portrait(p)}<div><h2>${esc(p.name)}</h2><p>${esc(p.specialty)}</p>
+    <ul class="pro-facts"><li>${modeNames[p.mode]}</li>${p.mode==='online'?'':`<li>${esc(p.location)}</li>`}${reviews.length?`<li>${ratingText(mean,reviews.length)}</li>`:''}</ul></div></div></div>
+    <aside class="pro-buy">${ad?`<strong class="ad-price">${priceText(ad.cents)} <small>por ${esc(ad.title.toLowerCase())}</small></strong>`:''}
+    ${buy}<small class="pro-legal">Perfil publicado por el entrenador. Credenciales sin verificar.</small></aside>
+    <div class="pro-body">
     ${p.gallery?.length?`<div class="ad-gallery" tabindex="0" role="region" aria-label="Fotos del anuncio">${p.gallery.map((src,i)=>`<figure><img src="${esc(src)}" alt="Trabajo de ${esc(p.name)}, foto ${i+1}"><figcaption>${i+1} / ${p.gallery.length}</figcaption></figure>`).join('')}</div>`:''}
-    ${ad&&!own?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):''}
-    <p class="muted">Perfil publicado por el entrenador. Credenciales sin verificar.</p>
-    ${own ? proButton('Mi panel','dashboard','',true) + proButton('Editar anuncio','editPro',p.id) + (p.visible ? proButton('Ocultar anuncio','hide') : '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>') : proButton('Hablar con '+p.name,'contact','',!ad)}
-    ${own||services.length?'<h2>'+(ad?'Otros servicios':'Servicios')+'</h2>':''}
+    <h2>Sobre ${own?'ti':esc(p.name)}</h2><p class="pro-copy">${esc(p.bio)}</p>
+    ${own||services.length||!ad?'<h2>'+(ad?'Otros servicios':'Servicios')+'</h2>':''}
     ${own ? '<details><summary>Añadir servicio</summary>'+proForm('offer',(p.mode==='both'?'<label>Modalidad<select class="field" name="mode"><option value="local">Presencial</option><option value="online">Online</option></select></label>':'')+proField('Servicio','title',80)+proField('Qué incluye y duración','details',400,'',true)+
     '<label>Precio total en euros<input class="field" type="number" name="price" min="0.01" max="10000" step="0.01" required></label>','Publicar servicio')+'</details>':''}
-    ${services.map(o=>`<article class="card pro-service"><div class="row between"><b>${esc(o.title)}</b><strong class="pro-price-tag">${priceText(o.cents)}</strong></div><span class="pro-chip">${modeNames[o.mode||p.mode]}</span><p class="pro-copy">${esc(o.details)}</p>
-      ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('') || (ad?'':'<p class="muted">Sin servicios publicados.</p>')}
+    ${services.length?`<div class="pro-rows">${services.map(o=>`<article><div class="pro-line"><b>${esc(o.title)}</b><strong>${priceText(o.cents)}</strong></div><small>${modeNames[o.mode||p.mode]}</small><p class="pro-copy">${esc(o.details)}</p>
+      ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('')}</div>`:(ad?'':'<p class="muted">Sin servicios publicados.</p>')}
     ${reviewSection(data)}
-    <h2>Publicaciones</h2>
+    ${own||posts.length?'<h2>Publicaciones</h2>':''}
     ${own ? '<details><summary>Escribir publicación</summary>'+proForm('post',proField('Texto','body',1200,'',true),'Publicar')+'</details>':''}
-    ${posts.map(post=>`<article class="card"><small>${new Date(post.created).toLocaleDateString('es')}</small><p class="pro-copy">${esc(post.body)}</p>
-    ${own?proButton('Eliminar','removePost',post.id):''}</article>`).join('') || '<p class="muted">Sin publicaciones.</p>'}
-    ${own?'':reportLink(p.id)}`;
+    ${posts.length?`<div class="pro-rows">${posts.map(post=>`<article><small>${new Date(post.created).toLocaleDateString('es')}</small><p class="pro-copy">${esc(post.body)}</p>
+    ${own?proButton('Eliminar','removePost',post.id):''}</article>`).join('')}</div>`:(own?'<p class="muted">Sin publicaciones.</p>':'')}
+    ${own?'':reportLink(p.id)}</div></div>`;
 }
 function dashboardPage(d) {
   const num=n=>Number(n)||0, pct=(a,b)=>b?Math.round(a/b*100)+' %':'—';
@@ -414,11 +417,11 @@ async function mountTrainers() {
       return view.origin ? a.distance-b.distance : a.name.localeCompare(b.name,'es');
     });
     $('#resultCount').textContent=list.length===1?'1 entrenador':list.length+' entrenadores';
-    target.innerHTML=list.map(t=>`<button class="trainer-card" data-pro="professional" data-key="${esc(t.id)}">
+    target.innerHTML=list.map(t=>`<button class="trainer-card pro-card" data-pro="professional" data-key="${esc(t.id)}">
       ${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><span>${esc(t.specialty)}</span>
       <small>${view.mode==='online'?'Online':esc(t.location)}${view.origin&&isFinite(t.distance)?' · ≈ '+fmt(t.distance)+' km':''}</small>
-      ${ratingText(t.rating,t.total)}</span>${uiIcon('chevron')}
-      <span class="pro-price">${t.price==null?'Consultar precio':t.adPrice===t.price && t.adUnit ? priceText(t.price)+' / '+esc(t.adUnit.toLowerCase()) : 'Desde '+priceText(t.price)}</span></button>`).join('') ||
+      ${t.total?ratingText(t.rating,t.total):''}</span>
+      <span class="pro-price">${t.price==null?'<small>Consultar precio</small>':t.adPrice===t.price && t.adUnit ? `<b>${priceText(t.price)}</b> <small>por ${esc(t.adUnit.toLowerCase())}</small>` : `<small>Desde</small> <b>${priceText(t.price)}</b>`}</span></button>`).join('') ||
       `<div class="pro-empty">${uiIcon('user')}<b>${view.origin?'Sin resultados en esta zona':'Sin entrenadores disponibles'}</b>
       <p>${view.origin?'Amplía el radio o busca en otra ciudad.':search?'Prueba otra búsqueda.':'Los perfiles aparecerán aquí cuando se publiquen.'}</p></div>`;
 
