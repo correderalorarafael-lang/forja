@@ -67,17 +67,24 @@ function useDiet(id, plan) {
 }
 
 function nuSummary(eaten, goal) {
-  const over = goal.k && eaten.k > goal.k, pct = goal.k ? Math.min(1, eaten.k / goal.k) : 0, len = 2 * Math.PI * 52;
-  const big = goal.k ? Nutricion.int(Math.abs(goal.k - eaten.k)) : Nutricion.int(eaten.k);
-  const bars = Nutricion.MACROS.map(([key, label]) => {
+  const { int } = Nutricion, over = goal.k && eaten.k > goal.k, pct = goal.k ? Math.min(1, eaten.k / goal.k) : 0, len = 2 * Math.PI * 52;
+  const big = goal.k ? int(Math.abs(goal.k - eaten.k)) : int(eaten.k);
+  const stat = (label, v) => `<div><span>${label}</span><b>${v}</b></div>`;
+  const macros = [['c','Carbohidratos'],['f','Grasa'],['p','Proteína']].map(([key, label]) => {
     const g = goal[key], v = eaten[key], left = Math.round(g - v);
-    return `<div class="nu-macro"><div><span>${label}</span><b>${Math.round(v)}${g ? ` / ${Math.round(g)}` : ''} g</b></div>
-      ${g ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100, v / g * 100)}%"></i></div><small>${left > 0 ? `Faltan ${left} g` : left < 0 ? `${-left} g de más` : 'Objetivo cumplido'}</small>` : ''}</div>`;
+    return `<div class="nu-macro nu-${key}"><span>${label}</span><b>${Math.round(v)}<i>${g ? `/${Math.round(g)}` : ''} g</i></b>
+      ${g ? `<div class="nu-bar" aria-hidden="true"><i style="width:${Math.min(100, v / g * 100)}%"></i></div><small>${left > 0 ? `Faltan ${left} g` : left < 0 ? `${-left} g de más` : 'Cumplido'}</small>` : ''}</div>`;
   }).join('');
-  return `<div class="card nu-sum"><div class="nu-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" stroke-dasharray="${pct * len} ${len}" ${pct ? '' : 'hidden'}/></svg>
-      <div><b>${big}</b><small>${goal.k ? over ? 'kcal de más' : 'kcal restantes' : 'kcal hoy'}</small></div></div>
-    <div class="nu-macros">${bars}</div>
-    <p class="muted nu-line">${Nutricion.int(eaten.k)} kcal comidas${goal.k ? ` de ${Nutricion.int(goal.k)}` : ''}</p></div>`;
+  return `<div class="card nu-sum ${over ? 'over' : ''}"><h3>Calorías</h3>${goal.k ? '<p>Restantes = Objetivo − Alimentos</p>' : ''}
+    <div class="nu-top"><div class="nu-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" stroke-dasharray="${pct * len} ${len}" ${pct ? '' : 'hidden'}/></svg>
+      <div><b>${big}</b><small>${goal.k ? over ? 'de más' : 'restantes' : 'kcal hoy'}</small></div></div>
+    <div class="nu-stats">${stat('Objetivo', goal.k ? int(goal.k) : '—')}${stat('Alimentos', int(eaten.k))}</div></div>
+    <div class="nu-macros">${macros}</div></div>`;
+}
+
+// Una fila del diario: nombre y detalle a la izquierda, kcal a la derecha.
+function nuRow(name, ing, m) {
+  return `<span class="nu-text"><b>${esc(name)}</b>${ing ? `<small class="nu-ing">${esc(ing)}</small>` : ''}<small>${m ? `C ${Math.round(m.c)} g · G ${Math.round(m.f)} g · P ${Math.round(m.p)} g` : 'Sin macros: tócalo para anotarlos'}</small></span>${m ? `<span class="nu-kcal">${Nutricion.int(m.k)}<span class="nu-sr"> kcal</span></span>` : ''}`;
 }
 
 function pNutricion() {
@@ -89,20 +96,20 @@ function pNutricion() {
   const cards = meals.map(meal => {
     const mine = entries.filter(x => x.meal === meal.n), extra = mine.filter(x => !refs.has(x.ref));
     const pending = meal.items.filter(x => x.m && !entries.some(e => e.ref === x.ref));
-    return `<section class="card nu-meal"><div class="row between"><h3>${esc(meal.n)}</h3><span class="muted">${Nutricion.int(Nutricion.sum(mine).k)} kcal</span></div>
+    return `<section class="card nu-meal"><div class="nu-mh"><h3>${esc(meal.n)}</h3><b>${Nutricion.int(Nutricion.sum(mine).k)}<span class="nu-sr"> kcal</span></b></div>
       ${meal.items.map(x => {
         const done = entries.find(e => e.ref === x.ref);
-        return `<button class="nu-item ${done ? 'on' : ''}" data-nu="toggle" data-ref="${esc(x.ref)}" aria-pressed="${!!done}"><i class="nu-check">${done ? uiIcon('check') : ''}</i><span><b>${esc(x.n)}</b>${x.ing ? `<small>${esc(x.ing)}</small>` : ''}<small class="nu-kcal">${done ? nuMac(done) : x.m ? nuMac(x.m) : 'Sin macros: tócalo para anotarlos'}</small></span></button>`;
+        return `<button class="nu-item ${done ? 'on' : ''}" data-nu="toggle" data-ref="${esc(x.ref)}" aria-pressed="${!!done}"><i class="nu-check">${done ? uiIcon('check') : ''}</i>${nuRow(x.n, x.ing, done || x.m)}</button>`;
       }).join('')}
-      ${extra.map(x => `<div class="nu-item on"><i class="nu-check">${uiIcon('check')}</i><span><b>${esc(x.n)}</b><small class="nu-kcal">${nuMac(x)}</small></span><button class="nu-x" data-nu="remove" data-id="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${uiIcon('trash')}</button></div>`).join('')}
-      <div class="nu-tools"><button class="btn sm ghost" data-nu="food" data-meal="${esc(meal.n)}">${uiIcon('add')} Añadir alimento</button>${pending.length > 1 ? `<button class="btn sm ghost" data-nu="all" data-meal="${esc(meal.n)}">${uiIcon('check')} Toda la toma</button>` : ''}</div></section>`;
+      ${extra.map(x => `<div class="nu-item on">${nuRow(x.n, '', x)}<button class="nu-x" data-nu="remove" data-id="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${uiIcon('trash')}</button></div>`).join('')}
+      <div class="nu-acts"><button data-nu="food" data-meal="${esc(meal.n)}">${uiIcon('add')} Añadir alimento</button>${pending.length > 1 ? `<button data-nu="all" data-meal="${esc(meal.n)}">${uiIcon('check')} Toda la toma</button>` : ''}</div></section>`;
   }).join('');
   return ['Nutrición', `<div class="nu-day"><button data-nu="day" data-n="-1" aria-label="Día anterior">${uiIcon('chevron')}</button><b aria-live="polite">${esc(label)}</b><button data-nu="day" data-n="1" aria-label="Día siguiente" ${d === now ? 'disabled' : ''}>${uiIcon('chevron')}</button></div>
     ${nuSummary(Nutricion.sum(entries), goal)}
     ${diet ? `<div class="nu-diet"><b>${esc(diet.name)}</b>${diet.notes ? `<p class="muted">${esc(diet.notes)}</p>` : ''}</div>` : '<p class="muted">Aún no tienes una dieta activa. Cuando tu entrenador te envíe una por el chat, pulsa «Usar esta dieta». Mientras tanto puedes anotar lo que comes y poner tus objetivos.</p>'}
     ${cards}
-    <div class="nu-tools nu-end"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet ? `<button class="btn sm ghost" data-nu="drop">Quitar dieta</button>` : ''}</div>
-    <p class="muted">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`];
+    <div class="nu-tools"><button class="btn sm ghost" data-nu="goals">${uiIcon('target')} ${goal.k ? 'Cambiar objetivos' : 'Poner objetivos'}</button>${diet ? `<button class="btn sm ghost" data-nu="drop">Quitar dieta</button>` : ''}</div>
+    <p class="muted nu-note">Valores aproximados. Si tienes alergias, revisa las etiquetas.</p>`];
 }
 
 function dietCard() {
