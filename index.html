@@ -1140,6 +1140,42 @@ dialog[open]{animation:dlg-in .3s cubic-bezier(.22,.8,.24,1)}dialog[open]::backd
 @media(min-width:1000px){dialog[open]{animation-name:dlg-pop;animation-duration:.22s}@keyframes dlg-pop{from{opacity:0;transform:translateY(10px) scale(.98)}}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){button.w-kpi,.w-quick button,.w-tpl{transition:transform .18s cubic-bezier(.22,.8,.24,1),border-color .18s}button.w-kpi:hover,.w-quick button:hover,.w-tpl:hover{transform:translateY(-2px);border-color:var(--acc)}}
 @media print{body>*{display:none!important}body>#printArea{display:block!important;color:#111;background:#fff;padding:24px;--mut:#555;--line:#ccc;--bad:#b42318}html,body{background:#fff!important;height:auto!important;overflow:visible!important}}
+
+/* Móvil · jerarquía de sesión y controles de uso frecuente */
+.btn.ghost,.btn.sec{border-style:solid;border-color:var(--line);background:var(--card)}
+header.home{border:0;min-height:64px}
+.today-title h2{font-size:clamp(20px,5.6vw,25px);font-weight:700;letter-spacing:-.035em;line-height:1.22}
+.today-title{gap:8px;flex-wrap:wrap}
+button.weekstrip{width:100%;padding:0 0 7px;background:none;border:0;cursor:pointer;margin:14px 0 12px;color:var(--txt)}
+.weekstrip .wd i{border:0;border-radius:50%;width:clamp(30px,8.8vw,38px);height:auto;aspect-ratio:1;font-family:inherit}
+.wd:not(.today):not(.on) i{background:none;color:var(--txt);font-weight:600}
+.wd.planned:not(.on) i{position:relative}
+.wd.planned:not(.on) i:after{content:"";position:absolute;bottom:-6px;background:var(--acc);border-radius:50%;width:4px;height:4px;left:calc(50% - 2px)}
+.wd small{font-size:12px}
+.cobalt{background:var(--cta);border-radius:20px;padding:20px}
+.cobalt .hero-info{width:68%;min-height:92px;font-size:14px;line-height:1.4;color:white}
+.cobalt .plates-art{width:42%;right:-5%;top:4px;opacity:1}
+.cobalt h2{font-size:clamp(26px,7vw,34px);line-height:1.09;letter-spacing:-.035em;margin:7px 0;font-weight:750}
+.cobalt .btn{background:white;color:#101421;border-radius:12px;margin-top:18px;font-weight:700;min-height:50px}
+.home-actions,.profile-tools{background:var(--card);border-radius:16px;margin:18px 0 10px;padding:0 16px}
+.home-actions button,.profile-tools .tile{display:flex;align-items:center;width:100%;gap:13px;font:inherit;font-weight:600;font-size:15px;text-align:left;letter-spacing:-.01em;min-height:57px;cursor:pointer;color:var(--txt);background:none;border:0;padding:8px 0;border-radius:0}
+.home-actions button+button,.profile-tools .tile+.tile{border-top:1px solid var(--line)}
+.home-actions svg,.profile-tools .tile svg{color:var(--acc);flex:none}
+.home-actions svg:last-child{margin-left:auto;color:var(--mut);width:16px}
+.home-links button{color:var(--acc);text-decoration:none;font-weight:600}
+.preview-head{margin:18px 0 2px}
+.preview-head button{font-family:inherit;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;min-height:44px}
+.preview-ex small,.routine-link small{font-family:inherit;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;line-height:1.4}
+.preview-ex,.routine-link b{font-weight:650}
+.routine-line{padding:14px 0}
+.routine-link span:last-child{min-width:0}
+.run-routine{border-radius:50%;background:var(--pale)}
+.free-session{background:var(--card);color:var(--acc);display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+.routine-tools{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:14px;background:var(--card)}
+.routine-tools .tile{background:none;font-size:14px}
+#trainers .pro-land h2{font-size:26px;letter-spacing:-.035em;line-height:1.15}
+#trainers .pro-land .btn.ghost{background:none;border-style:solid}
+@media(max-width:365px){.cobalt{padding:16px}.routine-link{gap:8px}.routine-line .routine-day{width:36px}.preview-head h2{font-size:17px}.preview-head button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -1455,7 +1491,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 // --- páginas ---
 /* Primer paso en Rutinas cuando aún no hay ninguna. */
 function planStart() {
-  return `<section class="card plan-start"><h2>Aún no tienes rutinas</h2><p class="muted">Responde a 3 preguntas y te preparamos la semana. No hace falta que sepas de ejercicios.</p>
+  return `<section class="card plan-start"><h2>Crea tu primera rutina</h2><p class="muted">Te proponemos un plan semanal en 3 preguntas o puedes crear el tuyo.</p>
     <button class="btn wide" data-plan="open">Hazme un plan</button>
     <button class="btn ghost wide" data-a="newRoutine">Crear mi propia rutina</button></section>`;
 }
@@ -1483,9 +1519,9 @@ function pEntreno() {
           <button class="icon dots" data-a="folderMenu" data-id="${f.id}" aria-label="Opciones de la carpeta">⋮</button></div>
         ${f.closed ? '' : rs.map(rCard).join('') || '<p class="muted">Carpeta vacía. Mueve rutinas aquí desde su menú ⋮.</p>'}</div>`; }).join('')}
       ${loose.length ? (S.folders.length ? `<div class="fhead">Sin carpeta <small>(${loose.length})</small></div>` : '') + loose.map(rCard).join('') : ''}
-      ${S.routines.length ? '<button class="btn ghost wide" data-plan="open">Hazme un plan nuevo</button>' : ''}
-      <details class="more-opts"><summary>Más opciones</summary>
-        <div class="quick-actions"><button class="tile" data-a="startEmpty">${uiIcon('dumbbell')}<span>Entrenar sin rutina</span></button><button class="tile" data-a="importStart">${uiIcon('down')}<span>Importar</span></button><button class="tile" data-a="newFolder">${uiIcon('folder')}<span>Nueva carpeta</span></button></div></details>`];
+      ${S.routines.length ? '<button class="btn ghost wide" data-plan="open">Crear otro plan</button>' : ''}
+      <button class="btn free-session wide" data-a="startEmpty">${uiIcon('play')} Entrenar sin rutina</button>
+        <div class="quick-actions routine-tools"><button class="tile" data-a="importStart">${uiIcon('down')}<span>Importar</span></button><button class="tile" data-a="newFolder">${uiIcon('folder')}<span>Nueva carpeta</span></button></div>`];
   }
   return ['Entreno', `
     <section class="work-summary">
@@ -1757,7 +1793,7 @@ function pInicio() {
   const strip = ['L','M','X','J','V','S','D'].map((letter,i) => {
     const d = new Date(mon); d.setDate(d.getDate()+i);
     const label = d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
-    return `<div class="wd ${days.has(i)?'on':''} ${i===today?'today':''}" role="img" aria-label="${label}${days.has(i)?', entrenado':''}" ${i===today?'aria-current="date"':''}><small>${letter}</small><i>${days.has(i)?uiIcon('check'):d.getDate()}</i></div>`;
+    return `<span class="wd ${planned.has(i)?'planned':''} ${days.has(i)?'on':''} ${i===today?'today':''}" role="img" aria-label="${label}${days.has(i)?', entrenado':planned.has(i)?', previsto':''}" ${i===today?'aria-current="date"':''}><small>${letter}</small><i>${days.has(i)?uiIcon('check'):d.getDate()}</i></span>`;
   }).join('');
   const count = a ? doneCount(a) : days.size, goal = a ? setCount(a) : planned.size;
   const progress = goal ? `<span class="week-goal"><b>${count} / ${goal}</b> ${a?'series':'días'}</span>` : '';
@@ -1768,18 +1804,22 @@ function pInicio() {
     <strong>${!a && !later && activeFolder() ? esc(activeFolder().name) : label}</strong><h2>${esc(title)}</h2>
     <div>${session.items.length} ejercicio${session.items.length===1?'':'s'} · ${sets} serie${sets===1?'':'s'}${a?' · <span id="elapsed"></span>':''}</div></div>
     <button class="btn" ${a?'data-tab="entreno"':`data-a="startRoutine" data-id="${r.id}"`}>${a?'Continuar entreno':later?'Adelantar rutina':'Empezar entreno'} ${uiIcon('arrow')}</button></section>`
-    : `<section class="cobalt">${platesArt}<div class="hero-info"><strong>Hoy</strong><h2>Tu plan en 3 preguntas</h2>Te preparamos las rutinas de la semana.</div>
-      <button class="btn" data-plan="open">Hazme un plan ${uiIcon('arrow')}</button></section>
-      <div class="home-links"><button data-a="newRoutine">Crear mi propia rutina</button>${!acct ? '<button data-a="goSub" data-p="cuenta">Ya tengo cuenta</button>' : ''}</div>`;
+    : `<section class="cobalt">${platesArt}<div class="hero-info"><strong>Tu primera semana</strong><h2>Vamos a entrenar</h2>Prepara tu plan en 3 preguntas.</div>
+      <button class="btn" data-plan="open">Crear mi plan ${uiIcon('arrow')}</button></section>
+      <div class="home-actions">
+        <button data-a="startEmpty">${uiIcon('play')}Entrenar sin rutina${uiIcon('chevron')}</button>
+        <button data-a="newRoutine">${uiIcon('add')}Crear mi propia rutina${uiIcon('chevron')}</button>
+        <button data-a="goSub" data-p="ejercicios">${uiIcon('exercise')}Explorar ejercicios${uiIcon('chevron')}</button>
+      </div><div class="home-links">${!acct ? '<button data-a="goSub" data-p="cuenta">Ya tengo cuenta</button>' : ''}</div>`;
   const list = session?.items.length ? `<div class="preview-head"><h2>${later?'Próxima sesión':'Ejercicios de hoy'}</h2>
-    <button ${a?'data-tab="entreno"':`data-a="viewRoutine" data-id="${r.id}"`}>Ver todos</button></div>
+    <button ${a?'data-tab="entreno"':`data-a="viewRoutine" data-id="${r.id}"`}>${a?'Ver entreno':'Ver rutina'}</button></div>
     ${session.items.slice(0,3).map(it=>{
       const e = ex(it.exId), n = a ? it.sets.length : it.sets;
       const detail = a ? it.sets.filter(s=>s.done).length+' de '+n+' series' : n+(n===1?' serie':' series')+(it.reps?' · '+esc(it.reps)+' reps':'');
       return `<button class="li preview-ex" data-a="openEx" data-id="${e.id}">${thumb(e)}<span>${esc(e.name)}<small>${detail}</small></span>${uiIcon('chevron')}</button>`;
     }).join('')}` : '';
   return ['FORJA', `${trainerCard()}${Citas.homeCard()}<div class="today-title row between"><h2>${date}</h2>${progress}</div>
-    <div class="weekstrip">${strip}</div>${focus}${session || nuDiet() || S.diary?.length || Nutricion.goalsOf(null).k ? dietCard() : ''}${list}`];
+    <button class="weekstrip" title="Ver calendario" data-a="goSub" data-p="calendario" aria-label="Abrir calendario. ${days.size} días entrenados esta semana">${strip}</button>${focus}${list}${session || nuDiet() || S.diary?.length || Nutricion.goalsOf(null).k ? dietCard() : ''}`];
 }
 let pMetric = 'dur', histN = 5;
 function pPerfil() {

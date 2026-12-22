@@ -1,8 +1,8 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
 const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', ...Panel.VIEWS };
 function trainerScreen() {
-  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, habla con quien te va a entrenar y sigue su rutina en FORJA.</p>'+
-    '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Quiero ser entrenador</button></div>'+
+  if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Encuentra entrenador</h2><p>Elige entre presencial y online, compara precios y habla con los entrenadores.</p>'+
+    '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Soy entrenador</button></div>'+
     '<p role="status" id="accountStatus">'+esc(accountMessage)+'</p></div></section>'];
   return [trainerViews[V.p], '<section id="trainers"><div class="skel" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></section>'];
 }
