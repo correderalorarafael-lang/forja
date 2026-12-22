@@ -996,7 +996,7 @@ small,.stats small,.wd small,.cobalt strong,.section-head small,.sh span,.today-
 <script src="nutricion.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 96; // súbelo junto con C en sw.js
+const VERSION = 97; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -1781,7 +1781,7 @@ function exList(k, excludeId = null) {
   const f = F[k], words = norm(f.q).split(/\s+/).filter(Boolean);
   const l = allEx().filter(e => {
     if (e.id === excludeId || (f.m && e.muscle !== f.m)) return false;
-    const search = norm([e.name,e.en,e.muscle,...(e.main || [])].join(' '));
+    const search = norm([e.name,e.en,e.aliases,e.muscle,...(e.main || [])].join(' '));
     return words.every(w => search.includes(w));
   }).sort((a,b) => {
     const direct = e => words.every(w => norm(e.name).includes(w));
@@ -1873,7 +1873,7 @@ function showStillFrames(video) {
 }
 function movement(e) {
   const file = 'img/azul/' + (e.imageId || e.id);
-  if (hasMotion(e)) return `<div class="movement"><video controls muted loop playsinline preload="none" ${playFrames?'autoplay':''} poster="${file}-0.jpg" src="${file}.mp4" aria-label="${esc(e.name)} · Repetición" onerror="showStillFrames(this)"></video></div>`;
+  if (hasMotion(e)) return `<div class="movement"><video controls muted loop playsinline preload="none" ${playFrames?'autoplay':''} poster="${file}-0.jpg" src="${motionURL(e)}" aria-label="${esc(e.name)} · Repetición" onerror="showStillFrames(this)"></video></div>`;
   return stillFrames(file,e.name);
 }
 function stillFrames(file,name) {

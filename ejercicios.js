@@ -1,6 +1,12 @@
 // Fotos en img/bN-0.jpg y bN-1.jpg (inicio y final): free-exercise-db, dominio público (Unlicense).
 // El orden fija los ids (b0, b1…) que guarda el historial: añade al final, nunca reordenes ni borres.
-const hasMotion = e => ['b1','b3','b38','b76'].includes(e.imageId || e.id);
+function hasMotion(e) {
+  const id = e.imageId || e.id;
+  return typeof id === 'string' && /^b[0-9]+$/.test(id) && LIB[Number(id.slice(1))]?.id === id;
+}
+function motionURL(e) {
+  return `img/azul/${e.imageId || e.id}.mp4?v=azul2`;
+}
 const E = (name, muscle, main, sec, how, tip) => ({ name, muscle, main, sec, how, tip });
 // Nombres en inglés (mismo orden): sirven para reconocer el historial exportado de otras apps.
 const EN = ['Bench Press (Barbell)', 'Bench Press (Dumbbell)', 'Incline Bench Press (Barbell)', 'Incline Bench Press (Dumbbell)',
@@ -394,11 +400,11 @@ const LIB = [
     'Abre despacio hasta notar el pecho estirado, sin llevar los codos más atrás del cuerpo.'],
     'Es muy fácil de controlar: ideal para terminar el entreno de pecho buscando buena contracción.'),
   E('Deltoides posterior en máquina', 'Hombros', ['Hombros (parte trasera)'], ['Espalda (parte media)', 'Trapecio'], [
-    'Siéntate mirando al respaldo de la máquina de aperturas, con el pecho apoyado.',
-    'Ajusta el asiento para que las asas queden a la altura de los hombros y agárralas con los brazos estirados delante.',
+    'Siéntate de frente a la máquina, con el pecho apoyado y los pies en el suelo.',
+    'Ajusta el asiento para que las empuñaduras horizontales queden a la altura de los hombros. Agárralas por encima, con las palmas hacia abajo.',
     'Abre los brazos hacia atrás, como dibujando un arco, hasta que queden en línea con el cuerpo.',
     'Vuelve despacio.'],
-    'Peso moderado y sin tirones; piensa en llevar las manos lejos, no en juntar los omóplatos.'),
+    'Mantén los codos ligeramente flexionados y el pecho apoyado durante todo el recorrido.'),
   E('Remo unilateral en polea', 'Espalda', ['Espalda (dorsales)', 'Espalda (parte media)'], ['Bíceps', 'Hombros (parte trasera)'], [
     'Siéntate en el remo de polea baja con un asa de una mano y los pies apoyados.',
     'Con la espalda recta, deja que el brazo se estire hacia delante notando la espalda estirada.',
@@ -529,7 +535,7 @@ LIB.push(
   { id: 'b92', img: true, variant: true, name: 'Pullover con mancuerna', en: 'Dumbbell Pullover', muscle: 'Espalda',
     main: ['Espalda (dorsales)'], sec: ['Bíceps'],
     how: ['Tumbado en un banco lleva la mancuerna detrás de la cabeza y vuelve sobre el pecho.'], tip: 'Mantén las costillas controladas.' },
-  { id: 'b93', img: true, variant: true, name: 'Remo en barra T', en: 'T Bar Row', muscle: 'Espalda',
+  { id: 'b93', img: true, variant: true, name: 'Remo en T con barra', aliases: 'Remo en barra T T-bar', en: 'T Bar Row', muscle: 'Espalda',
     main: ['Espalda (parte media)'], sec: ['Bíceps'],
     how: ['Inclina el tronco desde la cadera y tira de las asas hacia el abdomen.'], tip: 'Mantén la espalda estable durante el recorrido.' },
   { id: 'b94', img: true, variant: true, name: 'Remo con mancuernas en banco inclinado', en: 'Chest Supported Dumbbell Row', muscle: 'Espalda',
@@ -615,7 +621,7 @@ LIB.push(
     how: ['Inclina el tronco y extiende el codo con el brazo junto al costado.'], tip: 'Evita balancear la mancuerna.' },
   { id: 'b121', img: true, variant: true, name: 'Fondos en máquina de tríceps', en: 'Seated Dip Machine', muscle: 'Brazos',
     main: ['Tríceps'], sec: [],
-    how: ['Sentado empuja las asas hacia abajo hasta extender los brazos.'], tip: 'Mantén los hombros bajos.' },
+    how: ['Apoya la espalda y planta ambos pies en el suelo. Mantén los codos cerca del cuerpo.', 'Empuja las asas hacia abajo y vuelve con control, sin llevar los codos muy por detrás del torso.'], tip: 'Mantén los hombros bajos.' },
   { id: 'b122', img: true, variant: true, name: 'Flexiones diamante', en: 'Diamond Push Up', muscle: 'Brazos',
     main: ['Tríceps'], sec: [],
     how: ['Apoya las manos juntas bajo el pecho y flexiona los codos antes de empujar.'], tip: 'Separa un poco las manos si lo necesitas.' },
@@ -703,13 +709,17 @@ LIB.push(
   { id: 'b150', img: true, variant: true, name: 'Crunch inverso', en: 'Reverse Crunch', muscle: 'Core',
     main: ['Abdomen'], sec: ['Abdomen (oblicuos)'],
     how: ['Túmbate en un banco plano y sujeta el borde con ambas manos por detrás de la cabeza. Empieza con las piernas bajas.', 'Acerca las rodillas al pecho y despega ligeramente la pelvis del banco. Baja con control.'], tip: 'Evita tomar impulso.' },
-  { id: 'b151', img: true, variant: true, name: 'Crunch en máquina', en: 'Machine Crunch', muscle: 'Core',
+  { id: 'b151', img: true, variant: true, name: 'Crunch en máquina', aliases: 'Crunch abdominal', en: 'Machine Crunch', muscle: 'Core',
     main: ['Abdomen'], sec: ['Abdomen (oblicuos)'],
-    how: ['Apoya los codos en las almohadillas y sujeta las empuñaduras por encima de la cabeza.', 'Flexiona el tronco acercando las costillas a la pelvis y vuelve despacio.'], tip: 'Evita tirar con los brazos.' },
+    how: ['Ajusta el asiento y apoya los pies en el suelo. Coloca los codos sobre las almohadillas y sujeta las empuñaduras altas.', 'Flexiona el tronco acercando las costillas a la pelvis y vuelve despacio.'], tip: 'Evita tirar con los brazos.' },
   { id: 'b152', img: true, variant: true, name: 'Elevación de piernas tumbado', en: 'Lying Leg Raise', muscle: 'Core',
     main: ['Abdomen'], sec: ['Abdomen (oblicuos)'],
     how: ['Eleva las piernas y desciende hasta donde controles la posición de la pelvis.'], tip: 'Flexiona algo las rodillas si lo necesitas.' },
   { id: 'b153', img: true, variant: true, name: 'Giro de tronco en polea', en: 'Cable Woodchopper', muscle: 'Core',
     main: ['Abdomen'], sec: ['Abdomen (oblicuos)'],
-    how: ['Con ambas manos en el agarre mueve la polea en diagonal hacia la cadera opuesta.'], tip: 'Acompaña el giro con los pies.' }
+    how: ['Con ambas manos en el agarre mueve la polea en diagonal hacia la cadera opuesta.'], tip: 'Acompaña el giro con los pies.' },
+  { id: 'b154', img: true, variant: true, name: 'Remo en T con apoyo de pecho', en: 'Chest Supported T Bar Row', aliases: 'remo en punta máquina T-bar', muscle: 'Espalda',
+    main: ['Espalda (parte media)', 'Espalda (dorsales)'], sec: ['Bíceps', 'Hombros (parte trasera)'],
+    how: ['Coloca los pies en la plataforma y apoya el pecho en la almohadilla inclinada. Mira al suelo.', 'Elige las empuñaduras horizontales para el agarre cerrado o las diagonales para el abierto. Mantén el mismo agarre durante la serie. Lleva los codos hacia atrás y acerca las manos a las costillas.', 'Baja la palanca con control hasta extender los brazos.'],
+    tip: 'Mantén el pecho apoyado y los pies quietos durante toda la repetición.' }
 );

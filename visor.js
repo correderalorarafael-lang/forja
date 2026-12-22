@@ -29,6 +29,12 @@
     photo.hidden = clip;
     video.hidden = !clip;
     if (clip) {
+      video.onerror = () => {
+        if (!viewer.open) return;
+        video.hidden = true;
+        photo.src = link.href.replace(/\.mp4(?:\?.*)?$/, '-0.jpg');
+        photo.hidden = false;
+      };
       video.src = link.href;
       video.setAttribute('aria-label', link.getAttribute('aria-label'));
       video.play().catch(()=>{});
@@ -63,6 +69,7 @@
       closing = false;
       viewer.close();
       photo.removeAttribute('src');
+      video.onerror = null;
       video.pause();
       video.removeAttribute('src');
       video.load();
