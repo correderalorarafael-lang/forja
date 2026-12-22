@@ -1,10 +1,10 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
-const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', dashboard:'Mi panel' };
+const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', ...Panel.VIEWS };
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Un entrenador que sigue tu progreso de verdad</h2><p>Compara precios, habla con quien te va a entrenar y sigue su rutina en FORJA.</p>'+
     '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Quiero ser entrenador</button></div>'+
     '<p role="status" id="accountStatus">'+esc(accountMessage)+'</p></div></section>'];
-  return [trainerViews[V.p], '<section id="trainers"><p role="status">Cargando…</p></section>'];
+  return [trainerViews[V.p], '<section id="trainers"><div class="skel" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></section>'];
 }
 const priceText = cents => (cents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 function proButton(label,action,id='',main=false) {
@@ -198,69 +198,6 @@ function professionalPage(data) {
     ${own?proButton('Eliminar','removePost',post.id):''}</article>`).join('')}</div>`:(own?'<p class="muted">Sin publicaciones.</p>':'')}
     ${own?'':reportLink(p.id)}</div></div>`;
 }
-function dashboardPage(d) {
-  const num=n=>Number(n)||0, pct=(a,b)=>b?Math.round(a/b*100)+' %':'—';
-  const views=num(d.views?.now), before=num(d.views?.before);
-  const trend=before?Math.round((views-before)/before*100):null;
-  const now=new Date(), key=k=>`${k.getFullYear()}-${String(k.getMonth()+1).padStart(2,'0')}`;
-  const months=[...Array(6)].map((_,i)=>{const k=new Date(now.getFullYear(),now.getMonth()-5+i,1);const m=d.months.find(x=>x.month===key(k));
-    return {label:k.toLocaleDateString('es-ES',{month:'short'}).replace('.',''),cents:num(m?.cents),n:num(m?.n)};});
-  const month=months[5], top=Math.max(...months.map(m=>m.cents),1);
-  const total=d.clients.reduce((s,c)=>s+num(c.cents),0);
-  const tile=(v,l,extra='')=>`<div><b>${v}</b><small>${l}</small>${extra}</div>`;
-  const byDay=new Map(d.series.map(s=>[s.day,num(s.n)])), days=[...Array(30)].map((_,i)=>byDay.get(d.today-29+i)||0), peak=Math.max(...days,1);
-  const f=d.funnel||{}, steps=[['Visitas (30 días)',views],['Conversaciones',num(f.contacts)],['Solicitudes',num(f.requests)],['Clientes',num(f.hired)]];
-  const services=[...d.services].sort((a,b)=>b.hires-a.hires||b.asked-a.asked);
-  let price='';
-  if (d.ad && d.zone) {
-    const diff=Math.round((d.ad.cents-d.zone.cents)/d.zone.cents*100), place=d.location||'tu zona';
-    const tip=diff>15?'Estás por encima de la media: destaca en tu anuncio qué incluye tu servicio y tus resultados.':diff<-15?'Estás por debajo de la media: tienes margen para subir el precio si tus reseñas son buenas.':'Tu precio está en línea con la competencia.';
-    price=`<article class="card dash-price"><h3>Tu precio frente a la competencia</h3>
-      <div class="dash-compare"><div><small>Tu anuncio</small><b>${priceText(d.ad.cents)}</b></div><div><small>Media en ${esc(place)} (${num(d.zone.n)})</small><b>${priceText(Math.round(d.zone.cents))}</b></div></div>
-      <p class="dash-diff ${diff>15?'up':diff<-15?'down':''}">${diff>0?'+':''}${diff} % respecto a la media</p><p class="muted">${tip}</p></article>`;
-  } else price=`<article class="card dash-price"><h3>Tu precio frente a la competencia</h3><p class="muted">${d.ad?'Aún no hay suficientes entrenadores en tu zona para comparar.':'Publica un precio en tu anuncio para compararlo con tu zona.'}</p></article>`;
-  const empty=!views && !d.clients.length;
-  const shared=new Map((d.activity||[]).map(a=>{let ds=[];try{ds=JSON.parse(a.days)||[]}catch{}return [a.thread,ds.map(Number)];}));
-  const groups={well:[],worse:[],idle:[],none:[]};
-  for (const c of d.clients) {
-    const ds=shared.get(c.id);
-    if (!ds) { groups.none.push({c}); continue; }
-    const wk=ds.filter(x=>x>d.today-7&&x<=d.today).length, prev=ds.filter(x=>x>d.today-14&&x<=d.today-7).length;
-    const last=ds.length?Math.max(...ds):null, since=last==null?null:d.today-last;
-    const row={c,wk,prev,since};
-    if (since==null||since>=7) groups.idle.push(row);
-    else if (prev>wk) groups.worse.push(row); else groups.well.push(row);
-  }
-  const wrow=(r,note)=>`<button type="button" class="trainer-card dash-client" data-pro="thread" data-key="${esc(r.c.id)}"><span class="pro-text"><b>${esc(r.c.alias||'Cliente')}</b><small>${note}</small></span><span class="pro-chip">Escribir</span></button>`;
-  const dd=n=>n+(n===1?' día':' días');
-  const block=(title,list,note)=>list.length?`<h3>${title} · ${list.length}</h3>${list.map(r=>wrow(r,note(r))).join('')}`:'';
-  const summary=d.clients.length?`<h2>Resumen semanal</h2><article class="card dash-week">
-      ${groups.idle.length+groups.worse.length+groups.well.length?'':'<p class="muted">Ningún cliente comparte aún su actividad. Pídeles en el chat que activen «Compartir mi actividad».</p>'}
-      ${block('Sin entrenar',groups.idle,r=>r.since==null?'Sin entrenos en 4 semanas':'Último entreno hace '+dd(r.since))}
-      ${block('Entrenan menos',groups.worse,r=>`${dd(r.wk)} esta semana · ${dd(r.prev)} la anterior`)}
-      ${block('Van bien',groups.well,r=>`${dd(r.wk)} esta semana · ${dd(r.prev)} la anterior`)}
-      ${groups.none.length?`<p class="muted">Sin compartir actividad: ${groups.none.map(r=>esc(r.c.alias||'Cliente')).join(', ')}.</p>`:''}</article>`:'';
-  return `<div class="pro-stats dash-tiles">
-      ${tile(views,'Visitas · 30 días',trend==null?'':`<em class="${trend>=0?'up':'down'}">${trend>=0?'+':''}${trend} %</em>`)}
-      ${tile(num(f.contacts),'Conversaciones')}${tile(num(f.hired),'Clientes')}${tile(priceText(month.cents),'Ingresos este mes')}</div>
-    ${empty?`<div class="pro-empty">${uiIcon('user')}<b>Tu panel se llenará con tu actividad</b><p>Cuando los clientes vean tu anuncio, te escriban y acepten servicios, verás aquí tus visitas, clientes e ingresos.</p></div>`:''}
-    <article class="card"><h3>Visitas a tu anuncio</h3><div class="dash-spark" role="img" aria-label="${views} visitas en los últimos 30 días">${days.map(n=>`<i style="height:${Math.max(4,n/peak*100)}%"></i>`).join('')}</div>
-      <div class="row between"><small class="muted">Hace 30 días</small><small class="muted">Hoy</small></div></article>
-    <article class="card"><h3>Embudo de contratación</h3><ol class="dash-funnel">${steps.map(([l,v],i)=>`<li><span>${l}</span><b>${v}</b>${i?`<small>${pct(v,steps[i-1][1])}</small>`:''}<i style="width:${steps[0][1]||v?Math.max(3,v/Math.max(...steps.map(s=>s[1]),1)*100):0}%"></i></li>`).join('')}</ol>
-      <p class="muted">Conversión de conversación a cliente: <b>${pct(num(f.hired),num(f.contacts))}</b></p></article>
-    <article class="card"><h3>Ingresos por mes</h3><div class="dash-bars">${months.map(m=>`<div><small>${m.cents?Math.round(m.cents/100)+' €':''}</small><i style="height:${m.cents?Math.max(4,m.cents/top*100):0}%"></i><span>${m.label}</span></div>`).join('')}</div>
-      <p class="muted">Total con tus clientes: <b>${priceText(total)}</b></p></article>
-    ${summary}
-    <h2>Clientes</h2>
-    ${d.clients.map(c=>`<button type="button" class="trainer-card dash-client" data-pro="thread" data-key="${esc(c.id)}"><span class="pro-text"><b>${esc(c.alias||'Cliente')}</b>
-      <small>${num(c.hires)?num(c.hires)+(num(c.hires)===1?' servicio':' servicios')+' · '+priceText(num(c.cents)):'Sin contratar aún'}${c.last?' · '+new Date(c.last).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):''}</small></span>
-      ${num(c.pending)?`<span class="pro-chip dash-pending">${num(c.pending)} pendiente${num(c.pending)>1?'s':''}</span>`:''}${uiIcon('chevron')}</button>`).join('') || '<p class="muted">Aún no tienes clientes.</p>'}
-    ${services.length?`<h2>Tus servicios</h2>${services.map(s=>`<article class="card dash-service"><div class="row between"><b>${esc(s.title)}</b><strong class="pro-price-tag">${priceText(s.cents)}</strong></div>
-      <small class="muted">${num(s.asked)} solicitudes · ${num(s.hires)} contratados · ${pct(num(s.hires),num(s.asked))} · ${priceText(num(s.hires)*s.cents)}${s.active?'':' · retirado'}</small></article>`).join('')}`:''}
-    ${price}
-    <article class="card"><h3>Valoración</h3><p>${num(d.rating?.n)?`<b>${num(d.rating.avg).toFixed(1).replace('.',',')} / 5</b> en ${num(d.rating.n)} reseña${num(d.rating.n)>1?'s':''}`:'Aún sin reseñas. Pide a tus clientes que te valoren tras el servicio.'}</p></article>
-    <p class="muted">Ingresos estimados a partir de solicitudes aceptadas; el pago aún se hace directamente con el cliente.</p>`;
-}
 function reportLink(id) {
   return `<a href="mailto:forja.entrena.soporte@gmail.com?subject=Revisar%20${encodeURIComponent(id)}">Informar de un problema</a>`;
 }
@@ -273,7 +210,7 @@ function routineCard(m,data) {
   let r; try { r=JSON.parse(m.payload); } catch { return ''; }
   if (!r || !Array.isArray(r.items)) return '';
   return `<div class="chat-routine"><b>${uiIcon('star')} ${esc(r.name)}</b>
-    <ul>${r.items.map(i=>`<li><span>${esc(i.name)}</span><small>${num(i.sets)} series${i.ss?' · '+esc(i.ss):''}</small></li>`).join('')}</ul>
+    <ul>${r.items.map((i,k)=>`<li><span>${esc(i.name)}</span><small>${num(i.sets)} series${i.reps?' × '+esc(i.reps):''}${i.rest?' · '+restTxt(num(i.rest)):''}${i.ss?' · Superserie '+ssLetter(r.items,k):''}</small>${i.note?`<em>${esc(i.note)}</em>`:''}</li>`).join('')}</ul>
     ${data.pro?'':proButton('Añadir a mis rutinas','addRoutine',m.id,true)}</div>`;
 }
 function nutritionCard(m,data) {
@@ -366,7 +303,7 @@ async function mountTrainers() {
     if (!active() || seq!==revision) return;
     const box = root.querySelector('#bubbles');
     const bottom = box.scrollHeight-box.scrollTop-box.clientHeight<60;
-    if (JSON.stringify(data?.messages)!==JSON.stringify(updated.messages)) box.innerHTML = bubbles(updated);
+    if (JSON.stringify(data?.messages)!==JSON.stringify(updated.messages)) { box.innerHTML = bubbles(updated); if (data?.messages.length && updated.messages.at(-1)?.id!==data.messages.at(-1)?.id) Motion.bubble(box.lastElementChild); }
     data = updated;
     if (scroll || bottom) box.scrollTop = box.scrollHeight;
   }
@@ -507,14 +444,15 @@ async function mountTrainers() {
   }
   async function load() {
     clearTimeout(chatTimer);
-    root.innerHTML = '<div role="alert"></div><div id="proBody">Cargando…</div>';
+    root.innerHTML = '<div role="alert"></div><div id="proBody"><div class="skel" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></div>';
     const body = root.querySelector('#proBody');
     if (view.p==='thread') {
-      body.innerHTML = '<div class="chat-wrap"><div id="bubbles" role="log"></div>'+'<div id="chatDock"></div></div>'+
+      body.innerHTML = '<div class="chat-wrap"><div id="citaStrip" class="w-strip" hidden></div><div id="bubbles" role="log"></div>'+'<div id="chatDock"></div></div>'+
         '<div class="row between">'+reportLink(id)+proButton('Bloquear','block')+'</div>';
       await refresh(true);
       root.querySelector('#chatDock').innerHTML=(data.pro?plusMenu():'')+chatBar(data.pro);
       $('#title').textContent = data.name;
+      Citas.thread();
       if (!data.pro && data.messages.some(m=>m.status==='accepted')) {
         body.insertAdjacentHTML('beforeend',proButton('Ver perfil y dejar una reseña','professional',data.trainer,true));
       }
@@ -526,14 +464,14 @@ async function mountTrainers() {
       chatTimer=setTimeout(poll,7000);
     } else if (view.p==='trainers' || view.p==='messages') {
       data = await api('directory');
-      if (view.p==='messages') body.innerHTML=trainerList(data,true);
+      if (view.p==='messages') body.innerHTML=Citas.homeCard()+trainerList(data,true);
       else {
         displayDirectory();
 
       }
       $('#view').scrollTop = view.scroll || 0;
-    } else if (view.p==='dashboard') {
-      body.innerHTML = dashboardPage(await api('dashboard'));
+    } else if (Object.hasOwn(Panel.VIEWS,view.p)) {
+      try { await Panel.mount(body, api); } catch (e) { if (body.querySelector('.skel')) body.innerHTML = ''; throw e; }
     } else if (view.p==='alta') {
       const {mine}=await api('directory'); // con anuncio ya creado no se empieza de cero
       if (mine) { V={p:'professional',tab:view.tab,root:view.root,id:mine}; return render(); }
@@ -551,6 +489,7 @@ async function mountTrainers() {
         view.welcome=false;
       }
     }
+    if (Motion.pending && active()) Motion.enter(body);
   }
   async function run(fn) {
     if (busy || !active()) return;
@@ -709,7 +648,7 @@ async function mountTrainers() {
       if (action==='nutrition') { $('#chatMenu').hidden=true; const f=$('#nutriForm'); f.hidden=false; f.elements.name.focus(); return; }
       if (action==='sendRoutine') {
         const r=S.routines.find(x=>x.id===key); if (!r) return;
-        const items=r.items.map(i=>{const e=ex(i.exId); return {exId:i.exId,name:e.name,muscle:e.muscle||'',sets:Number(i.sets)||1,...(i.ss?{ss:String(i.ss)}:{})};});
+        const items=r.items.map(i=>{const e=ex(i.exId); return {exId:i.exId,name:e.name,muscle:e.muscle||'',sets:Number(i.sets)||1,...(i.ss?{ss:String(i.ss)}:{}),...(i.reps?{reps:String(i.reps).slice(0,20)}:{}),...(num(i.rest)>0?{rest:Math.min(900,Math.round(num(i.rest)))}:{}),...(i.note?{note:String(i.note).slice(0,200)}:{})};});
         await api('send',{body:r.name,key:crypto.randomUUID(),attach:{kind:'routine',name:r.name,items}});
         $('#chatMenu').hidden=true;
         await refresh(true);
@@ -729,7 +668,8 @@ async function mountTrainers() {
             const same=allEx().find(e=>e.name.toLowerCase()===i.name.toLowerCase());
             if (same) id=same.id; else { id='c'+uid(); S.custom.push({id,name:i.name,muscle:i.muscle||'Core'}); }
           }
-          return {exId:id,sets:i.sets,...(i.ss?{ss:i.ss}:{})};
+          if (i.note && !S.notes[id]) S.notes[id]=String(i.note);
+          return {exId:id,sets:i.sets,...(i.reps?{reps:String(i.reps)}:{}),...(num(i.rest)?{rest:Math.min(600,num(i.rest))}:{}),...(i.ss?{ss:i.ss}:{})};
         });
         S.routines.push({id:uid(),name:r.name,items,u:Date.now()});
         save(); toast('Rutina añadida a Entreno');
@@ -773,6 +713,7 @@ const isTrainerAcct = () => !!acct && localStorage.getItem('forja-isTrainer') ==
 const trainerMode = () => isTrainerAcct() && localStorage.getItem('forja-modo') !== 'atleta';
 async function checkTrainer() {
   const session = acct;
+  Citas.check();
   if (!session) { localStorage.removeItem('forja-isTrainer'); trainerPending = 0; return; }
   try {
     const r = await accountFetch('/entrenadores', {method:'POST', headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'}, body:JSON.stringify({action:'dashboard'})});
@@ -791,6 +732,8 @@ function trainerNav() {
   if (!b) return;
   const on = trainerMode();
   b.lastChild.textContent = 'Entrenadores';
+  document.body.classList.toggle('desk', on);
+  if (on) Panel.tools();
   document.querySelectorAll('nav [data-t]').forEach(x => x.hidden = !on);
   ['inicio','entreno','nutricion','trainers'].forEach(t => { document.querySelector(`nav [data-tab="${t}"]`).hidden = on; });
   document.querySelector('nav [data-t="dashboard"]')?.classList.toggle('dot', on && trainerPending > 0);
