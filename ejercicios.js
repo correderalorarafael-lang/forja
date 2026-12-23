@@ -654,7 +654,7 @@ LIB.push(
     how: ['Da un paso lateral y desplaza la cadera hacia la pierna que flexionas.'], tip: 'Mantén el otro pie apoyado.' },
   { id: 'b132', img: true, variant: true, name: 'Prensa horizontal en máquina', en: 'Horizontal Leg Press', muscle: 'Piernas',
     main: ['Cuádriceps'], sec: ['Glúteos'],
-    how: ['Ajusta el respaldo y empuja la plataforma alejándola del cuerpo.'], tip: 'Evita despegar la pelvis.' },
+    how: ['Ajusta el respaldo y apoya ambos pies en la plataforma fija. Al empujar, el asiento se desplaza por las guías.'], tip: 'Evita despegar la pelvis.' },
   { id: 'b133', img: true, variant: true, name: 'Peso muerto rumano con mancuernas', en: 'Dumbbell Romanian Deadlift', muscle: 'Piernas',
     main: ['Isquiotibiales (parte trasera del muslo)'], sec: ['Glúteos'],
     how: ['Lleva la cadera atrás mientras deslizas las mancuernas junto a las piernas.'], tip: 'Mantén una ligera flexión de rodillas.' },
