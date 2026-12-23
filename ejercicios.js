@@ -8,7 +8,7 @@ function hasMotion(e) {
 }
 function motionURL(e) {
   const id = e.imageId || e.id;
-  return `img/azul/${id}.mp4?v=${id === 'b59' ? 'prensaHD1' : id === 'b155' ? 'azul4' : 'azul3'}`;
+  return `img/azul/${id}.mp4?v=${id === 'b59' ? 'prensaHD2' : id === 'b155' ? 'azul4' : 'azul3'}`;
 }
 const E = (name, muscle, main, sec, how, tip) => ({ name, muscle, main, sec, how, tip });
 // Nombres en inglés (mismo orden): sirven para reconocer el historial exportado de otras apps.
