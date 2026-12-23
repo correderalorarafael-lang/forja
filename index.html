@@ -1253,6 +1253,39 @@ body.kb:has(.work-summary) #rest.show .rnext{display:none}
  .excard .set input{font-size:16px}
  .work-summary .stats b{font-size:18px}
 }
+/* Rutinas */
+.program .folder{background:none;border:0;padding:0;margin:20px 0}
+.program .fhead{min-width:0;overflow-wrap:anywhere;flex-wrap:wrap;font-size:15px;letter-spacing:normal}
+.program .fhead[aria-expanded=true]>.ui-icon{transform:rotate(90deg)}
+.program-active{color:var(--mut);font-size:12px;font-weight:450;margin-left:6px}
+.program-head,.program-actions,.program-tools,.program-row,.program-pick{display:flex;align-items:center}
+.program-head,.program-actions{gap:10px;margin-bottom:12px}
+.program-head button,.program-actions button,.program-tools button,.program-play,.program-preview button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:none;border:0;color:var(--txt);font-size:14px;font-weight:550;padding:0}
+.program-head button,.program-actions button{flex:1;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.program .ui-icon{width:17px;height:17px;flex-shrink:0}
+.program-focus{margin:28px 0}
+.program-focus h2{font-size:22px;letter-spacing:-.4px}
+.program-focus p{color:var(--mut);line-height:1.55}
+.program-entry{border-bottom:1px solid var(--line);scroll-margin:10px 0 84px}
+.program-row{min-height:82px}
+.program-pick{text-align:left;gap:14px;color:var(--txt);border:none;background:none;flex:1;min-width:0;padding:14px 0}
+.program-pick b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere;margin-bottom:4px;font-weight:600;letter-spacing:-.3px}
+.program-pick small,.program-preview small{color:var(--mut);font-size:13px;font-weight:400;text-transform:none;letter-spacing:normal;white-space:nowrap}
+.program-day{display:grid;place-items:center;flex:none;width:40px;height:36px;border-radius:10px;font-size:13px;font-weight:550;color:var(--mut)}
+.program-play{width:44px;color:var(--mut)}
+.program .dots{flex:none;color:var(--mut)}
+.program .upcoming .program-day{color:#3156cb;background:#e1e9ff}
+.dark .program .upcoming .program-day{color:#a7bcff;background:#1b2846}
+.program .upcoming .program-play{color:#486cef}
+.dark .program .upcoming .program-play{color:#a7bcff}
+.program-preview{margin:0 12px 10px 54px}
+.program-preview ul{list-style:none;padding:0;margin:0}
+.program-preview li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;padding:5px 0}
+.program-preview li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.program-preview button{font-size:13px}
+.program-tools{flex-wrap:wrap;justify-content:space-between;margin-top:16px;gap:4px 12px}
+.program-tools button{color:var(--mut);font-size:13px;font-weight:450}
+@media(max-width:365px){.program-head button,.program-actions button{font-size:13px}.program-pick{gap:7px}.program-pick small{font-size:12px}.program-preview{margin-left:0}}
 </style>
 </head>
 <body>
@@ -1568,38 +1601,54 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 // --- páginas ---
 /* Primer paso en Rutinas cuando aún no hay ninguna. */
 function planStart() {
-  return `<section class="card plan-start"><h2>Crea tu primera rutina</h2><p class="muted">Te proponemos un plan semanal en 3 preguntas o puedes crear el tuyo.</p>
-    <button class="btn wide" data-plan="open">Hazme un plan</button>
-    <button class="btn ghost wide" data-a="newRoutine">Crear mi propia rutina</button></section>`;
+  return `<section class="program-focus"><h2>Crea tu primera rutina</h2>
+    <p>Responde a tres preguntas para preparar tu plan semanal o crea tu rutina desde cero.</p>
+    <div class="program-actions"><button data-plan="open">Hazme un plan</button>
+    <button data-a="newRoutine">Crear rutina</button></div></section>`;
 }
 function pEntreno() {
   const a = S.active;
   if (!a) {
+    const activeList = pool();
+    const suggested = nextRoutine()?.r;
     const rCard = r => {
-      const day = dayOf(r), today = day === todayIdx() && pool().some(x=>x.id===r.id);
-      const short = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][day];
-      const title = routineTitle(r);
-      return `<div class="routine-line">
-        <button class="routine-link" data-a="viewRoutine" data-id="${r.id}" aria-label="Ver ${esc(r.name)}">
-          <span class="routine-day ${today?'due':''}">${short || uiIcon('weight')}</span>
-          <span><b>${esc(title)}</b><small>${r.items.length} ejercicio${r.items.length===1?'':'s'} · ${r.items.reduce((t,it)=>t+Number(it.sets),0)} series</small></span>
-        </button>
-        <button class="run-routine" data-a="startRoutine" data-id="${r.id}" title="Empezar rutina" aria-label="Empezar ${esc(r.name)}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 4a1.5 1.5 0 0 1 2.3-1.3l10 6a1.5 1.5 0 0 1 0 2.6l-10 6A1.5 1.5 0 0 1 5 16Z"/></svg></button>
-        <button class="icon dots" data-a="routineMenu" data-id="${r.id}" aria-label="Opciones de ${esc(r.name)}">⋮</button>
+      const day = dayOf(r), today = day === todayIdx() && activeList.includes(r);
+      const when = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][day];
+      const id = esc(r.id), title = esc(routineTitle(r)), count = r.items.length;
+      const sets = r.items.reduce((t,it) => t + Number(it.sets), 0);
+      const summary = `${count} ejercicio${count === 1 ? '' : 's'} · ${sets} serie${sets === 1 ? '' : 's'}`;
+      const menu = `<button class="icon dots" data-a="routineMenu" data-id="${id}" aria-label="Opciones de ${esc(r.name)}">⋮</button>`;
+      const open = V.rsel === r.id;
+      const next = suggested === r;
+      return `<div class="program-entry${next ? ' upcoming' : ''}">
+        <div class="program-row">
+          <button class="program-pick" data-a="rsel" data-id="${id}" aria-expanded="${open}">
+            <span class="program-day">${today ? 'Hoy' : when?.slice(0,3) || (next ? 'Sig.' : uiIcon('weight'))}</span>
+            <span><b>${title}</b><small>${summary}</small></span>
+          </button>
+          <button class="program-play" data-a="startRoutine" data-id="${id}" aria-label="Empezar ${esc(r.name)}">${uiIcon('play')}</button>${menu}
+        </div>
+        ${open ? `<div class="program-preview">
+          ${count ? `<ul>${r.items.slice(0,3).map(it => `<li><span>${esc(ex(it.exId).name)}</span><small>${Number(it.sets)} ${Number(it.sets) === 1 ? 'serie' : 'series'}</small></li>`).join('')}</ul>` : '<p>Aún no tiene ejercicios.</p>'}
+          <button data-a="viewRoutine" data-id="${id}">Ver rutina completa ${uiIcon('chevron')}</button>
+        </div>` : ''}
       </div>`;
     };
     const loose = S.routines.filter(r => !S.folders.some(f => f.id === r.folder));
-    return ['Rutinas', `
-      ${S.routines.length ? `<div class="section-head"><h2>Mis rutinas</h2><button class="btn sm ghost" data-a="newRoutine">${uiIcon('add')} Nueva</button></div>` : planStart()}
-      ${[...S.folders].sort((x, y) => !!y.on - !!x.on).map(f => { const rs = S.routines.filter(r => r.folder === f.id).sort((x, y) => (dayOf(x) + 8) % 8 - (dayOf(y) + 8) % 8); return `<div class="folder ${f.on ? 'isOn' : ''} ${fresh === `folder:${f.id}` ? 'fresh' : ''}">
-        <div class="row between"><button class="fhead" data-a="folderToggle" data-id="${f.id}" aria-expanded="${!f.closed}">${f.closed ? '▸' : '▾'} ${esc(f.name)} <small>(${rs.length})</small>${f.on ? ` <span class="onbadge">${uiIcon('star')} Activo</span>` : ''}</button>
-          <button class="icon dots" data-a="folderMenu" data-id="${f.id}" aria-label="Opciones de la carpeta">⋮</button></div>
-        ${f.closed ? '' : rs.map(rCard).join('') || '<p class="muted">Carpeta vacía. Mueve rutinas aquí desde su menú ⋮.</p>'}</div>`; }).join('')}
+    return ['Rutinas', `<div class="program">
+      ${S.routines.length ? `<div class="program-head"><button data-a="startEmpty">${uiIcon('play')} Entreno libre</button><button data-a="newRoutine">${uiIcon('add')} Nueva rutina</button></div>` : planStart()}
+      ${[...S.folders].sort((x, y) => !!y.on - !!x.on).map(f => {
+        const rs = S.routines.filter(r => r.folder === f.id).sort((x, y) => (dayOf(x) + 8) % 8 - (dayOf(y) + 8) % 8);
+        return `<div class="folder ${f.on ? 'isOn' : ''} ${fresh === `folder:${f.id}` ? 'fresh' : ''}">
+        <div class="row between"><button class="fhead" data-a="folderToggle" data-id="${esc(f.id)}" aria-expanded="${!f.closed}">${uiIcon('chevron')} ${esc(f.name)} <small>(${rs.length})</small>${f.on ? ` <span class="program-active">Activo</span>` : ''}</button>
+          <button class="icon dots" data-a="folderMenu" data-id="${esc(f.id)}" aria-label="Opciones de la carpeta">⋮</button></div>
+        ${f.closed ? '' : rs.map(rCard).join('') || '<p class="muted">Carpeta vacía. Mueve rutinas aquí desde su menú ⋮.</p>'}</div>`;
+      }).join('')}
       ${loose.length ? (S.folders.length ? `<div class="fhead">Sin carpeta <small>(${loose.length})</small></div>` : '') + loose.map(rCard).join('') : ''}
-      ${S.routines.length ? '<button class="btn ghost wide" data-plan="open">Crear otro plan</button>' : ''}
-      <button class="btn free-session wide" data-a="startEmpty">${uiIcon('play')} Entrenar sin rutina</button>
-        <div class="quick-actions routine-tools"><button class="tile" data-a="importStart">${uiIcon('down')}<span>Importar</span></button><button class="tile" data-a="newFolder">${uiIcon('folder')}<span>Nueva carpeta</span></button></div>`];
+      <div class="program-tools">${S.routines.length ? `<button data-plan="open">${uiIcon('calendar')} Crear otro plan</button>` : `<button data-a="startEmpty">${uiIcon('play')} Entreno libre</button>`}
+        <button data-a="newFolder">${uiIcon('folder')} Nueva carpeta</button><button data-a="importStart">${uiIcon('down')} Importar</button></div></div>`];
   }
+
   return ['Entreno', `
     <section class="work-summary">
       <div class="row between"><textarea class="title-in" data-w="name" rows="2" enterkeyhint="done" aria-label="Nombre del entreno">${esc(a.name)}</textarea>
@@ -3350,6 +3399,11 @@ const A = {
   },
   calMove: d => { calM = new Date(calM.getFullYear(), calM.getMonth() + +d.d, 1); smooth(render); },
   newFolder: async () => { if (await newFolder()) smooth(render); },
+  rsel: d => {
+    V.rsel = V.rsel === d.id ? null : d.id;
+    smooth(render);
+    $('.program-entry:has(.program-preview)')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'instant' : 'smooth' });
+  },
   folderToggle: d => { const f = S.folders.find(x => x.id === d.id); f.closed = !f.closed; f.u = Date.now(); save(); smooth(render); },
   folderMenu: d => { const f = S.folders.find(x => x.id === d.id), a = `data-id="${d.id}"`;
     openMenu(f.name, mItem(f.on ? 'x' : 'star', f.on ? 'Dejar de usar como programa activo' : 'Usar como programa activo', 'fActive', a) + mItem('edit', 'Renombrar carpeta', 'fRename', a) + mItem('trash', 'Eliminar carpeta', 'fDel', a, 'danger')); },
