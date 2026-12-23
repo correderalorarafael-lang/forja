@@ -1,6 +1,6 @@
 // La app (HTML/JS) se pide siempre a internet y solo se usa la copia guardada sin conexión;
 // las fotos de ejercicios se sirven desde la copia (no cambian). Cambia C en cada versión.
-const C = 'forja-v103-prensaHD2';
+const C = 'forja-v103-fotos';
 const SHELL = ['./', 'index.html', 'ejercicios.js', 'motion.js', 'panel.js', 'citas.js', 'entrenadores.js', 'manifest.json', 'equivalencias.webp', 'brasa.svg', 'brasa-dark.svg', 'icon.svg', 'icon-512.png', 'icon-192.png', 'apple-touch-icon.png'];
 SHELL.push('guia.html', 'visor.js', 'recetas.js', 'alimentos.js', 'nutricion.js', 'semana.js', 'plan.js', 'bienvenida.js', 'privacidad.html');
 self.addEventListener('install', e => {

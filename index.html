@@ -433,8 +433,9 @@ nav button.on:before{content:"";position:absolute;top:0;left:calc(50% - 13px);wi
 @media(max-width:360px){header,main{padding-inline:14px}.cobalt{padding:16px}.cobalt h2{font-size:24px}.weekly-ring b{min-width:58px;font-size:16px}}
 .thumb.azul{border-radius:11px;background:white;object-fit:contain}
 .exercise-photos{background:white;border:1px solid var(--line);border-radius:18px;padding:8px;margin:6px 0 14px}
-.exercise-photos .angles{display:flex;justify-content:center;align-items:center;min-height:145px}
-.angles a{width:50%;max-width:38dvh}
+.angles{display:flex;justify-content:center;align-items:center;min-height:145px}
+.angles a{width:50%;max-width:38dvh;text-align:center;text-decoration:none;background:white}
+.angles a span{display:block;color:#485365;font-size:13px;font-weight:550;padding:0 0 9px}
 .angles img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .angles a:only-child{width:100%}
 .phase-buttons{display:flex;gap:3px;background:#eef2fa;border-radius:13px;padding:4px}
@@ -2241,16 +2242,6 @@ let playFrames = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 function motionControl() {
   return `<button class="motion-control" data-a="motion" aria-label="${playFrames?'Pausar imágenes':'Alternar imágenes'}">${uiIcon(playFrames?'pause':'play')}</button>`;
 }
-function showStillFrames(video) {
-  const box = video.parentElement;
-  if (!box) return;
-  box.outerHTML = stillFrames(video.poster.slice(0,-6), video.getAttribute('aria-label'));
-}
-function movement(e) {
-  const file = 'img/azul/' + (e.imageId || e.id);
-  if (hasMotion(e)) return `<div class="movement"><video controls muted loop playsinline preload="none" ${playFrames?'autoplay':''} poster="${file}-0.jpg" src="${motionURL(e)}" aria-label="${esc(e.name)} · Repetición" onerror="showStillFrames(this)"></video></div>`;
-  return stillFrames(file,e.name);
-}
 function stillFrames(file,name) {
   return `<div class="movement" data-frames><a data-photo href="${file}-0.jpg"><img src="${file}-0.jpg" alt="${esc(name)} · Inicio"></a><a data-photo href="${file}-1.jpg" hidden><img src="${file}-1.jpg" alt="${esc(name)} · Final"></a>${motionControl()}</div>`;
 }
@@ -2261,15 +2252,21 @@ setInterval(()=>{
     box.querySelectorAll('a').forEach(a=>a.hidden=!a.hidden);
   });
 },1800);
+function movement(e,phase='both') {
+  const file = 'img/azul/' + (e.imageId || e.id);
+  if (phase === 'auto') return stillFrames(file,e.name);
+  const photos = ['Inicio','Final'].map((label,i) => {
+    if (phase !== 'both' && phase !== String(i)) return '';
+    const url = `${file}-${i}.jpg`;
+    return `<a href="${url}" data-photo><img src="${url}" alt="${esc(e.name)} · ${label}"><span aria-hidden="true">${label}</span></a>`;
+  }).join('');
+  return `<div class="angles">${photos}</div>`;
+}
 function exerciseVisual(e) {
   if (!illustrated(e)) return '';
-  const phase = ['both','0','1'].includes(V.phase) ? V.phase : 'auto';
-  const modes = [['auto',hasMotion(e)?'Vídeo':'Auto'], ['both','Comparar'], ['0','Inicio'], ['1','Final']];
-  const photos = [0,1].filter(i => phase === 'both' || phase === String(i)).map(i => {
-    const url = `img/azul/${e.imageId || e.id}-${i}.jpg`;
-    return `<a href="${url}" data-photo><img src="${url}" alt="${esc(e.name)} · ${i ? 'Final' : 'Inicio'}"></a>`;
-  }).join('');
-  return `<section class="exercise-photos">${phase === "auto" ? movement(e) : `<div class="angles">${photos}</div>`}
+  const phase = ['auto','0','1'].includes(V.phase) ? V.phase : 'both';
+  const modes = [['both','Comparar'], ['0','Inicio'], ['1','Final'], ['auto','Auto']];
+  return `<section class="exercise-photos">${movement(e,phase)}
     <div class="phase-buttons" role="group" aria-label="Vista del ejercicio">${modes.map(([key,label])=>`<button data-a="showPhase" data-phase="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</div></section>`;
 }
 function pEjercicio() {
