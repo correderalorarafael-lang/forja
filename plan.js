@@ -11,10 +11,10 @@ const Plan = (() => {
   const SPLIT = {1:['A'], 2:['A', 'B'], 3:['A', 'B', 'C'], 4:['T1', 'P1', 'T2', 'P2'], 5:['E', 'Ti', 'P1', 'T2', 'P2'], 6:['E', 'Ti', 'P1', 'E', 'Ti', 'P2']};
   const SPLIT_NONE = {5:['T1', 'P1', 'T2', 'P2', 'A'], 6:['T1', 'P1', 'T2', 'P2', 'T1', 'P1']};
   const EX = {
-    gym:{A:[39, 6, 10, 20, 44, 51], B:[133, 83, 13, 21, 42, 52], C:[38, 1, 14, 140, 28, 118], T1:[6, 10, 20, 13, 28, 118], T2:[83, 14, 74, 21, 29, 32],
-      P1:[39, 133, 42, 44, 47, 51], P2:[38, 140, 43, 49, 48, 151], E:[6, 20, 83, 21, 118], Ti:[10, 13, 25, 28, 29]},
-    db:{A:[123, 77, 12, 19, 138, 51], B:[133, 79, 12, 130, 21, 147], C:[129, 77, 12, 19, 28, 73], T1:[77, 12, 19, 24, 28, 73], T2:[79, 12, 21, 24, 29, 73],
-      P1:[123, 133, 129, 138, 145, 51], P2:[130, 133, 139, 123, 145, 147], E:[77, 19, 79, 21, 73], Ti:[12, 24, 28, 29, 148]},
+    gym:{A:[39, 6, 10, 20, 44, 25, 51], B:[133, 83, 13, 21, 42, 52], C:[38, 1, 14, 140, 28, 118, 21], T1:[6, 10, 20, 13, 21, 28, 118], T2:[83, 14, 74, 21, 25, 29, 32],
+      P1:[39, 133, 42, 44, 47, 51], P2:[38, 140, 43, 49, 48, 151], E:[6, 83, 20, 21, 118], Ti:[10, 13, 25, 28, 29]},
+    db:{A:[123, 77, 12, 19, 138, 24, 51], B:[133, 79, 12, 130, 21, 147], C:[129, 77, 12, 19, 28, 73, 21], T1:[77, 12, 19, 21, 24, 28, 73], T2:[79, 12, 21, 24, 29, 73],
+      P1:[123, 133, 138, 129, 145, 51], P2:[130, 139, 133, 123, 145, 147], E:[77, 19, 79, 21, 73], Ti:[12, 24, 28, 29, 148]},
     none:{A:[125, 79, 138, 148, 146], B:[129, 103, 139, 81, 147], C:[131, 79, 136, 148, 150], T1:[79, 103, 148, 147, 150], T2:[81, 103, 148, 146, 152],
       P1:[125, 138, 129, 145, 146], P2:[131, 139, 136, 145, 150]}
   };
@@ -25,13 +25,16 @@ const Plan = (() => {
   const HURT = {knee:'Rodilla', back:'Espalda baja', shoulder:'Hombro'};
   const AVOID = {knee:[38, 39, 42, 81, 123, 125, 129, 130, 131], back:[12, 38, 51, 52, 130, 133, 147, 150, 151, 152], shoulder:[1, 19, 20, 21, 77, 83, 103], new:[1, 38, 103, 130, 133]};
   const SWAP = {gym:[140, 39, 6, 44, 14, 10, 49, 28, 118, 47], db:[138, 123, 79, 12, 28, 145, 148, 29], none:[138, 79, 148, 125, 145, 139, 146]};
+  // Orden de la sesión: primero los que mueven varias articulaciones, luego los aislados y al final el abdomen de aguantar.
+  const ONE = [4, 5, 21, 24, 28, 29, 30, 32, 42, 43, 44, 47, 48, 49, 52, 73, 118, 136, 145, 150, 151, 152], HOLD = [51, 146, 147, 148], turn = k => HOLD.includes(k) ? 2 : ONE.includes(k) ? 1 : 0;
   function adapt(list, place, level, hurts) {
     const bad = new Set([...hurts, level].flatMap(k => AVOID[k] || [])), out = [];
     list.forEach((k, i) => {
       const n = bad.has(k) ? SWAP[place].find(x => !bad.has(x) && !out.includes(x) && !list.includes(x)) : k;
       if (n) out.push(n);
     });
-    return level === 'new' ? out.slice(0, 5) : out;
+    const sorted = out.map((k, i) => [turn(k), i, k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+    return level === 'new' ? sorted.slice(0, 5) : sorted;
   }
 
   /* days: índices de la semana, 0 = lunes. Devuelve las rutinas sin guardar. */
@@ -42,7 +45,8 @@ const Plan = (() => {
     return list.map((d, i) => ({
       name: `${DAY[d]} · ${NAME[split[i]]}`,
       items: adapt(EX[place][split[i]], place, level, hurts).map(k => ex('b' + k)).filter(Boolean)
-        .map((e, j) => ({exId:e.id, sets:level === 'new' ? 2 : level === 'pro' && j < 2 ? 4 : 3, reps:/\(segundos\)/.test(e.name) ? (level === 'new' ? '15-30' : '30-45') : g.reps, rest:g.rest}))
+        .map((e, j) => ({exId:e.id, sets:level === 'new' || (n > 4 && ONE.includes(+e.id.slice(1))) ? 2 : level === 'pro' && !j ? 4 : 3, // con 5 o 6 días, los aislados llevan 2: ya se repiten
+          reps:/\(segundos\)/.test(e.name) ? (level === 'new' ? '15-30' : '30-45') : g.reps, rest:g.rest}))
     }));
   }
 

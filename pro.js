@@ -121,6 +121,12 @@ const Pro = (() => {
       <details><summary>Ver los días</summary><ul>${p.sesiones.map((x, i) => `<li><span>${day(x.t)}${i ? '' : ' · mejor marca'}</span><b>${mark(p.ex, x)}</b></li>`).join('')}</ul></details>
       <div class="pr-two"><button class="btn ghost" data-a="openEx" data-id="${p.ex}">Ver ejercicio</button><button class="btn ghost" data-a="proHide" data-id="${p.ex}" data-t="${p.marca.t}">No avisar</button></div></article>`;
   }
+  // Muchos ejercicios parados a la vez, o más de cuatro meses con los mismos: se propone otra rutina, nunca se cambia sola.
+  function renew(r) {
+    if (!r) return '';
+    const why = r.parados ? `${r.parados} de los ${r.de} ejercicios que podemos comparar llevan semanas sin mejorar` : '', long = r.meses ? `llevas más de ${plural(r.meses, 'mes', 'meses')} con casi los mismos ejercicios` : '', t = [why, long].filter(Boolean).join(', y ');
+    return `<section class="pr-sec"><h2>Puede ser buen momento para cambiar de rutina</h2><p>${t[0].toUpperCase() + t.slice(1)}. Te hacemos otra con ejercicios distintos; la de ahora no se borra.</p><button class="btn wide" data-a="proRenew">Hacer una rutina nueva</button></section>`;
+  }
   function informe() {
     const span = SPAN.some(x => x[0] === V.dias) ? V.dias : 28, r = ask('informe', '/pro/informe', { dias: span, zona: new Date().getTimezoneOffset() }), title = 'Tu informe', alt = ['Ver mi progreso', 'data-a="goSub" data-p="stats"'];
     if (r && !r.ok) return [title, gate(r, { what: 'Un informe de cómo avanzas', alt, name: 'informe' })];
@@ -128,14 +134,14 @@ const Pro = (() => {
     const d = r.d, a = d.ahora, b = d.antes;
     if (!a.sets) return [title, `${head}<div class="pr-gate"><h2>Aún no hay entrenos aquí</h2><p>Cuando entrenes, tu informe saldrá solo.</p></div>`];
     const no = hidden(), alerts = d.parados.filter(p => ex(p.ex) && no[p.ex] !== p.marca.t), up = d.suben.filter(x => ex(x.ex)), max = Math.max(...d.semanas.map(s => s.series), 1);
-    return [title, `${head}<div class="pr">
+    return [title, `${head}<div class="pr">${renew(d.renovar)}
       <section class="pr-sec pr-top"><h2>${plural(a.dias, 'día', 'días')} de entreno</h2><p>${b ? `${delta(a.dias, b.dias).replace('antes', 'en ' + PAST[span]).replace('igual que en', 'Los mismos que en')}.` : 'Aún no hay un periodo anterior completo con el que comparar.'}</p>
         <dl><div><dt>Por semana</dt><dd>${fmt(d.porSemana)}</dd>${b ? `<small>antes ${fmt(Math.round(b.dias / (span / 7) * 10) / 10)}</small>` : ''}</div><div><dt>Tiempo</dt><dd>${fdur(a.minutos * 6e4)}</dd>${b ? `<small>antes ${fdur(b.minutos * 6e4)}</small>` : ''}</div><div><dt>Series</dt><dd>${fmt(a.sets)}</dd>${b ? `<small>antes ${fmt(b.sets)}</small>` : ''}</div><div><dt>Kilos</dt><dd>${fmtKg(a.kilos)}</dd>${b ? `<small>antes ${fmtKg(b.kilos)}</small>` : ''}</div></dl></section>
       <section class="pr-sec"><h2>${alerts.length ? alerts.length === 1 ? 'Un ejercicio puede estar estancado' : `${alerts.length} ejercicios pueden estar estancados` : 'Ningún ejercicio estancado'}</h2>
         <p>${alerts.length ? 'Lo dicen tus marcas, no sabemos la causa. Un mal día no cuenta.' : d.pocos ? `De ${plural(d.pocos, 'ejercicio', 'ejercicios')} aún hay pocos días para saberlo.` : 'Miramos al menos 4 días y 3 semanas sin mejorar.'}</p>${alerts.map(stuck).join('')}</section>
       <section class="pr-sec"><h2>${up.length ? `${plural(up.length, 'ejercicio mejora', 'ejercicios mejoran')}` : 'Aún sin mejoras que contar'}</h2><p>${up.length ? 'Tu mejor marca de ahora contra la de antes.' : 'Comparamos con lo que hacías antes de este periodo.'}</p>
         ${up.length ? `<div class="pg-exs">${up.slice(0, 8).map(x => `<button data-a="openEx" data-id="${x.ex}">${thumb(ex(x.ex))}<span>${esc(ex(x.ex).name)}<small>${mark(x.ex, x.de)} → ${mark(x.ex, x.a)}</small></span>${x.pct ? `<b class="up">+${fmt(x.pct)} %</b>` : ''}</button>`).join('')}</div>${up.some(x => x.pct) ? '<p class="pr-note">El % es una estimación de tu fuerza con el peso y las veces.</p>' : ''}` : ''}</section>
-      ${d.musculos.length ? `<section class="pr-sec"><h2>Lo que más trabajas</h2><p>Series por semana de cada músculo</p>${bars(d.musculos.slice(0, 10).map(m => ({ n: m.m, v: m.series, old: m.antes, sub: m.antes == null ? '' : `antes ${fmt(m.antes)}` })), '')}<p class="pr-note">Si un músculo solo ayuda, cuenta media serie.${d.fuera ? ` No entran ${plural(d.fuera, 'serie', 'series')} de ejercicios creados por ti.` : ''}</p></section>` : ''}
+      ${d.musculos.length ? `<section class="pr-sec"><h2>Lo que más trabajas</h2><p>Series por semana de cada músculo</p>${bars(d.musculos.slice(0, 12).map(m => ({ n: m.m, v: m.series, old: m.antes, sub: m.antes == null ? '' : `antes ${fmt(m.antes)}` })), '')}<p class="pr-note">Si un músculo solo ayuda, cuenta media serie.${d.fuera ? ` No entran ${plural(d.fuera, 'serie', 'series')} de ejercicios creados por ti.` : ''}</p></section>` : ''}
       <section class="pr-sec"><h2>Semana a semana</h2><p>Series de las últimas 12 semanas</p><div class="pg-weeks pr-weeks" role="img" aria-label="Series por semana: ${d.semanas.map(s => s.series).join(', ')}">${d.semanas.map((s, i) => `<span class="${i === 11 ? 'now' : ''}"><b>${s.series || ''}</b><i style="height:calc((100% - 46px) * ${s.series / max})"></i><small>${i === 11 ? 'Esta' : i % 2 ? new Date(s.t + DAY / 2).getUTCDate() + '/' + (new Date(s.t + DAY / 2).getUTCMonth() + 1) : ''}</small></span>`).join('')}</div></section></div>`];
   }
 
@@ -176,16 +182,16 @@ const Pro = (() => {
   // Rutina a medida
   const GOALS = [['musculo', 'Ganar músculo'], ['fuerte', 'Ganar fuerza'], ['forma', 'Estar en forma']], PRIO = [['', 'Nada en especial'], ['pecho', 'Pecho'], ['espalda', 'Espalda'], ['hombros', 'Hombros'], ['brazos', 'Brazos'], ['piernas', 'Piernas'], ['gluteos', 'Glúteos'], ['abdomen', 'Abdomen']], HURT = [['knee', 'Rodilla'], ['back', 'Espalda'], ['shoulder', 'Hombro']];
   let form = null, made = null, making = false;
-  const START = () => ({ objetivo: 'musculo', dias: 3, minutos: 60, nivel: Planes.level(), tengo: Object.keys(Planes.LABEL), prioridad: '', molesta: [] });
+  const START = () => ({ objetivo: 'musculo', dias: 3, division: 'torso', minutos: 60, nivel: Planes.level(), tengo: Object.keys(Planes.LABEL), prioridad: '', molesta: [] });
   const chips = (k, list, many) => `<div class="mb-chips" role="group">${list.map(([v, n]) => { const on = many ? form[k].includes(v) : form[k] === v; return `<button class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-a="proPick" data-k="${k}" data-v="${v}">${n}</button>`; }).join('')}</div>`;
   function medida() {
     form ||= START(); const title = 'Rutina a medida', alt = ['Crear un plan gratis', 'data-plan="open"'];
     if (!acct || Planes.state()?.pro === false) return [title, gate({ why: acct ? 'gratis' : 'cuenta' }, { what: 'Una rutina con tu material y tu tiempo', alt, name: 'medida' }).replace('Sale de tus entrenos guardados: necesitas', 'Para hacerla necesitas')];
-    if (made) return [title, `<div class="pr pr-made"><section class="pr-sec pr-top"><h2>${made.rutinas.length === 1 ? 'Tu rutina está lista' : `Tus ${made.rutinas.length} días están listos`}</h2><p>Revísalo antes de guardar. Tus otras rutinas no cambian.</p></section>
+    if (made) return [title, `<div class="pr pr-made"><section class="pr-sec pr-top"><h2>${made.rutinas.length === 1 ? 'Tu rutina está lista' : `Tus ${made.rutinas.length} días están listos`}</h2><p>Revísalo antes de guardar. ${form.renovar ? 'Al guardarla pasa a ser tu rutina activa; la de ahora se queda guardada.' : 'Tus otras rutinas no cambian.'}</p></section>
       ${made.rutinas.map(r => `<section class="pr-sec"><h2>${esc(r.name)}</h2><p>Unos ${r.minutos} minutos con el calentamiento</p><div class="pg-exs">${r.items.map(it => `<button data-a="openEx" data-id="${it.ex}">${thumb(ex(it.ex))}<span>${esc(ex(it.ex).name)}<small>${it.sets} series de ${it.reps}${/segundos/i.test(ex(it.ex).name) ? ' segundos' : ''}</small></span></button>`).join('')}</div></section>`).join('')}
       <p class="pr-note">El peso: el de tu última vez. Si un ejercicio es nuevo para ti, empieza ligero.${made.faltan.length ? ' Con tu material no hay ejercicios para todo: es normal que se repitan algunos.' : ''}${made.evitados?.length ? ' Hemos dejado fuera ejercicios que cargan la zona que te molesta, así que puede haber menos variedad. Si algo te duele, para.' : ''}</p>
       <div class="pr-dock"><button class="btn wide" data-a="proSave">Guardar</button><button class="gx-text" data-a="proAgain">Cambiar algo</button></div></div>`];
-    return [title, `<div class="pr-form"><h2>¿Qué buscas?</h2>${chips('objetivo', GOALS)}<h2>Días por semana</h2>${chips('dias', [1, 2, 3, 4, 5, 6].map(n => [n, n]))}<h2>Minutos cada día</h2>${chips('minutos', [30, 45, 60, 75, 90].map(n => [n, n]))}
+    return [title, `<div class="pr-form"><h2>¿Qué buscas?</h2>${chips('objetivo', GOALS)}<h2>Días por semana</h2>${chips('dias', [1, 2, 3, 4, 5, 6].map(n => [n, n]))}${form.dias === 4 ? `<h2>Cómo repartirlos</h2>${chips('division', [['torso', 'Torso y pierna'], ['anterior', 'Delante y detrás']])}` : ''}<h2>Minutos cada día</h2>${chips('minutos', [30, 45, 60, 75, 90].map(n => [n, n]))}
       <h2>¿Qué tienes?</h2><p>Está todo marcado: quita lo que no haya.</p>${chips('tengo', Object.entries(Planes.LABEL), true)}
       <details class="more-opts" ${form.prioridad || form.molesta.length || V.more ? 'open' : ''}><summary>Más opciones</summary><h2>Dar prioridad a</h2>${chips('prioridad', PRIO)}<h2>Me molesta</h2><p>Evitamos los ejercicios que más lo cargan. No se guarda.</p>${chips('molesta', HURT, true)}<h2>Experiencia</h2>${chips('nivel', [[1, 'Empiezo ahora'], [2, 'Un poco'], [3, 'Mucha']])}</details>
       <div class="pr-dock"><button class="btn wide" data-a="proMake" ${making ? 'disabled aria-busy="true"' : ''}>${making ? 'Preparando…' : 'Crear mi rutina'}</button></div><p class="muted">Si tienes una lesión o una enfermedad, pregunta antes a tu médico.</p></div>`];
@@ -207,9 +213,11 @@ const Pro = (() => {
       if (!r.ok) { if (V.p === 'medida') stay(); return toast(r.text); }
       r.d.rutinas = r.d.rutinas.map(x => ({ ...x, items: x.items.filter(i => ex(i.ex)) })); made = r.d; Planes.hurt(form.molesta); if (V.p === 'medida') { render(); $('#view').scrollTop = 0; }
     },
+    proRenew: () => { form = { ...START(), renovar: true }; made = null; go('medida'); },
     proAgain: () => { made = null; render(); $('#view').scrollTop = 0; },
     proSave: () => {
-      if (!made) return; const u = Date.now(), id = uid(), on = !S.folders.some(f => f.on), name = 'A medida: ' + GOALS.find(g => g[0] === form.objetivo)[1].toLowerCase();
+      if (!made) return; const u = Date.now(), id = uid(), on = !!form.renovar || !S.folders.some(f => f.on), name = 'A medida: ' + GOALS.find(g => g[0] === form.objetivo)[1].toLowerCase();
+      if (form.renovar) S.folders.forEach(f => { if (f.on) { f.on = false; f.u = u; } }); // la nueva pasa a ser la activa; la anterior se queda guardada
       S.folders.push({ id, name, on, u }); made.rutinas.forEach(r => S.routines.push({ id: uid(), folder: id, u, name: r.name, items: r.items.map(it => ({ exId: it.ex, sets: it.sets, reps: it.reps, rest: it.rest })) }));
       made = form = null; save(); go('entreno'); toast(`Guardada en «${name}»`);
     }
