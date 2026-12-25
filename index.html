@@ -1661,21 +1661,20 @@ html.intro.noche #intro{background:#0c1122}
   const el = document.getElementById('intro'), root = document.documentElement;
   if (!root.classList.contains('intro')) return el.remove();
   const bar = document.querySelector('meta[name=theme-color]'), before = bar.content;
-  let gone = false, raf = 0;
+  let gone = false, worker = null;
+  const done = () => leave();
   const end = () => {
-    if (gone) return; gone = true; cancelAnimationFrame(raf); el.remove(); root.classList.remove('intro', 'noche');
+    if (gone) return; gone = true; done.stop = true; worker?.terminate(); el.remove(); root.classList.remove('intro', 'noche');
     bar.content = root.classList.contains('dark') ? '#0c1122' : before;
     try { sessionStorage.setItem('forja-intro', '1'); } catch {}
+    dispatchEvent(new Event('intro-fin'));
   };
   const leave = () => { el.classList.add('fin'); setTimeout(end, 280); };
   el.addEventListener('pointerdown', leave);
-  const night = root.classList.contains('noche');
-  const frozen = +(location.search.match(/[?&]t=([\d.]+)/) || [])[1] || 0; // ?intro=ver&t=1.5 congela ese instante
-  let limit = frozen ? 0 : setTimeout(end, 6400);
-  try {
-    bar.content = night ? '#0c1122' : '#eef0f3';
-    const [hot, cv] = el.querySelectorAll('canvas'), f = hot.getContext('2d'), c = cv.getContext('2d'); // el fuego debajo y la marca encima
-    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.6), M = Math.min(W, H);
+  // El dibujo. No usa nada de la página: puede ir en el hilo principal o en uno aparte.
+  const film = (o, [hot, cv], done) => {
+    const { W, H, dpr, night, frozen } = o, M = Math.min(W, H);
+    const f = hot.getContext('2d'), c = cv.getContext('2d'); // el fuego debajo y la marca encima
     cv.width = W * dpr; cv.height = H * dpr;
     const low = .42; hot.width = W * low; hot.height = H * low; // el fuego es difuso: a menos resolución se ve igual y cuesta mucho menos
     const rnd = (a, b) => a + Math.random() * (b - a), clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -1684,7 +1683,7 @@ html.intro.noche #intro{background:#0c1122}
     // Solo colores de la app y del logotipo: sobre oscuro, los del icono y el tema nocturno; sobre claro, los azules del tema de día.
     const rgba = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
     const glow = stops => {
-      const s = document.createElement('canvas'); s.width = s.height = 64;
+      const s = typeof document === 'undefined' ? new OffscreenCanvas(64, 64) : Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
       const x = s.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       stops.forEach(([p, col, a = 1]) => g.addColorStop(p, rgba(col, a))); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return s;
     };
@@ -1867,20 +1866,41 @@ html.intro.noche #intro{background:#0c1122}
     const run = () => {
       let last = 0, first = 0;
       const tick = now => {
+        if (done.stop) return;
         const dt = last ? Math.min((now - last) / 1000, .07) : 1 / 60; last = now; first ||= now; // un tirón no se salta escenas
         if (dt > .024) detail = Math.max(.5, detail - .08);
         advance(T + dt * 1.15); draw(); // 1,15: toda la secuencia cabe en unos 2,6 s
-        if (T >= TOTAL || now - first > 3800) return leave(); // en un móvil muy lento no se alarga
-        raf = requestAnimationFrame(tick);
+        if (T >= TOTAL || now - first > 3800) return done(); // en un móvil muy lento no se alarga
+        requestAnimationFrame(tick);
       };
-      raf = requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
     };
-    if (frozen) { el.style.animation = 'none'; advance(frozen); draw(); return; }
-    // Empieza cuando la app ya ha cargado sus archivos, para que no dé tirones.
-    let started = false;
-    const go = () => { if (!started && !gone) { started = true; run(); } };
-    addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(go)), { once: true });
-    setTimeout(go, 1500);
+    if (frozen) { advance(frozen); draw(); return; }
+    run();
+  };
+  const night = root.classList.contains('noche');
+  const frozen = +(location.search.match(/[?&]t=([\d.]+)/) || [])[1] || 0; // ?intro=ver&t=1.5 congela ese instante
+  let limit = frozen ? 0 : setTimeout(end, 6400);
+  try {
+    bar.content = night ? '#0c1122' : '#eef0f3';
+    const cvs = [...el.querySelectorAll('canvas')];
+    const o = { W: innerWidth, H: innerHeight, dpr: Math.min(devicePixelRatio || 1, 1.6), night, frozen };
+    if (frozen) el.style.animation = 'none';
+    // En un hilo aparte: así la carga de la app no frena la animación. Si el navegador no puede, se dibuja aquí.
+    if (window.Worker && cvs[0].transferControlToOffscreen) try {
+      worker = new Worker(URL.createObjectURL(new Blob(['const film=' + film + ';onmessage=e=>film(e.data.o,e.data.c,()=>postMessage(1))'], { type: 'text/javascript' })));
+    } catch {}
+    if (worker) {
+      const off = cvs.map(x => x.transferControlToOffscreen());
+      worker.onmessage = leave; worker.onerror = end;
+      worker.postMessage({ o, c: off }, off);
+    } else {
+      // Aquí empieza cuando la app ya ha cargado sus archivos, para que no dé tirones.
+      let started = false;
+      const go = () => { if (!started && !gone) { started = true; try { film(o, cvs, done); } catch { end(); } } };
+      addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(go)), { once: true });
+      setTimeout(go, 1500);
+    }
   } catch { clearTimeout(limit); end(); }
 })();
 </script>
@@ -1934,7 +1954,7 @@ html.intro.noche #intro{background:#0c1122}
 <script src="citas.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 139; // súbelo junto con C en sw.js
+const VERSION = 140; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -4247,7 +4267,8 @@ document.addEventListener('focusin', e => {
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); // versión nueva instalada
+  // Versión nueva instalada: se recarga, pero sin cortar la animación de entrada a medias.
+  navigator.serviceWorker.addEventListener('controllerchange', () => document.getElementById('intro') ? addEventListener('intro-fin', () => location.reload(), { once: true }) : location.reload());
 }
 // Teclado abierto = el área visible es bastante más baja que la ventana.
 function fitViewport() { const vv = window.visualViewport; if (vv) document.body.classList.toggle('kb', innerHeight - vv.height > 120); }
