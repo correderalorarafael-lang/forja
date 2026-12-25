@@ -1,4 +1,4 @@
-// Menú semanal automático y lista de la compra. Usa el recetario de recetas.js.
+// Menú semanal y lista de la compra. Usa el recetario de recetas.js. Los platos los elige el servidor (forja-push/src/menu.js); todo lo demás funciona sin internet.
 const Semana = (() => {
   const R = typeof Recetas !== 'undefined' ? Recetas : require('./recetas.js');
   const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
@@ -26,67 +26,7 @@ const Semana = (() => {
   const dayIx = d => (utc(d).getUTCDay()+6)%7;
   const monday = d => shift(d,-dayIx(d));
 
-  const main = id => R.BY_ID.get(id).ing[0][0];
-  const isExtra = id => R.BY_ID.get(id).slots.includes('x');
   const itemsOf = day => day ? day.meals.flatMap(m=>m.items) : [];
-
-  // Lo que «cuesta» repetir plato o ingrediente principal respecto a los demás días.
-  const VEGANISH=new Set(['tofu-arroz','seitan-patata','tempeh-quinoa','tofu-boniato','batido-guisante','yogur-soja','gachas-veganas','tostada-tofu','ex-guisante']);
-  function costOf(others,near,cfg) {
-    const odd=id=>cfg.diet!=='veg'&&cfg.diet!=='vegan'&&VEGANISH.has(id)?.08:0; // quien come de todo rara vez los quiere
-    const dishes=new Map(), mains=new Map(), nearDish=new Set(), nearMain=new Set();
-    others.forEach(day=>itemsOf(day).forEach(({id})=>{
-      dishes.set(id,(dishes.get(id)||0)+1);
-      if (!isExtra(id)) mains.set(main(id),(mains.get(main(id))||0)+1);
-    }));
-    near.forEach(day=>itemsOf(day).forEach(({id})=>{ nearDish.add(id); if (!isExtra(id)) nearMain.add(main(id)); }));
-    return (id,slot) => {
-      const big=slot==='c'||slot==='n', n=dishes.get(id)||0;
-      if (isExtra(id)) return n*.02+(nearDish.has(id)?.04:0)+odd(id);
-      return odd(id)+n*(big?.12:.05)+(nearDish.has(id)?.2:0)+(big?(mains.get(main(id))||0)*.04+(nearMain.has(main(id))?.1:0):0);
-    };
-  }
-  const costMeals = (one,meals) => meals.reduce((a,m)=>a+m.items.reduce((b,x)=>b+one(x.id,m.slot),0),0);
-
-  // Genera los días desde `from` (0 = lunes). Los anteriores quedan a null.
-  // keep: días ya hechos que se conservan. before: domingo de la semana anterior.
-  function make(cfg,{from=0,keep=[],before=null}={}) {
-    const days=Array.from({length:7},(_,i)=>keep[i]||null);
-    for (let i=from;i<7;i++) {
-      if (keep[i]) continue;
-      const others=days.filter(Boolean), near=[i?days[i-1]:before,days[i+1]].filter(Boolean);
-      const one=costOf(others,near,cfg), r=R.suggest(cfg,meals=>costMeals(one,meals));
-      if (r.error) return {error:'Con estas restricciones no hay platos suficientes en el recetario para completar todas las comidas. Quita alguna restricción o algún alimento de la lista.'};
-      days[i]={meals:r.meals.map(m=>({n:m.n,slot:m.slot,items:m.items.map(x=>({id:x.id,s:Math.round(x.s*1000)/1000}))}))};
-    }
-    return {days};
-  }
-  const redo = (cfg,days,i,before) => {
-    const keep=days.slice(); keep[i]=null;
-    const r=make(cfg,{from:i,keep:keep.map((d,j)=>j===i?null:d||{meals:[]}),before});
-    if (r.error) return r;
-    return {days:days.map((d,j)=>j===i?r.days[i]:d)};
-  };
-
-  // Alternativas para un plato, con la cantidad ajustada para que el día siga cuadrando.
-  function options(days,di,mi,ii,cfg,max=12) {
-    const meals=days[di].meals, item=meals[mi].items[ii], slot=isExtra(item.id)?'x':meals[mi].slot;
-    const used=new Set(itemsOf(days[di]).map(x=>x.id)), now=R.macros(item);
-    const one=costOf(days.filter((d,j)=>d&&j!==di),[days[di-1],days[di+1]].filter(Boolean),cfg);
-    const rest=R.add(meals.flatMap((m,a)=>m.items.filter((_,b)=>a!==mi||b!==ii)).map(R.macros));
-    const all=R.DISHES.filter(d=>d.slots.includes(slot)&&!used.has(d.id)&&!R.conflict(d,cfg)).map(d=>{
-      const base=R.fit(d.id,now.k).s; let best=null;
-      for (let q=-6;q<=6;q++) {
-        const x={id:d.id,s:Math.round(R.clamp(base+q*.05,.6,1.9)*1000)/1000}, m=R.macros(x);
-        const e=R.error(R.add([rest,m]),cfg)+.4*Math.abs(m.k-now.k)/Math.max(now.k,1);
-        if (!best||e<best.e-1e-9) best={item:x,m,e,dev:(rest.k+m.k)/cfg.kcal-1};
-      }
-      return {item:best.item,m:best.m,dev:best.dev,e:best.e+one(d.id,meals[mi].slot)};
-    }).sort((a,b)=>a.e-b.e);
-    // Primero, y casi siempre solo, los que mantienen el día en sus calorías.
-    const limit=Math.max(.07,Math.abs((rest.k+now.k)/cfg.kcal-1)+.005), good=all.filter(x=>Math.abs(x.dev)<=limit);
-    return (good.length>=4?good:[...good,...all.filter(x=>!good.includes(x)).slice(0,4-good.length)]).slice(0,max);
-  }
 
   // Gramos por alimento: suma exacta de las cantidades que se ven en el menú.
   function need(days) {
@@ -166,7 +106,7 @@ const Semana = (() => {
   // Días que se alejan más de un 7 % de las calorías pedidas.
   const off = (days,cfg) => days.flatMap((d,i)=>d&&Math.abs(R.totals(d.meals).k-cfg.kcal)/cfg.kcal>.07?[i]:[]);
 
-  return {DAYS,SECTIONS,ACTIVITY,KCAL,minMeals,shift,dayIx,monday,make,redo,options,need,amount,shopping,listText,planMeals,dayOf,clean,estimate,goals,off,num};
+  return {DAYS,SECTIONS,ACTIVITY,KCAL,minMeals,shift,dayIx,monday,need,amount,shopping,listText,planMeals,dayOf,clean,estimate,goals,off,num};
 })();
 if (typeof module !== 'undefined') module.exports = Semana;
 
@@ -179,6 +119,19 @@ const wkInt = v => Semana.num(Math.round(v), 0);
 // El menú manda salvo que haya una dieta del entrenador distinta de la que había al crearlo.
 const wkApplies = () => { const diet = nuDiet(); return !diet?.meals?.length || diet.id === S.week?.base; };
 const wkEaten = date => new Set(nuEntries(date).map(x => x.ref).filter(r => r?.startsWith(`w:${date}:`)));
+
+// La semana se pide en trozos hasta que no falte ningún día.
+async function wkMake(cfg, from, keep, before) {
+  const days = Array.from({length:7}, (_, i) => keep[i] || null);
+  for (let n = 0; n < 5 && days.some((d, i) => i >= from && !d); n++) {
+    const r = await Planes.pide('/pro/menu', {cfg, desde:from, fijos:days, antes:before});
+    if (!r.ok) return r;
+    r.d.days.forEach((d, i) => { if (d && !days[i]) days[i] = d; });
+  }
+  return days.some((d, i) => i >= from && !d) ? {ok:false, why:'fallo', text:'No se ha podido completar la semana. Prueba otra vez.'} : {ok:true, days};
+}
+const wkNo = r => r.why === 'gratis' ? 'El menú automático es parte de Harder Flame Pro. Tu diario y tus calorías siguen siendo gratis.' : r.text;
+const wkFree = () => Planes.state()?.pro === false;
 
 function wkSave(patch) {
   S.week = {...(wkWeek() || {weeks:{}}), ...patch, u:Date.now()};
@@ -207,7 +160,7 @@ function pSemana() {
   if (!data) return ['Menú semanal', `${head}
     <section class="card wk-start"><span class="wk-ico">${uiIcon('target')}</span><h2>Tu semana de comidas, hecha</h2>
     <p class="muted">Dime tus calorías y lo que no comes. Preparo el menú ${mon === cur && now !== mon ? 'desde hoy hasta el domingo' : 'de lunes a domingo'} y la lista de la compra con las cantidades sumadas.</p>
-    <button class="btn wide" data-wk="setup">Crear mi menú</button><small class="muted">${range}</small></section>`];
+    ${wkFree() ? '<p class="muted">Es parte de Harder Flame Pro. Apuntar lo que comes es gratis, sin límite.</p><button class="btn wide" data-tab="nutricion">Ir a mi diario</button>' : '<button class="btn wide" data-wk="setup">Crear mi menú</button>'}<small class="muted">${range}</small></section>`];
   const cfg = week.cfg, goal = Nutricion.goalsOf(diet), notes = [];
   if (!wkApplies()) notes.push(`<div class="wk-note"><p>Tu dieta activa es «${esc(diet.name)}», así que en el diario sale esa y no este menú.</p><button class="btn sm ghost" data-wk="use">Usar este menú</button></div>`);
   else if (cfg && ['k', 'p', 'c', 'f'].some(x => goal[x] && Math.round(goal[x]) !== Math.round(cfg[x === 'k' ? 'kcal' : x]))) notes.push('<div class="wk-note"><p>Tus objetivos han cambiado desde que se hizo este menú.</p><button class="btn sm ghost" data-wk="setup">Rehacer el menú</button></div>');
@@ -221,10 +174,10 @@ function wkMenu({week, now, mon, days, di, date}) {
   const cfg = week.cfg, day = days[di], past = date < now, eaten = wkEaten(date), sum = Recetas.totals(day.meals);
   const bad = cfg ? Semana.off(days, cfg).includes(di) : false;
   const pick = Semana.DAYS.map((n, i) => `<button data-wk="day" data-v="${i}" class="${i === di ? 'on' : ''}" aria-pressed="${i === di}" aria-label="${n} ${wkDate(Semana.shift(mon, i))}${days[i] ? '' : ', sin menú'}" ${days[i] ? '' : 'disabled'}><small>${n === 'Miércoles' ? 'X' : n[0]}</small><b>${+Semana.shift(mon, i).slice(8)}</b></button>`).join('');
-  const meals = day.meals.map((m, mi) => `<section class="card nu-meal"><div class="nu-mh"><h3>${esc(m.n)}</h3><span class="nu-kcal">${wkInt(Recetas.totals([m]).k)} kcal</span></div>
+  const meals = day.meals.map((m, mi) => `<section class="card nu-meal"><div class="nu-mh"><h3>${esc(m.n)}</h3><span class="nu-kcal">${wkInt(Recetas.totals([m]).k)} calorías</span></div>
     ${m.items.map((x, ii) => { const done = eaten.has(`w:${date}:${mi}:${x.id}`); return `<div class="wk-dish">${nuRow(Recetas.nameOf(x), Recetas.ingredients(x), Recetas.macros(x))}${done ? `<span class="wk-done">${uiIcon('check')} Comido</span>` : past ? '' : `<button class="mb-pick" data-wk="swap" data-mi="${mi}" data-ii="${ii}" aria-label="Cambiar ${esc(Recetas.nameOf(x))}">Cambiar</button>`}</div>`; }).join('')}</section>`).join('');
   return `<div class="wk-days" role="group" aria-label="Día">${pick}</div>
-    <div class="wk-sum"><h2>${Semana.DAYS[di]}${date === now ? ' · hoy' : ''}</h2><p><b>${wkInt(sum.k)}</b>${cfg ? ` de ${wkInt(cfg.kcal)}` : ''} kcal</p>
+    <div class="wk-sum"><h2>${Semana.DAYS[di]}${date === now ? ' · hoy' : ''}</h2><p><b>${wkInt(sum.k)}</b>${cfg ? ` de ${wkInt(cfg.kcal)}` : ''} calorías</p>
     <small class="muted">Proteína ${wkInt(sum.p)}${cfg ? `/${wkInt(cfg.p)}` : ''} g · Carbohidratos ${wkInt(sum.c)}${cfg ? `/${wkInt(cfg.c)}` : ''} g · Grasas ${wkInt(sum.f)}${cfg ? `/${wkInt(cfg.f)}` : ''} g</small>
     ${bad ? '<p class="wk-warn">Este día se aleja de tus calorías. Cambia algún plato o pide otro día distinto.</p>' : ''}</div>
     ${meals}
@@ -266,7 +219,7 @@ function wkSetup() {
     <span class="mb-label">Tu supermercado (al buscar alimentos verás solo sus productos)</span>${chips('shop', [['', 'Cualquiera'], ...Alimentos.SUPERS])}
     </details>
     <p class="mb-msg bad" role="alert" data-msg></p>
-    <button class="btn wide" type="submit">${trainer ? 'Crear y usar este menú' : days.length ? 'Rehacer el menú' : 'Crear mi menú'}</button></form>`);
+    <button class="btn wide" type="submit">${trainer ? 'Crear y usar este menú' : days.length ? 'Rehacer el menú' : 'Crear mi menú'}</button><p class="muted">Orientativo: no sustituye a un médico ni a un dietista.</p></form>`);
   if (!el) return;
   const form = el.querySelector('form'), val = n => Nutricion.dec(form.elements[n].value), msg = el.querySelector('[data-msg]'), more = form.querySelector('.more-opts');
   // Con los macros plegados, cambiar las calorías los recalcula en vez de chocar con los antiguos.
@@ -287,8 +240,9 @@ function wkSetup() {
     }
     if (e.target.closest('[data-calc]')) nuCalc(form);
   });
-  form.addEventListener('submit', e => {
-    e.preventDefault();
+  let making = false;
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (making) return;
     const fail = t => { msg.textContent = t; msg.scrollIntoView({block:'nearest'}); };
     const raw = ['p', 'c', 'f'].find(n => form.elements[n].value.trim() && !(val(n) >= 0));
     if (raw) { more.open = true; return fail('Revisa los macros: solo números.'); }
@@ -303,8 +257,11 @@ function wkSetup() {
     // Esta semana se hace desde hoy; si hoy ya hay algo comido del menú, desde mañana.
     let from = 0;
     if (mon === cur) { from = Semana.dayIx(now); if (days[from] && wkEaten(now).size && from < 6) from++; }
-    const made = Semana.make(cfg, {from, keep:Array.from({length:7}, (_, i) => i < from ? days[i] || null : null), before:v.before});
-    if (made.error) return fail(made.error);
+    const go = form.querySelector('[type=submit]'), label = go.textContent; making = go.disabled = true; go.textContent = 'Preparando tu menú…'; msg.textContent = '';
+    const made = await wkMake(cfg, from, Array.from({length:7}, (_, i) => i < from ? days[i] || null : null), v.before);
+    making = go.disabled = false; go.textContent = label;
+    if (!form.isConnected) return; // lo ha cerrado mientras tanto: no se cambia nada
+    if (!made.ok) return fail(wkNo(made));
     if (f.shop) localStorage.setItem('forja-super', f.shop); else localStorage.removeItem('forja-super');
     if (['k', 'p', 'c', 'f'].some(x => Math.round(goal[x] || 0) !== g[x === 'k' ? 'kcal' : x])) S.diet = {...(diet || {id:'own', name:'Mis objetivos', meals:[], notes:''}), kcal:g.kcal, p:g.p, c:g.c, f:g.f, u:Date.now()};
     wkSaveWeek(mon, {days:made.days, bought:v.data?.bought || {}}, {cfg, base:diet?.meals?.length ? diet.id : null});
@@ -314,16 +271,20 @@ function wkSetup() {
 }
 
 /* Cambiar un plato */
-function wkSwap(mi, ii) {
+async function wkSwap(mi, ii) {
   const v = wkView(), cfg = v.week?.cfg, item = v.days[v.di]?.meals[mi]?.items[ii];
   if (!item || !cfg) return;
-  const list = Semana.options(v.days, v.di, mi, ii, cfg);
-  const el = nuOpen('Cambiar plato', `<p class="muted">En lugar de «${esc(Recetas.nameOf(item))}» (${wkInt(Recetas.macros(item).k)} kcal)</p>${list.length ? list.map((o, i) => `<button type="button" class="wk-opt" data-opt="${i}">${nuRow(Recetas.nameOf(o.item), Recetas.ingredients(o.item), o.m)}${Math.abs(o.dev) >= .05 ? `<small class="wk-miss">El día quedaría un ${Math.round(Math.abs(o.dev) * 100)} % por ${o.dev > 0 ? 'encima' : 'debajo'}</small>` : ''}</button>`).join('') : '<p>No hay otro plato que encaje con tus filtros en esta comida.</p>'}`);
-  el?.addEventListener('click', e => {
+  const head = `<p class="muted">En lugar de «${esc(Recetas.nameOf(item))}» (${wkInt(Recetas.macros(item).k)} calorías)</p>`;
+  const el = nuOpen('Cambiar plato', `${head}<div data-list role="status"><p>Buscando platos que encajen…</p></div>`), box = el?.querySelector('[data-list]');
+  if (!el) return;
+  const r = await Planes.pide('/pro/menu/plato', {cfg, days:v.days, di:v.di, mi, ii}), list = r.ok ? r.d.list : [];
+  if (!el.isConnected) return;
+  box.innerHTML = !r.ok ? `<p>${esc(wkNo(r))}</p>` : list.length ? list.map((o, i) => `<button type="button" class="wk-opt" data-opt="${i}">${nuRow(Recetas.nameOf(o.item), Recetas.ingredients(o.item), Recetas.macros(o.item))}${Math.abs(o.dev) >= .05 ? `<small class="wk-miss">El día quedaría un ${Math.round(Math.abs(o.dev) * 100)} % por ${o.dev > 0 ? 'encima' : 'debajo'}</small>` : ''}</button>`).join('') : '<p>No hay otro plato que encaje con tus filtros en esta comida.</p>';
+  el.addEventListener('click', e => {
     const b = e.target.closest('[data-opt]');
     if (!b) return;
-    const days = v.days.map((d, i) => i !== v.di ? d : {...d, meals:d.meals.map((m, j) => j !== mi ? m : {...m, items:m.items.map((x, k) => k === ii ? list[+b.dataset.opt].item : x)})});
-    wkSaveWeek(v.mon, {...v.data, days});
+    const now = wkWeek()?.weeks[v.mon] || v.data, days = now.days.map((d, i) => i !== v.di ? d : {...d, meals:d.meals.map((m, j) => j !== mi ? m : {...m, items:m.items.map((x, k) => k === ii ? list[+b.dataset.opt].item : x)})});
+    wkSaveWeek(v.mon, {...now, days});
     nuClose(); render(); toast('Plato cambiado');
   });
 }
@@ -339,6 +300,7 @@ async function wkShare(v) {
 
 // Acceso desde Nutrición.
 function wkEntry() {
+  if (!Planes.isPro()) return '';
   const v = wkView(), day = Semana.dayOf(v.week, v.now), any = v.data;
   return `<button class="card wk-entry" data-wk="open"><span class="wk-ico">${uiIcon('target')}</span><span><b>Menú semanal</b><small>${day && wkApplies() ? 'Ver la semana y la lista de la compra' : any ? 'Tienes un menú preparado' : 'Te preparo la semana y la lista de la compra'}</small></span>${uiIcon('chevron')}</button>`;
 }
@@ -366,10 +328,12 @@ if (typeof document !== 'undefined') document.addEventListener('click', async e 
     wkSaveWeek(v.mon, {...v.data, bought:{}});
   }
   if (wk === 'redo') {
-    const r = Semana.redo(v.week.cfg, v.days, v.di, v.before);
-    if (r.error) return toast(r.error);
-    wkSaveWeek(v.mon, {...v.data, days:r.days});
-    toast('Día cambiado');
+    if (b.disabled) return; b.disabled = true; b.textContent = 'Buscando otro día…';
+    const r = await Planes.pide('/pro/menu/dia', {cfg:v.week.cfg, days:v.days, i:v.di, antes:v.before});
+    if (!r.ok) { if (b.isConnected) { b.disabled = false; b.textContent = 'Otro día distinto'; } return toast(wkNo(r)); }
+    const now = wkWeek()?.weeks[v.mon]; if (!now) return;
+    wkSaveWeek(v.mon, {...now, days:now.days.map((d, i) => i === v.di ? r.d.day : d)});
+    toast('Día cambiado'); if (V.p !== 'semana') return;
   }
   if (wk === 'use') {
     if (!await askForja({title:'¿Usar este menú?', body:'El diario mostrará este menú en lugar de la dieta de tu entrenador. La dieta no se borra.', accept:'Usar menú', icon:'check'})) return;

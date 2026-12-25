@@ -94,8 +94,11 @@ const Panel = (() => {
     const steps = [['Visitas',views],['Conversaciones',n0(f.contacts)],['Solicitudes',n0(f.requests)],['Contratan',n0(f.hired)]], big = Math.max(1,...steps.map(s => s[1]));
     const groups = clientRows(), count = k => groups.filter(g => g.state===k).length, care = groups.filter(g => g.state==='idle'||g.state==='worse').slice(0,4);
     const next = Citas.upcoming(3);
+    // Lo último del chat es del cliente y no es una solicitud (esas ya tienen su aviso).
+    const waiting = d.clients.filter(c => c.lastPro===0 && !c.pending), active = (d.services||[]).filter(s => s.active).length;
     return `<p class="w-hello">${hello?`Hola, ${esc(hello)}. `:''}${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p>
       ${pend.length ? `<section class="w-alert"><span class="w-alert-dot"></span><div><b>${plural(pendingTotal(),'solicitud espera','solicitudes esperan')} tu respuesta</b><small>${esc(pend.slice(0,3).map(nameOf).join(', '))}${pend.length>3?` y ${pend.length-3} más`:''}</small></div>${btn('Responder','thread',pend[0].id,'main')}</section>` : ''}
+      ${waiting.length ? `<section class="w-card"><div class="w-head"><h2>${plural(waiting.length,'mensaje sin responder','mensajes sin responder')}</h2></div>${waiting.slice(0,3).map(c => `<button type="button" class="w-row" data-w="thread" data-k="${esc(c.id)}">${face(c)}<span><b>${esc(nameOf(c))}</b></span><em>Responder</em></button>`).join('')}</section>` : ''}
       <div class="w-quick">${[['rutinas','Rutinas','exercise'],['dietas','Dietas','note'],['recibos','Ingresos','bars']].map(([k,l,i]) => `<button type="button" data-w="go" data-k="${k}">${uiIcon(i)}${l}</button>`).join('')}</div>
       <div class="w-kpis">
         ${kpi(real?'Ingresos este mes':'Ingresos estimados', euro(cur.cents), prev.cents?`Mes pasado: ${euro(prev.cents)}`:real?plural(cur.n,'cobro','cobros'):'Según servicios aceptados','recibos')}
@@ -114,7 +117,7 @@ const Panel = (() => {
           ${care.map(g => `<button type="button" class="w-row" data-w="thread" data-k="${esc(g.c.id)}">${face(g.c)}<span><b>${esc(nameOf(g.c))}</b><small>${g.note}</small></span><em>Escribir</em></button>`).join('')}</section>
         <section class="w-card"><div class="w-head"><h2>De visita a cliente</h2><small class="muted">30 días</small></div>
           <div class="w-funnel">${steps.map(([l,v]) => `<div><span>${l}</span><div><i style="width:${v/big*100}%"></i></div><b>${int(v)}</b></div>`).join('')}</div></section>
-        <section class="w-card"><div class="w-head"><h2>Tu precio y servicios</h2></div>${priceBox()}${serviceList()}</section>
+        <section class="w-card"><div class="w-head"><h2>Tu precio y servicios</h2><small class="muted">${plural(active,'activo','activos')}</small></div>${priceBox()}${serviceList()}</section>
       </div>`;
   }
   const face = c => `<span class="w-face" aria-hidden="true">${esc(nameOf(c).trim().charAt(0).toUpperCase())}</span>`;
@@ -145,7 +148,27 @@ const Panel = (() => {
     return rows.map(({ c, state, note }) => `<article class="w-client">${face(c)}
       <div class="w-who"><b>${esc(nameOf(c))}</b>${c.pending?`<span class="w-tag warn">${plural(c.pending,'pendiente','pendientes')}</span>`:''}<small>${c.hires?`${plural(c.hires,'servicio','servicios')} · ${euro(c.cents)}`:'Sin contratar aún'}</small></div>
       <div class="w-state"><span class="w-tag"><i class="s-${state}"></i>${STATES[state]}</span><small>${note}</small></div>
-      <div class="w-acts">${btn('Chat','thread',c.id,'main')}${btn('Rutina','sendRoutineTo',c.id)}${btn('Dieta','dietFor',c.id)}${btn('Cita','book',c.id)}${btn('Cobro','pay',c.id)}</div></article>`).join('') || '<p class="muted">Ningún cliente coincide.</p>';
+      <div class="w-acts">${btn('Ficha','ficha',c.id)}${btn('Chat','thread',c.id,'main')}${btn('Rutina','sendRoutineTo',c.id)}${btn('Dieta','dietFor',c.id)}${btn('Cita','book',c.id)}${btn('Cobro','pay',c.id)}</div></article>`).join('') || '<p class="muted">Ningún cliente coincide.</p>';
+  }
+
+  // ---------- Ficha del cliente ----------
+  const date = t => new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+  async function ficha(id) {
+    const c = d.clients.find(x => x.id===id); if (!c) return;
+    const [{ messages }] = await Promise.all([post('thread',{ id }), Citas.load().catch(() => {})]);
+    const g = clientRows().find(x => x.c.id===id), shared = (d.activity||[]).find(a => a.thread===id);
+    let days = []; try { days = JSON.parse(shared?.days||'[]').map(Number).filter(x => x>d.today-28 && x<=d.today); } catch {}
+    const line = (a,b,right='') => `<div class="w-line"><span><b>${esc(a)}</b><small>${esc(b)}</small></span><b>${esc(right)}</b></div>`;
+    const part = (title, list, none) => `<h3>${title}</h3>${list.length ? list.join('') : `<p class="muted">${none}</p>`}`;
+    const states = { pending:'Te espera', accepted:'En marcha', declined:'Rechazada', cancelled:'Cancelada' };
+    const plans = messages.filter(m => m.kind==='routine'||m.kind==='nutrition').map(m => { let n=''; try { n = JSON.parse(m.payload).name; } catch {}
+      return line(n||(m.kind==='routine'?'Rutina':'Dieta'), `${m.kind==='routine'?'Rutina':'Dieta'} · ${date(m.created)}`); }).reverse();
+    const paid = (d.payments||[]).filter(x => x.thread===id && !x.void);
+    openDialog(nameOf(c), part('Entrenos', shared ? [line(plural(days.length,'día entrenado','días entrenados'), `Últimas 4 semanas · ${g.note}`)] : [], 'No comparte su actividad. Puede activarlo en el chat.')
+      + part('Servicios', messages.filter(m => m.status).map(m => line(m.title||'Servicio', `${m.done?'Finalizado':states[m.status]} · ${date(m.created)}`, euro(n0(m.cents)))).reverse(), 'Sin contrataciones.')
+      + part('Rutinas y dietas enviadas', plans.slice(0,10), 'Aún no le has enviado ninguna.')
+      + part('Citas', Citas.of(id).slice(0,8).map(x => line(x.title||'Cita', `${date(x.start)}${x.status==='cancelled'||x.status==='declined'?' · Anulada':''}`)), 'Sin citas.')
+      + part('Cobros anotados', paid.slice(0,8).map(x => line(x.concept, date(x.day+'T12:00'), euro(x.cents))), 'Ninguno.'));
   }
 
   // ---------- Diálogos ----------
@@ -179,7 +202,7 @@ const Panel = (() => {
     const el = openDialog('Registrar cobro', `${clientSelect(thread||d.clients[0]?.id)}
       <label>Concepto<input class="field" name="concept" maxlength="80" required list="wConcepts" value="${esc(service?.title||'')}"></label><datalist id="wConcepts">${(d.services||[]).map(s => `<option value="${esc(s.title)}">`).join('')}</datalist>
       <div class="w-two"><label>Importe (€)<input class="field" name="amount" inputmode="decimal" required placeholder="45,00" autocomplete="off"></label><label>Fecha<input class="field" type="date" name="day" required max="${isoDay(new Date())}" value="${isoDay(new Date())}"></label></div>
-      <button class="btn wide" type="submit">Guardar y crear recibo</button><p class="muted">Solo lo ves tú. FORJA no mueve dinero: apunta aquí lo que ya has cobrado.</p>`,
+      <button class="btn wide" type="submit">Guardar y crear recibo</button><p class="muted">Solo lo ves tú. Harder Flame no mueve dinero: apunta aquí lo que ya has cobrado.</p>`,
       async (v, box) => { await post('pay', { thread:v.thread, client:v.thread?'':v.client.trim(), concept:v.concept.trim(), day:v.day, cents:toCents(v.amount) }); await loadData(); box.close(); if (!alive()) return; draw(); toast('Cobro registrado'); if (d.payments?.[0]) receiptDialog(d.payments[0]); });
     wireOther(el); el.querySelector('[name=amount]').focus();
   }
@@ -198,7 +221,7 @@ const Panel = (() => {
   function receiptsView() {
     const list = d.payments||[], { rows } = income(12), year = String(new Date().getFullYear()), paid = d.paid||[], ofYear = paid.filter(m => m.month.startsWith(year));
     const cur = paid.find(m => m.month===monthKey(new Date())), total = ofYear.reduce((n,m) => n+n0(m.cents),0), n = ofYear.reduce((a,m) => a+n0(m.n),0);
-    if (!list.length) return `<section class="w-card">${empty('note','Lleva tus ingresos al día','Apunta cada cobro y FORJA te crea el recibo para compartirlo o imprimirlo, y la gráfica de tus ingresos.',btn('Registrar primer cobro','pay','','main'))}</section>`;
+    if (!list.length) return `<section class="w-card">${empty('note','Lleva tus ingresos al día','Apunta cada cobro y Harder Flame te crea el recibo para compartirlo o imprimirlo, y la gráfica de tus ingresos.',btn('Registrar primer cobro','pay','','main'))}</section>`;
     const top = Math.max(1,...rows.map(r => r.cents)), by = new Map();
     for (const p of list) { const k = p.day.slice(0,7); by.set(k,[...(by.get(k)||[]),p]); }
     return `<div class="w-kpis three">${kpi('Este mes',euro(n0(cur?.cents)),plural(n0(cur?.n),'cobro','cobros'))}${kpi('En '+year,euro(total),plural(n,'cobro','cobros'))}${kpi('Cobro medio',n?euro(Math.round(total/n)):'—','En '+year)}</div>
@@ -222,7 +245,7 @@ const Panel = (() => {
   async function exportCsv() {
     const cell = v => { let s = String(v??''); if (/^[=+\-@\t\r]/.test(s)) s = "'"+s; return `"${s.replace(/"/g,'""')}"`; };
     const text = '\ufeff'+[['Recibo','Fecha','Cliente','Concepto','Importe','Estado'],...(d.payments||[]).map(p => [code(p),p.day,p.client,p.concept,(p.cents/100).toFixed(2).replace('.',','),p.void?'Anulado':'Cobrado'])].map(r => r.map(cell).join(';')).join('\r\n');
-    const file = new File([text],`forja-cobros-${isoDay(new Date())}.csv`,{ type:'text/csv' });
+    const file = new File([text],`harder-cobros-${isoDay(new Date())}.csv`,{ type:'text/csv' });
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files:[file] })) return navigator.share({ files:[file] }).catch(() => {});
     download(file);
   }
@@ -276,7 +299,7 @@ const Panel = (() => {
   const dishes = m => (m.meals||[]).reduce((n,x) => n+(x.items?.length||0), 0);
   function dietsView() {
     const tpl = S.menus||[];
-    return `<section class="w-card w-hero"><div><h2>Crea una dieta en un par de minutos</h2><p class="muted">Pon las calorías y FORJA te sugiere el menú con recetas y macros. Cambia lo que quieras y envíalo.</p></div>${btn('Nueva dieta','newDiet','','main')}</section>
+    return `<section class="w-card w-hero"><div><h2>Crea una dieta en un par de minutos</h2><p class="muted">Pon las calorías y Harder Flame te sugiere el menú con recetas y macros. Cambia lo que quieras y envíalo.</p></div>${btn('Nueva dieta','newDiet','','main')}</section>
       ${d.clients.length?`<section class="w-card"><div class="w-head"><h2>Para un cliente</h2></div><div class="w-people">${d.clients.slice(0,24).map(c => `<button type="button" class="w-row" data-w="dietFor" data-k="${esc(c.id)}">${face(c)}<span><b>${esc(nameOf(c))}</b></span>${uiIcon('chevron')}</button>`).join('')}</div></section>`:''}
       <section class="w-card"><div class="w-head"><h2>Tus plantillas</h2></div>${tpl.length?tpl.map(m => `<button type="button" class="w-line" data-w="dietTpl" data-k="${esc(m.id)}"><span><b>${esc(m.name)}</b><small>${plural((m.meals||[]).length,'comida','comidas')}${dishes(m)?` · ${plural(dishes(m),'plato','platos')}`:''}</small></span><em>Usar</em></button>`).join(''):'<p class="muted">Guarda un menú como plantilla desde el editor para reutilizarlo.</p>'}</section>`;
   }
@@ -299,6 +322,7 @@ const Panel = (() => {
   const actions = {
     go:k => trainerGo(k), ad:() => trainerAds(), thread:k => go('thread',{ id:k }),
     chart:k => { st.chart = k; draw(); }, group:k => { st.group = k; draw(); }, pay:k => payDialog(k), csv:exportCsv,
+    ficha:k => ficha(k),
     receipt:k => receiptDialog(d.payments.find(p => p.id===k)),
     newRoutine:() => newRoutine(), editRoutine:k => { st.edit = k; draw(); $('#view').scrollTop = 0; }, closeRoutine:() => { st.edit = null; draw(); },
     copyRoutine:k => { const r = routine(k); S.routines.push({ ...structuredClone(r), id:uid(), name:(r.name+' (copia)').slice(0,80), u:Date.now() }); save(); draw(); toast('Rutina duplicada'); },

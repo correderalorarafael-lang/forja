@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORJA · Guía de ejercicios</title><link rel="icon" href="icon.svg?brasa">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harder Flame · Guía de ejercicios</title><link rel="icon" href="icon.svg?brasa">
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 4vw 70px;background:#f6f8fc;font:16px/1.45 system-ui;color:#142139;max-width:1450px}header,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}strong{display:inline-flex;align-items:center;font-style:italic;font-size:23px;font-weight:950;letter-spacing:-.05em}strong:before{content:"";display:inline-block;vertical-align:middle;flex:none;width:34px;height:34px;background:url("brasa.svg") center/contain no-repeat;margin:0 6px 0 -4px}
 .dark strong:before{background-image:url("brasa-dark.svg")}
@@ -12,7 +12,7 @@ html.dark{color-scheme:dark}
 .dark details{border-color:#303b50}
 .dark button[aria-pressed=true]{background:#3364ef;color:white}
 .dark figure{border-radius:12px}
-</style><script>try{document.documentElement.classList.toggle('dark',localStorage.getItem('forja-theme')==='dark')}catch{}</script><header><a href="./" aria-label="Volver a FORJA"><strong>FORJA</strong></a><span id="count"></span></header>
+</style><script>try{document.documentElement.classList.toggle('dark',localStorage.getItem('forja-theme')==='dark')}catch{}</script><header><a href="./" aria-label="Volver a Harder Flame"><strong>Harder Flame</strong></a><span id="count"></span></header>
 <h1>Guía de ejercicios</h1>
 <section><input type="search" placeholder="Buscar ejercicio o músculo" aria-label="Buscar" id="search"><select id="group" aria-label="Grupo muscular"><option value="">Todos los grupos</option></select><nav><button aria-pressed="true">Comparar</button><button>Inicio</button><button>Final</button></nav></section>
 <main></main><script src="ejercicios.js"></script><script>
@@ -22,7 +22,7 @@ for(const m of [...new Set(items.map(e=>e.muscle))].sort())$('#group').add(new O
 function render(){
  const list=items.filter(e=>(!$('#group').value||e.muscle===$('#group').value)&&norm($('#search').value).split(/\s+/).every(w=>norm([e.name,e.en,e.aliases,e.muscle,...e.main].join(' ')).includes(w)))
  $('#count').textContent=list.length+' de '+items.length+' ejercicios';
- $('main').innerHTML=list.map(e=>`<article><small>${e.n} · ${e.muscle}</small><h2>${e.name}</h2>${e.img?`<figure>${[0,1].map(k=>`<a href="img/azul/${e.id}-${k}.jpg" data-photo><img loading="lazy" src="img/azul/${e.id}-${k}.jpg" alt="${e.name} · ${k?'Final':'Inicio'}"></a>`).join('')}</figure><footer>${hasMotion(e)?`<a href="${motionURL(e)}" data-photo data-video aria-label="Ver ${e.name}">Ver vídeo</a>`:''}<span>${e.main.join(' · ')}</span><span><a href="img/azul/${e.id}-0.jpg" data-photo aria-label="${e.name} · Inicio">Inicio</a> &nbsp; <a href="img/azul/${e.id}-1.jpg" data-photo aria-label="${e.name} · Final">Final</a></span></footer>`:`<p>${e.main.join(' · ')}</p>`}<details ${e.img?'':'open'}><summary>Técnica</summary><ol>${e.how.map(t=>'<li>'+t+'</li>').join('')}</ol><p>${e.tip}</p></details></article>`).join('')||'Sin resultados';
+ $('main').innerHTML=list.map(e=>`<article><small>${e.n} · ${e.muscle}</small><h2>${e.name}</h2>${e.img?`<figure>${[0,1].map(k=>`<a href="img/azul/${e.id}-${k}.jpg" data-photo><img loading="lazy" src="img/azul/${e.id}-${k}.jpg" alt="${e.name} · ${k?'Final':'Inicio'}"></a>`).join('')}</figure><footer><span>${e.main.join(' · ')}</span><span><a href="img/azul/${e.id}-0.jpg" data-photo aria-label="${e.name} · Inicio">Inicio</a> &nbsp; <a href="img/azul/${e.id}-1.jpg" data-photo aria-label="${e.name} · Final">Final</a></span></footer>`:`<p>${e.main.join(' · ')}</p>`}<details ${e.img?'':'open'}><summary>Técnica</summary><ol>${e.how.map(t=>'<li>'+t+'</li>').join('')}</ol><p>${e.tip}</p></details></article>`).join('')||'Sin resultados';
 }
 $('#search').oninput=$('#group').onchange=render;
 const buttons=[...document.querySelectorAll('nav button')];buttons.forEach((b,i)=>b.onclick=()=>{document.body.className=['','single','single end'][i];buttons.forEach(x=>x.setAttribute('aria-pressed',x===b))});render()

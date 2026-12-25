@@ -17,6 +17,7 @@ const Citas = (() => {
   const mine = c => ag.own.includes(c);
   const safeUrl = u => /^https:\/\//i.test(u||'') ? u : '';
   const who = c => mine(c) ? c.client : c.trainer || 'Tu entrenador';
+  const of = thread => ag.own.filter(c => c.thread===thread).sort((a,b) => b.start-a.start);
   const upcoming = (n = 99) => ag.own.filter(c => live(c) && end(c)>Date.now()).sort((a,b) => a.start-b.start).slice(0,n);
   const reset = () => { ag = { own:[], booked:[] }; span = null; };
 
@@ -125,7 +126,7 @@ const Citas = (() => {
   async function after() { await load(call); if (V.p==='thread') strip(); else if (Panel.alive) Panel.draw(); else if (V.p==='inicio') render(); }
   function ics(c) {
     const z = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,''), t = s => String(s||'').replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
-    const text = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FORJA//Citas//ES','BEGIN:VEVENT',`UID:${c.id}@forja`,`DTSTAMP:${z(Date.now())}`,`DTSTART:${z(c.start)}`,`DTEND:${z(end(c))}`,`SUMMARY:${t(c.title+' · '+who(c))}`,`LOCATION:${t(c.place)}`,`DESCRIPTION:${t(c.notes)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const text = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Harder Flame//Citas//ES','BEGIN:VEVENT',`UID:${c.id}@forja`,`DTSTAMP:${z(Date.now())}`,`DTSTART:${z(c.start)}`,`DTEND:${z(end(c))}`,`SUMMARY:${t(c.title+' · '+who(c))}`,`LOCATION:${t(c.place)}`,`DESCRIPTION:${t(c.notes)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
     const file = new File([text],'cita-forja.ics',{ type:'text/calendar' });
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files:[file] })) return navigator.share({ files:[file] }).catch(() => {});
     Panel.download(file);
@@ -163,5 +164,5 @@ const Citas = (() => {
   };
   document.addEventListener('click', async e => { const b = e.target.closest('#citaStrip [data-w]'); if (!b || b.disabled) return; b.disabled = true; try { await actions[b.dataset.w]?.(b.dataset.k,b,e); } catch (err) { toast(err.message); } b.disabled = false; });
   wide.addEventListener('change', () => { if (V.p==='agenda' && Panel.alive) Panel.draw(); });
-  return { load, reset, upcoming, line, trainerView, clientView, form, actions, thread, homeCard, check };
+  return { load, reset, upcoming, of, line, trainerView, clientView, form, actions, thread, homeCard, check };
 })();

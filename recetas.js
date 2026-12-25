@@ -208,61 +208,6 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
     return e;
   }
   function fit(id,kcal) { return {id,s:clamp(kcal/macros({id,s:1}).k,.6,1.9)}; }
-  // cost(meals) suma un coste propio a cada propuesta (el menú semanal lo usa para no repetir platos).
-  function suggest(cfg,cost=()=>0) {
-    const layout=LAYOUT[cfg.count], ok=DISHES.filter(d=>!conflict(d,cfg));
-    const pool=Object.fromEntries(['d','m','c','n','x'].map(s=>[s,ok.filter(d=>d.slots.includes(s))]));
-    const missing=layout.find(([,s])=>!pool[s].length);
-    if (missing) return {error:`No hay platos del recetario para «${missing[0]}» con esas restricciones. Quita alguna o añade platos propios.`};
-    const found=[];
-    for (let i=0;i<400;i++) {
-      const used=new Set(), meals=layout.map(([n,slot,share])=>{
-        const free=pool[slot].filter(d=>!used.has(d.id)), d=pick(free.length?free:pool[slot]);
-        used.add(d.id);
-        return {n,slot,items:[fit(d.id,cfg.kcal*share)]};
-      });
-      for (let j=0;j<layout.length && pool.x.length;j++) {
-        const t=totals(meals).k;
-        if (t>=cfg.kcal*.94) break;
-        const gaps=meals.map((m,ix)=>m.items.length>2?-1:cfg.kcal*layout[ix][2]-add(m.items.map(macros)).k);
-        const free=pool.x.filter(d=>!used.has(d.id));
-        if (!free.length) break;
-        const d=pick(free); used.add(d.id);
-        meals[gaps.indexOf(Math.max(...gaps))].items.push(fit(d.id,cfg.kcal-t));
-      }
-      const mains=meals.map(m=>BY_ID.get(m.items[0].id).ing[0][0]);
-      const repeat=layout.length-new Set(meals.map(m=>m.items[0].id)).size+(mains.length-new Set(mains).size)*.3;
-      const extra=repeat*.25+cost(meals);
-      found.push({meals,extra,e:error(totals(meals),cfg)+extra});
-    }
-    found.sort((a,b)=>a.e-b.e);
-    const best=found.slice(0,14).map(x=>{
-      const items=x.meals.flatMap(m=>m.items);
-      let e=error(totals(x.meals),cfg);
-      for (let round=0;round<6;round++) {
-        let moved=false;
-        for (const it of items) for (const step of [.1,-.1]) {
-          const old=it.s,s=clamp(old+step,.6,1.9);
-          it.s=s; const now=error(totals(x.meals),cfg);
-          if (now<e-1e-6) { e=now; moved=true; } else it.s=old;
-        }
-        if (!moved) break;
-      }
-      return {meals:x.meals,e:e+x.extra};
-    }).sort((a,b)=>a.e-b.e);
-    return {meals:pick(best.slice(0,3)).meals};
-  }
-  // Otro plato del mismo tipo con calorías y proteína parecidas; null si no hay más.
-  function swap(meals,mi,ii,cfg) {
-    const item=meals[mi].items[ii], now=macros(item), used=new Set(meals.flatMap(m=>m.items.map(x=>x.id)));
-    const slot=!item.own && BY_ID.get(item.id).slots.includes('x') ? 'x' : meals[mi].slot;
-    const list=DISHES.filter(d=>d.slots.includes(slot) && !used.has(d.id) && !conflict(d,cfg)).map(d=>{
-      const x=fit(d.id,now.k),m=macros(x);
-      return {x,e:Math.abs(m.k-now.k)+4*Math.abs(m.p-now.p)};
-    }).sort((a,b)=>a.e-b.e);
-    return list.length ? pick(list.slice(0,6)).x : null;
-  }
-
   const r=Math.round;
   const line = item => {
     const m=macros(item),ing=ingredients(item);
@@ -287,13 +232,14 @@ ex-ensalada|Ensalada con aceite|x|lechuga:80,tomate:100,aceite:8|Trocea la verdu
     return x ? {n:x[1],ing:x[2]||'',m:x[3],how:BY_NAME.get(x[1])?.how||''} : null;
   }
 
-  return {FOODS,DISHES,BY_ID,EXCLUDE,DIETS,LAYOUT,plain,conflict,restricted,unknownTerms,macros,add,totals,ingredients,nameOf,suggest,swap,payload,parseLine,tagsOf,grams,error,fit,clamp};
+  return {FOODS,DISHES,BY_ID,EXCLUDE,DIETS,LAYOUT,plain,conflict,restricted,unknownTerms,macros,add,totals,ingredients,nameOf,payload,parseLine,tagsOf,grams,error,fit,clamp};
 })();
 if (typeof module!=='undefined') module.exports=Recetas;
 
 /* ---------- Editor de menús del entrenador ---------- */
 const menuDrafts = new Map(); // un borrador por conversación, solo en memoria: nunca se mezcla entre clientes
 
+const pickOne = l => l[Math.floor(Math.random()*l.length)];
 function menuBuilder({ id, client, send }) {
   const R=Recetas, r=Math.round, nf=v=>r(v).toLocaleString('es-ES');
   let d=menuDrafts.get(id);
@@ -427,8 +373,8 @@ function menuBuilder({ id, client, send }) {
     catch(err) { sending=false; if (el.isConnected&&pickFor<0) { say(err.message||'No se ha podido enviar.'); drawTotals(); } }
   }
 
-  el.addEventListener('click',e=>{
-    const b=e.target.closest('[data-mb]'); if (!b||sending) return;
+  el.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-mb]'); if (!b||sending||b.disabled) return;
     const act=b.dataset.mb, v=b.dataset.v, mi=+b.dataset.m, ii=+b.dataset.i, item=d.meals[mi]?.items[ii];
     if (act!=='send') { forced=false; say(''); }
     if (act==='close') return el.close();
@@ -444,9 +390,13 @@ function menuBuilder({ id, client, send }) {
     if (act==='suggest') {
       const c=cfg();
       if (c.kcal<1000||c.kcal>6000) { say('Pon un objetivo entre 1.000 y 6.000 kcal.'); q('[data-cfg="kcal"]').focus(); return; }
-      const res=R.suggest(c);
-      if (res.error) return say(res.error);
-      prev=d.changed&&count()?clean(d.meals):null; d.meals=res.meals; d.changed=false; drawMeals();
+      const was=d.meals, label=b.textContent; b.disabled=true; b.textContent='Preparando…';
+      const res=await Planes.pide('/pro/menu/propuesta',{cfg:c});
+      if (!el.isConnected||pickFor>=0||sending) return;
+      b.disabled=false; b.textContent=label;
+      if (!res.ok) return say(res.text);
+      if (d.meals!==was) return;
+      prev=d.changed&&count()?clean(d.meals):null; d.meals=res.d.meals; d.changed=false; drawMeals();
       q('#mbMeals').scrollIntoView({block:'start'}); return;
     }
     if (act==='undo') { if (!prev) return; d.meals=prev; prev=null; d.changed=true; return drawMeals(); }
@@ -469,7 +419,16 @@ function menuBuilder({ id, client, send }) {
     if (act==='dropMeal') d.meals.splice(mi,1);
     if (act==='drop') d.meals[mi].items.splice(ii,1);
     if (act==='less'||act==='more') { if (!step(item,act==='more'?1:-1)) return say(act==='more'?'Es la cantidad máxima.':'Es la cantidad mínima.'); }
-    if (act==='swap') { const x=R.swap(d.meals,mi,ii,cfg()); if (!x) return say('No hay más platos que encajen.'); d.meals[mi].items[ii]=x; }
+    if (act==='swap') {
+      const full=d.meals.filter(m=>m.items.length), list=d.meals, at=d.meals[mi].items; b.disabled=true;
+      const res=await Planes.pide('/pro/menu/plato',{cfg:cfg(),days:[{meals:full}],di:0,mi:full.indexOf(d.meals[mi]),ii});
+      if (!el.isConnected||pickFor>=0||sending||d.meals!==list) return;
+      b.disabled=false;
+      if (!res.ok) return say(res.why==='fallo'?'Pon un objetivo entre 1.000 y 6.000 kcal para buscar platos parecidos.':res.text);
+      if (at[ii]!==item) return;
+      if (!res.d.list.length) return say('No hay más platos que encajen.');
+      at[ii]=pickOne(res.d.list.slice(0,6)).item;
+    }
     drawMeals();
   });
   el.addEventListener('input',e=>{

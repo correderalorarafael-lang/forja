@@ -62,7 +62,7 @@
     event.preventDefault();
     dismiss();
   });
-  // Consumir el paso del visor antes de que FORJA retroceda otra pantalla.
+  // Consumir el paso del visor antes de que Harder Flame retroceda otra pantalla.
   window.addEventListener('popstate', event => {
     if (viewer.open) {
       event.stopImmediatePropagation();

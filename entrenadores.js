@@ -17,15 +17,22 @@ function proField(label,name,max,value='',multi=false) {
 function proForm(action,fields,label) {
   return `<form data-task="${action}">${fields}<button type="submit" class="btn wide">${label}</button></form>`;
 }
-const modeNames = {local:'Presencial',online:'Online',both:'Presencial y online'};
-function trainerChoices() {
-  const pin = '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>';
-  const screen = '<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8m-4-4v4"/><circle cx="12" cy="9" r="2"/><path d="M8 15a4 4 0 0 1 8 0"/>';
-  const choice=(mode,icon,title,copy)=>`<button class="coach-choice" data-pro="choose" data-key="${mode}">
-    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true">${icon}</svg>
-    <span><b>${title}</b><small>${copy}</small></span></button>`;
-  return `<h2>¿Cómo quieres entrenar?</h2><div class="coach-modes">${choice('local',pin,'Presencial','Cerca de ti o en otra ciudad')}${choice('online',screen,'Online','Desde cualquier lugar')}</div>`;
+// Alta y edición de un servicio: a la vista lo imprescindible; el resto, en «Más opciones».
+function serviceForm(p,o) {
+  const opt=(v,t,sel)=>`<option value="${v}" ${sel?'selected':''}>${t}</option>`;
+  const extra=(label,name,max,value,multi)=>proField(label,name,max,value||'',multi).replace(' required','');
+  return proForm('offer',(o?`<input type="hidden" name="id" value="${esc(o.id)}">`:'')
+    +proField('Servicio','title',80,o?.title||'')
+    +'<label>Precio en euros<input class="field" type="number" inputmode="decimal" name="price" min="0.01" max="10000" step="0.01" required value="'+(o?o.cents/100:'')+'"></label>'
+    +'<label>Por<select class="field" name="unit">'+['Sesión','Bono','Mes'].map(u=>opt(u,u,o?.unidad===u)).join('')+'</select></label>'
+    +(p.mode==='both'?'<label>Modalidad<select class="field" name="mode">'+opt('local','Presencial',o?.mode==='local')+opt('online','Online',o?.mode==='online')+'</select></label>':'')
+    +proField('Descripción','details',400,o?.details||'',true)
+    +'<details><summary>Más opciones</summary>'+extra('Qué incluye','includes',400,o?.incluye,true)+extra('Condiciones y cancelación','conditions',600,o?.condiciones,true)
+    +extra('Duración','duration',60,o?.duracion)+extra('Disponibilidad','availability',120,o?.disponibilidad)
+    +'<label>Plazas (vacío: sin límite)<input class="field" type="number" inputmode="numeric" name="places" min="1" max="500" step="1" value="'+(o?.plazas||'')+'"></label></details>',
+    o?'Guardar cambios':'Publicar servicio');
 }
+const modeNames = {local:'Presencial',online:'Online',both:'Presencial y online'};
 function portrait(t) {
   return `<span class="pro-avatar">${t.photo ? `<img alt="" src="${esc(t.photo)}">` : esc(t.name[0].toUpperCase())}</span>`;
 }
@@ -46,20 +53,9 @@ function getZone() {
       {timeout:10000,maximumAge:60000});
   });
 }
-function trainerList(data,inbox) {
-  if (inbox) return data.chats.map(t=>`<button class="trainer-card chat-row" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><small>Abrir conversación</small></span>${uiIcon('chevron')}</button>`).join('') ||
-    `<div class="pro-empty">${uiIcon('user')}<b>Aún no tienes conversaciones</b><p>Entra en el perfil de un entrenador y pulsa «Hablar con…» para empezar.</p></div>`;
-  const actions=`<div class="pro-actions">${proButton('Mensajes','messages')}${data.mine?proButton('Mi anuncio','professional',data.mine)+proButton('Mi panel','dashboard'):''}</div>`;
-  if (!V.mode) return actions+trainerChoices()+(data.mine?'':altaCard());
-  const local=V.mode==='local';
-  return actions+`<div class="pro-switch">${['local','online'].map(key=>`<button data-pro="choose" data-key="${key}" aria-pressed="${V.mode===key}">${modeNames[key]}</button>`).join('')}</div>
-    ${local?`<div class="row between"><button class="near-me" data-pro="${V.origin?'city':'locate'}">${V.origin?'Buscar por ciudad':'Usar mi ubicación'}</button>
-    ${V.origin?'<select class="field" id="radius" aria-label="Radio de búsqueda">'+[5,10,25,50,100].map(n=>`<option value="${n}" ${V.radius===n?'selected':''}>Hasta ${n} km</option>`).join('')+'</select>':''}</div>
-    <p class="muted" role="status">${esc(V.notice)}</p>`:''}
-    <input class="search" id="findPro" value="${esc(V.filter)}" placeholder="${local && !V.origin?'Ciudad, nombre o especialidad':'Nombre o especialidad'}" aria-label="Buscar entrenador">
-    <div class="row between"><small id="resultCount" aria-live="polite"></small><select class="field" id="priceOrder" aria-label="Ordenar entrenadores">
-      <option value="">${V.origin?'Más cercanos':'Por nombre'}</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option><option value="rating">Mejor valoración</option>
-    </select></div><div id="proResults"></div>`;
+function inboxList(data) {
+  return data.chats.map(t=>`<button class="trainer-card chat-row" data-pro="thread" data-key="${esc(t.id)}">${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><small>Abrir conversación</small></span>${uiIcon('chevron')}</button>`).join('') ||
+    `<div class="pro-empty">${uiIcon('user')}<b>Aún no tienes conversaciones</b><p>Entra en el perfil de un entrenador y pulsa «Escribir a…» para empezar.</p></div>`;
 }
 async function adPhoto(file) {
   const img=await createImageBitmap(file);
@@ -94,29 +90,44 @@ const proArea = (p,mode) => `
       ${proButton('Usar ubicación actual','zone')}${proButton('Quitar zona','clearZone')}
       <p role="status" id="zoneLabel">${p.lat!=null?'Zona guardada':'Solo búsqueda por ciudad'}</p>
     </div>`;
-const proAd = (p,offer) => `
+const proAd = (p,offer,videos='') => `
     <label>Descripción<textarea class="field" rows="4" name="bio" maxlength="600" required placeholder="A quién ayudas, cómo trabajas y qué incluye el precio…">${esc(p.bio)}</textarea></label>
     <div class="ad-rate"><label>Precio (€)<input class="field" name="price" type="number" inputmode="decimal" step=".01" min=".01" max="10000" placeholder="35" value="${offer?offer.cents/100:''}" required></label>
       <label>Por<select class="field" name="unit">${['Sesión','Semana','Mes','Bono'].map(u=>`<option ${offer?.title===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
     <h2>Fotos de tu trabajo</h2><p class="muted">Añade hasta 4 fotos de tus sesiones o del progreso de tus clientes.</p>
     <div id="adPreview">${adPreview(p.gallery||[])}</div>
     <label class="photo-choice ad-upload" ${p.gallery?.length===4?'hidden':''}>+ Añadir fotos<input type="file" id="adFiles" multiple accept="image/*"></label>
-    <small id="adStatus" role="status"></small>
-    <label id="adRights" ${p.gallery?.length?'':'hidden'}><input type="checkbox" name="rights" ${p.gallery?.length?'required':''}> Tengo permiso para publicar estas fotos y el consentimiento de las personas que aparecen.</label>
-    <p class="muted">Visible para usuarios de FORJA con sesión iniciada. Puedes editar u ocultar el anuncio cuando quieras.</p>`;
-function editProForm(p={},services=[]) {
+    <small id="adStatus" role="status"></small>${videos}
+    <label id="adRights" ${p.gallery?.length||p.info?.videos?.length?'':'hidden'}><input type="checkbox" name="rights" ${p.gallery?.length||p.info?.videos?.length?'required':''}> Tengo permiso para publicar estas fotos y vídeos, y el consentimiento de las personas que aparecen.</label>
+    <p class="muted">Visible para usuarios de Harder Flame con sesión iniciada. Puedes editar u ocultar el anuncio cuando quieras.</p>`;
+const proCert = (c={},required=true) => {
+  const st = c?.status;
+  const note = st==='verified' ? 'Tu titulación está verificada.' : st==='pending' ? 'Tu certificado está en revisión. Sube otro solo si quieres cambiarlo.' : st==='rejected' ? 'No pudimos validar tu certificado anterior. Sube uno nuevo.' : '';
+  return `<p class="muted">Para trabajar como entrenador en Harder Flame necesitamos acreditar tu titulación. La imagen es privada: solo se usa para verificar tu perfil y no se muestra a clientes.</p>
+    ${note?`<p class="cert-status s-${esc(st)}" role="status">${esc(note)}</p>`:''}
+    <label>Titulación o certificación<input class="field" name="certTitle" maxlength="80" list="certOptions" placeholder="Ej. CAFYD, TSAF, NSCA-CPT…" value="${esc(c?.title||'')}" ${required?'required':''}></label>
+    <datalist id="certOptions"><option value="CAFYD / Grado en Ciencias del Deporte"><option value="TSAF / TAFAD"><option value="NSCA-CPT"><option value="ACSM-CPT"><option value="Entrenador Personal Certificado"></datalist>
+    <label>Entidad emisora o nº de colegiado <small class="muted">(opcional)</small><input class="field" name="certIssuer" maxlength="60" placeholder="Ej. INEF, NSCA, nº de registro" value="${esc(c?.issuer||'')}"></label>
+    <div id="certPreview"></div>
+    <label class="photo-choice ad-upload" id="certPick">${c?.hasDocument?'Cambiar certificado':'+ Subir certificado (JPG o PNG)'}<input type="file" id="certFile" accept="image/*"></label>
+    <small id="certStatus" role="status"></small>
+    <label class="cert-check"><input type="checkbox" name="certDeclared" ${c?.hasDocument?'checked':''} ${required?'required':''}> Declaro que esta titulación es real, vigente y me habilita para ejercer.</label>`;
+};
+function editProForm(p={},services=[],cred=null) {
   const offer=services.find(o=>o.id===p.offer);
   const mode=p.mode || 'local';
   return proForm('publish',`<h2>Tus datos</h2>${proWho(p)}
     <label>Modalidad<select class="field" name="mode">${Object.entries(modeNames).map(([k,label])=>`<option value="${k}" ${mode===k?'selected':''}>${label}</option>`).join('')}</select></label>${proArea(p,mode)}
-    <h2>Tu anuncio</h2>${proAd(p,offer)}`,p.visible?'Guardar cambios':'Publicar anuncio');
+    <h2>A quién ayudas</h2><p class="muted">Con esto te encontrarán los clientes que buscan a alguien como tú.</p>${Mercado.fields(p.info||{})}
+    <h2>Certificación</h2>${proCert(cred,!cred?.hasDocument)}
+    <h2>Tu anuncio</h2>${proAd(p,offer,Mercado.videoFields(p.info?.videos))}`,p.visible?'Guardar cambios':'Publicar anuncio');
 }
-/* Alta de entrenador: tres pasos sobre el mismo formulario de publicar */
-const ALTA_KEY = 'forja-alta', ALTA_STEPS = ['Quién eres','Cómo trabajas','Tu anuncio'];
+/* Alta de entrenador: cuatro pasos sobre el mismo formulario de publicar */
+const ALTA_KEY = 'forja-alta', ALTA_STEPS = ['Quién eres','Cómo trabajas','A quién ayudas','Certificación','Tu anuncio'];
 const altaModes = { local:'En persona, en tu zona', online:'A distancia, sin límite de ciudad', both:'En persona y a distancia' };
 const altaCard = () => `<section class="alta-card"><div><h2>¿Eres entrenador?</h2>
-  <p>Publica tu anuncio con tu precio, recibe solicitudes y lleva a tus clientes desde un panel propio.</p></div>
-  <button type="button" class="btn ghost" data-pro="alta">Quiero ser entrenador</button></section>`;
+  <p>Publica tu perfil acreditado y gestiona clientes, visitas, ingresos, rutinas, dietas y calendario desde tu panel.</p></div>
+  <button type="button" class="btn ghost" data-pro="alta">Quiero ser entrenador ${uiIcon('chevron')}</button></section>`;
 function altaDraft() { try { return JSON.parse(localStorage.getItem(ALTA_KEY)) || {}; } catch { return {}; } }
 function altaForm(d) {
   const mode=altaModes[d.mode] ? d.mode : 'local';
@@ -126,12 +137,15 @@ function altaForm(d) {
     <fieldset><legend>Quién eres</legend><p class="muted">Es lo primero que verán tus clientes. Una foto en la que se te vea bien da confianza.</p>${proWho(d)}</fieldset>
     <fieldset hidden><legend>Cómo trabajas</legend><div class="alta-modes" role="radiogroup" aria-label="Modalidad">
       ${Object.entries(altaModes).map(([k,t])=>`<label><input type="radio" name="mode" value="${k}" ${mode===k?'checked':''}><span><b>${modeNames[k]}</b><small>${t}</small></span></label>`).join('')}</div>${proArea({location:d.location},mode)}</fieldset>
+    <fieldset hidden><legend>A quién ayudas</legend><p class="muted">Con esto te encontrarán los clientes que buscan a alguien como tú.</p>${Mercado.fields(d.info)}</fieldset>
+    <fieldset hidden><legend>Certificación</legend>${proCert({title:d.certTitle,issuer:d.certIssuer},true)}</fieldset>
     <fieldset hidden><legend>Tu anuncio</legend>${proAd({bio:d.bio},offer.cents?offer:{title:d.unit,cents:0})}</fieldset>
     <div class="alta-nav"><button type="button" class="btn ghost" data-pro="altaBack" hidden>Atrás</button><button type="submit" class="btn">Siguiente</button></div></form>`;
 }
+const altaSteps = form => [...form.children].filter(el=>el.matches('fieldset')); // los de dentro son preguntas, no pasos
 function altaShow(form,step) {
   form.dataset.step=step;
-  form.querySelectorAll('fieldset').forEach((el,i)=>el.hidden=i!==step);
+  altaSteps(form).forEach((el,i)=>el.hidden=i!==step);
   form.querySelectorAll('.alta-bar i').forEach((el,i)=>el.classList.toggle('on',i<=step));
   form.querySelector('#altaStep').textContent=`Paso ${step+1} de ${ALTA_STEPS.length}`;
   form.querySelector('[data-pro=altaBack]').hidden=!step;
@@ -140,35 +154,42 @@ function altaShow(form,step) {
 }
 function altaSave(form) {
   const v=Object.fromEntries(new FormData(form)), keep={};
-  for (const k of ['name','specialty','mode','location','bio','price','unit']) keep[k]=v[k];
+  for (const k of ['name','specialty','mode','location','certTitle','certIssuer','bio','price','unit']) keep[k]=v[k];
+  const f=new FormData(form);
+  keep.info={...Object.fromEntries(['goals','specs','avail','langs'].map(k=>[k,f.getAll(k)])),years:v.years,method:v.method,clients:v.clients};
   try { localStorage.setItem(ALTA_KEY,JSON.stringify(keep)); } catch {}
 }
 /* true cuando ya se puede publicar; si no, avisa o pasa al siguiente paso */
 function altaNext(form) {
   const step=+form.dataset.step, f=form.elements;
-  for (const el of form.querySelectorAll('fieldset')[step].querySelectorAll('input,textarea,select')) {
+  for (const el of altaSteps(form)[step].querySelectorAll('input,textarea,select')) {
     if (el.matches('[type=file],[type=radio]')) continue;
     if (el.name==='location') el.required=f.mode.value!=='online';
     if (el.matches('[type=text],textarea,input:not([type])')) el.setCustomValidity(el.required&&!el.value.trim()?'Completa este campo.':'');
     if (!el.reportValidity()) return false;
   }
+  if (step===2) { try { Mercado.read(form); } catch(err) { toast(err.message); return false; } }
   if (step===ALTA_STEPS.length-1) return true;
   altaShow(form,step+1);
-  form.querySelectorAll('fieldset')[step+1].querySelector('legend').scrollIntoView({block:'nearest'});
+  altaSteps(form)[step+1].querySelector('legend').scrollIntoView({block:'nearest'});
   return false;
 }
-function reviewSection({reviews,canReview}) {
+function reviewSection({reviews,canReview,own,profile}) {
   const mine=reviews.find(r=>r.mine);
   const editor=canReview ? `<details><summary>${mine?'Editar mi reseña':'Escribir una reseña'}</summary>
     ${proForm('review',`<label>Puntuación<select class="field" name="rating" required><option value="">Elige una puntuación</option>
     ${[5,4,3,2,1].map(n=>`<option value="${n}" ${mine?.rating===n?'selected':''}>${n} de 5</option>`).join('')}</select></label>`+
     proField('Tu experiencia','body',600,mine?.body,true),'Publicar reseña')}</details>` : '';
   if (!reviews.length && !canReview) return '';
+  const first=esc(profile.name.trim().split(/\s+/)[0]);
+  const rows=list=>list.length?`<div class="pro-rows">${list.map(r=>`<article><div class="pro-line">${stars(r.rating)}<small>${r.mine?'Tu reseña':'Cliente'} · ${new Date(r.created).toLocaleDateString('es')}</small></div><p class="pro-copy">${esc(r.body)}</p>
+    ${r.answer?`<div class="mk-answer"><b>${own?'Tu respuesta':'Respuesta de '+first}</b><p class="pro-copy">${esc(r.answer)}</p></div>`:''}
+    ${own?`<span class="mk-acts">${proButton(r.answer?'Editar respuesta':'Responder','reply',String(r.id))}<a href="mailto:soporte@harderflame.com?subject=Revisar%20rese%C3%B1a%20${Number(r.id)}%20de%20${encodeURIComponent(profile.id)}">Pedir revisión</a></span>`:''}</article>`).join('')}</div>`:'';
   const stars=n=>`<span class="pro-stars" role="img" aria-label="${n} de 5"><i style="width:${n*20}%"></i></span>`;
   const mean=reviews.length?reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length:0;
   return `<h2>Reseñas</h2>${reviews.length?`<div class="pro-mean"><b>${mean.toFixed(1).replace('.',',')}</b><span>${stars(mean.toFixed(1))}<small>${reviews.length} ${reviews.length===1?'reseña':'reseñas'}</small></span></div>`:'<p class="muted">Aún no hay reseñas.</p>'}
     ${editor}${mine?proButton('Eliminar mi reseña','deleteReview'):''}
-    ${reviews.length?`<div class="pro-rows">${reviews.map(r=>`<article><div class="pro-line">${stars(r.rating)}<small>${r.mine?'Tu reseña':'Cliente'} · ${new Date(r.created).toLocaleDateString('es')}</small></div><p class="pro-copy">${esc(r.body)}</p></article>`).join('')}</div>`:''}`;
+    ${rows(reviews.slice(0,5))}${reviews.length>5?`<details><summary>Ver las ${reviews.length} reseñas</summary>${rows(reviews.slice(5))}</details>`:''}`;
 }
 function professionalPage(data) {
   const {profile:p,own,posts,reviews}=data;
@@ -176,21 +197,35 @@ function professionalPage(data) {
   const services=data.services.filter(o=>o!==ad && (own || !o.mode || p.mode==='both' || o.mode===p.mode));
   services.sort((a,b)=>Number(b.mode===V.serviceMode)-Number(a.mode===V.serviceMode) || a.cents-b.cents);
   const mean=reviews.length?reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length:0;
-  const buy=own ? `${proButton('Mi panel','dashboard','',true)}<div class="pro-own">${proButton('Editar anuncio','editPro',p.id)}${p.visible?proButton('Ocultar anuncio','hide'):''}</div>${p.visible?'':'<p>Perfil oculto. Edita y publica para volver a aparecer.</p>'}`
-    : (ad?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):'')+proButton('Hablar con '+p.name,'contact','',!ad);
+  const ownNotice = !own ? '' : !p.visible ? '<p>Perfil oculto. Edita y publica para volver a aparecer.</p>'
+    : p.certStatus==='pending' ? '<p class="cert-status s-pending">Tu anuncio aún no es visible. Saldrá en cuanto verifiquemos tu certificado.</p>'
+    : p.certStatus==='rejected' ? '<p class="cert-status s-rejected">Tu anuncio está oculto. Sube un certificado nuevo en Editar anuncio.</p>'
+    : p.certStatus!=='verified' ? '<p class="cert-status s-pending">Sube tu certificado en Editar anuncio para aparecer en el directorio.</p>' : '';
+  const buy=own ? `${proButton('Mi panel','dashboard','',true)}<div class="pro-own">${proButton('Editar anuncio','editPro',p.id)}${p.visible?proButton('Ocultar anuncio','hide'):''}</div>${ownNotice}${Mercado.missing(p)}`
+    : (ad?proButton('Solicitar '+ad.title.toLowerCase(),'request',ad.id,true):'')+`<button type="button" class="talk" data-pro="contact" data-key=""><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/></svg>Escribir a ${esc(p.name.trim().split(/\s+/)[0])}</button>`;
+  const legal = p.certStatus==='verified'
+    ? `<span class="cert-badge ok">Titulación verificada${p.certTitle?' · '+esc(p.certTitle):''}</span>`
+    : p.certStatus==='pending' ? '<span class="cert-badge">Titulación en revisión</span>'
+    : p.certStatus==='rejected' ? (own?'<span class="cert-badge bad">Revisa tu certificado en Editar anuncio</span>':'Credenciales sin verificar.')
+    : 'Credenciales sin verificar.';
   return `<div class="pro-profile"><div class="pro-id">
     <div class="pro-head">${portrait(p)}<div><h2>${esc(p.name)}</h2><p>${esc(p.specialty)}</p>
-    <ul class="pro-facts"><li>${modeNames[p.mode]}</li>${p.mode==='online'?'':`<li>${esc(p.location)}</li>`}${reviews.length?`<li>${ratingText(mean,reviews.length)}</li>`:''}</ul></div></div></div>
+    <ul class="pro-facts"><li>${modeNames[p.mode]}</li>${p.mode==='online'?'':`<li>${esc(p.location)}</li>`}${reviews.length?`<li>${ratingText(mean,reviews.length)}</li>`:''}</ul></div>${own?'':`<button type="button" class="mk-fav" data-pro="fav" aria-pressed="${!!p.fav}" aria-label="${p.fav?'Quitar de favoritos':'Guardar en favoritos'}">${Mercado.heart}</button>`}</div></div>
     <aside class="pro-buy">${ad?`<strong class="ad-price">${priceText(ad.cents)} <small>por ${esc(ad.title.toLowerCase())}</small></strong>`:''}
-    ${buy}<small class="pro-legal">Perfil publicado por el entrenador. Credenciales sin verificar.</small></aside>
+    ${buy}<small class="pro-legal">Perfil publicado por el entrenador. ${legal}</small></aside>
     <div class="pro-body">
-    ${p.gallery?.length?`<div class="ad-gallery" tabindex="0" role="region" aria-label="Fotos del anuncio">${p.gallery.map((src,i)=>`<figure><img src="${esc(src)}" alt="Trabajo de ${esc(p.name)}, foto ${i+1}"><figcaption>${i+1} / ${p.gallery.length}</figcaption></figure>`).join('')}</div>`:''}
+    ${p.gallery?.length?`<div class="ad-gallery" tabindex="0" role="region" aria-label="Fotos del anuncio">${p.gallery.map((src,i)=>`<figure><button type="button" data-pro="photo" data-key="${i}" aria-label="Ver en grande la foto ${i+1}"><img src="${esc(src)}" alt="Trabajo de ${esc(p.name)}, foto ${i+1}"></button><figcaption>${i+1} / ${p.gallery.length}</figcaption></figure>`).join('')}</div>`:''}
     <h2>Sobre ${own?'ti':esc(p.name)}</h2><p class="pro-copy">${esc(p.bio)}</p>
+    ${Mercado.facts(p.info)}
+    ${Mercado.titles(p,data.titles,own)}
+    ${Mercado.videos(p.info?.videos)}
     ${own||services.length||!ad?'<h2>'+(ad?'Otros servicios':'Servicios')+'</h2>':''}
-    ${own ? '<details><summary>Añadir servicio</summary>'+proForm('offer',(p.mode==='both'?'<label>Modalidad<select class="field" name="mode"><option value="local">Presencial</option><option value="online">Online</option></select></label>':'')+proField('Servicio','title',80)+proField('Qué incluye y duración','details',400,'',true)+
-    '<label>Precio total en euros<input class="field" type="number" name="price" min="0.01" max="10000" step="0.01" required></label>','Publicar servicio')+'</details>':''}
-    ${services.length?`<div class="pro-rows">${services.map(o=>`<article><div class="pro-line"><b>${esc(o.title)}</b><strong>${priceText(o.cents)}</strong></div><small>${modeNames[o.mode||p.mode]}</small><p class="pro-copy">${esc(o.details)}</p>
-      ${own?proButton('Retirar','removeOffer',o.id):proButton('Solicitar servicio','request',o.id)}</article>`).join('')}</div>`:(ad?'':'<p class="muted">Sin servicios publicados.</p>')}
+    ${own ? '<details><summary>Añadir servicio</summary>'+serviceForm(p)+'</details>':''}
+    ${services.length?`<div class="pro-rows">${services.map(o=>`<article><div class="pro-line"><b>${esc(o.title)}</b><strong>${priceText(o.cents)}${o.unidad?' <small>por '+esc(o.unidad.toLowerCase())+'</small>':''}</strong></div>
+      <small>${[modeNames[o.mode||p.mode],o.duracion,o.disponibilidad,o.libres==null?'':o.libres===0?'Sin plazas':o.libres===1?'Queda 1 plaza':'Quedan '+o.libres+' plazas'].filter(Boolean).map(esc).join(' · ')}${o.pausado?' · <b>En pausa: nadie lo ve</b>':''}</small>
+      <p class="pro-copy">${esc(o.details)}</p>${o.incluye?`<p class="pro-copy"><b>Incluye:</b> ${esc(o.incluye)}</p>`:''}${o.condiciones?`<p class="pro-copy"><b>Condiciones:</b> ${esc(o.condiciones)}</p>`:''}
+      ${own?`<details><summary>Editar</summary>${serviceForm(p,o)}</details>${proButton(o.pausado?'Activar':'Pausar',o.pausado?'resumeOffer':'pauseOffer',o.id)}${proButton('Retirar','removeOffer',o.id)}`
+        :o.libres===0?'':proButton('Solicitar servicio','request',o.id)}</article>`).join('')}</div>`:(ad?'':'<p class="muted">Sin servicios publicados.</p>')}
     ${reviewSection(data)}
     ${own||posts.length?'<h2>Publicaciones</h2>':''}
     ${own ? '<details><summary>Escribir publicación</summary>'+proForm('post',proField('Texto','body',1200,'',true),'Publicar')+'</details>':''}
@@ -199,7 +234,7 @@ function professionalPage(data) {
     ${own?'':reportLink(p.id)}</div></div>`;
 }
 function reportLink(id) {
-  return `<a href="mailto:forja.entrena.soporte@gmail.com?subject=Revisar%20${encodeURIComponent(id)}">Informar de un problema</a>`;
+  return `<a href="mailto:soporte@harderflame.com?subject=Revisar%20${encodeURIComponent(id)}">Informar de un problema</a>`;
 }
 function dayLabel(t) {
   const d=new Date(t), n=new Date(), start=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
@@ -245,16 +280,17 @@ function bubbles(data) {
     const mine=!!m.professional===data.pro;
     const buttons = m.status!=='pending' ? '' : data.pro ?
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
-    const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p><b>Solicitud · ${states[m.status]}</b>
-      <p>Pago directo con el entrenador. FORJA no realiza cargos.</p>${buttons}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m,data) : esc(m.body);
+    const finish = data.pro && m.status==='accepted' && !m.done ? proButton('Marcar como finalizado','finish',m.id) : '';
+    const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p>${m.incluye?`<p>Incluye: ${esc(m.incluye)}</p>`:''}${m.condiciones?`<p>Condiciones: ${esc(m.condiciones)}</p>`:''}<b>Solicitud · ${m.done?'Finalizada':states[m.status]}</b>
+      <p>Pago directo con el entrenador. Harder Flame no realiza cargos.</p>${buttons}${finish}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m,data) : esc(m.body);
     const time=new Date(m.created).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
     return `${sep}<article class="bubble ${mine?'mine':''}">${content}<small>${time}${mine?' ✓':''}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
 }
 function chatBar(pro) {
-  return `<form data-task="send" class="chat-bar">${pro?'<button type="button" class="chat-plus" data-pro="plus" aria-label="Adjuntar" aria-expanded="false">+</button>':''}
+  return `<form data-task="send" class="chat-bar">${pro?`<button type="button" class="chat-plus" data-pro="plus" aria-label="Adjuntar" aria-expanded="false">${uiIcon('add')}</button>`:''}
     <input class="field" name="body" maxlength="1200" aria-label="Mensaje" placeholder="Mensaje" autocomplete="off" required>
-    <button type="submit" class="chat-send" aria-label="Enviar">➤</button></form>`;
+    <button type="submit" class="chat-send" aria-label="Enviar">${uiIcon('send')}</button></form>`;
 }
 function plusMenu() {
   const routines=(S.routines||[]).filter(r=>r.items?.length);
@@ -314,85 +350,44 @@ async function mountTrainers() {
     }
     if (active()) chatTimer=setTimeout(poll,7000);
   }
-  let observer, zone, photo, photoJob;
-  function showResults() {
-    const target=root.querySelector('#proResults');
-    if (!target) return;
-    const search=norm((view.filter||'').trim());
-    const list=data.list.filter(t=>(t.mode===view.mode || t.mode==='both') &&
-      norm([t.name,t.specialty,t.location].join(' ')).includes(search))
-      .map(t=>({...t,price:t[view.mode+'Price'],distance:kmBetween(view.origin,t)}))
-      .filter(t=>!view.origin || t.distance<=view.radius);
-    list.sort((a,b)=>{
-      if (view.order==='rating') return b.rating-a.rating;
-      if (view.order==='asc' || view.order==='desc') {
-        if (a.price==null || b.price==null) return Number(a.price==null)-Number(b.price==null);
-        return (a.price-b.price)*(view.order==='asc'?1:-1);
-      }
-      return view.origin ? a.distance-b.distance : a.name.localeCompare(b.name,'es');
-    });
-    $('#resultCount').textContent=list.length===1?'1 entrenador':list.length+' entrenadores';
-    target.innerHTML=list.map(t=>`<button class="trainer-card pro-card" data-pro="professional" data-key="${esc(t.id)}">
-      ${portrait(t)}<span class="pro-text"><b>${esc(t.name)}</b><span>${esc(t.specialty)}</span>
-      <small>${view.mode==='online'?'Online':esc(t.location)}${view.origin&&isFinite(t.distance)?' · ≈ '+fmt(t.distance)+' km':''}</small>
-      ${t.total?ratingText(t.rating,t.total):''}</span>
-      <span class="pro-price">${t.price==null?'<small>Consultar precio</small>':t.adPrice===t.price && t.adUnit ? `<b>${priceText(t.price)}</b> <small>por ${esc(t.adUnit.toLowerCase())}</small>` : `<small>Desde</small> <b>${priceText(t.price)}</b>`}</span></button>`).join('') ||
-      `<div class="pro-empty">${uiIcon('user')}<b>${view.origin?'Sin resultados en esta zona':'Sin entrenadores disponibles'}</b>
-      <p>${view.origin?'Amplía el radio o busca en otra ciudad.':search?'Prueba otra búsqueda.':'Los perfiles aparecerán aquí cuando se publiquen.'}</p></div>`;
-
-    observer?.disconnect();
-    observer=new IntersectionObserver(entries=>{
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const el=entry.target;
-        observer.unobserve(el);
-        api('photo',{id:el.dataset.key}).then(({photo})=>{
-          if (!photo || !el.isConnected) return;
-          const img=new Image();
-          img.src=photo; img.alt='';
-          el.querySelector('.pro-avatar').replaceChildren(img);
-        }).catch(()=>{});
-      }
-    });
-    const photos=new Set(list.filter(t=>t.hasPhoto).map(t=>t.id));
-    for (const el of target.querySelectorAll('.trainer-card')) if (photos.has(el.dataset.key)) observer.observe(el);
+  let zone, photo, photoJob;
+  let gallery=[], certDoc='';
+  function renderCert() {
+    const box=$('#certPreview');
+    if (!box) return;
+    box.innerHTML=certDoc?`<div class="cert-preview"><img src="${esc(certDoc)}" alt="Vista previa del certificado"><button type="button" class="btn ghost sm" data-pro="dropCert">Quitar</button></div>`:'';
+    if ($('#certPick')) $('#certPick').hidden=!!certDoc;
   }
-  function displayDirectory() {
-    $('#proBody').innerHTML=trainerList(data,false);
-    if ($('#priceOrder')) $('#priceOrder').value=view.order||'';
-    showResults();
-  }
-  async function locate() {
-    const allowed=await confirmForja('¿Buscar cerca de ti?','Activa la ubicación para calcular distancias en tu móvil. También puedes buscar por ciudad.',{accept:'Usar ubicación',cancel:'Por ciudad'});
-    if (!active()) return;
-    view.origin=null;
-    view.notice='Escribe una ciudad para buscar por zona.';
-    displayDirectory();
-    if (!allowed) return;
-    const ticket=++revision;
-    view.notice='Buscando tu ubicación…';
-    displayDirectory();
-    try {
-      const coords=await getZone();
-      if (ticket!==revision || !active()) return;
-      view.origin=coords;
-      view.notice='Distancias aproximadas en línea recta.';
-    } catch {
-      if (ticket!==revision || !active()) return;
-      view.notice='Ubicación no disponible. Busca por ciudad o activa el permiso en tu navegador.';
-    }
-    displayDirectory();
-  }
-  let gallery=[];
   function renderGallery() {
     $('#adPreview').innerHTML=adPreview(gallery);
     $('#adFiles').parentElement.hidden=gallery.length>=4;
-    $('#adRights').hidden=!gallery.length;
-    const rights=$('#adRights input');
-    rights.required=!!gallery.length;
-    rights.checked=false;
+    askRights();
+    $('#adRights input').checked=false;
+  }
+  function askRights() {
+    const need=!!gallery.length || [...root.querySelectorAll('[name=vurl]')].some(el=>el.value.trim());
+    $('#adRights').hidden=!need;
+    $('#adRights input').required=need;
   }
   root.onchange = async e => {
+    if (e.target.id==='certFile') {
+      const input=e.target, file=input.files[0];
+      input.value='';
+      if (!file) return;
+      const status=$('#certStatus'), submit=input.form.querySelector('[type=submit]');
+      input.disabled=submit.disabled=true;
+      status.textContent='Preparando documento…';
+      try {
+        const src=await adPhoto(file);
+        if (!active()) return;
+        certDoc=src;
+        renderCert();
+        status.textContent='';
+      } catch {
+        status.textContent='No se pudo leer la imagen. Prueba con JPG o PNG.';
+      } finally { input.disabled=submit.disabled=false; }
+      return;
+    }
     if (e.target.id==='adFiles') {
       const input=e.target, files=Array.from(input.files);
       input.value='';
@@ -424,8 +419,6 @@ async function mountTrainers() {
       el.disabled=false;
       return;
     }
-    if (el.id==='priceOrder') { view.order=el.value; showResults(); }
-    if (el.id==='radius') { view.radius=Number(el.value); showResults(); }
     if (el.name==='mode' && $('#serviceArea')) $('#serviceArea').hidden=el.value==='online';
     if (el.id==='proPhoto' && el.files.length) {
       const file=el.files[0];
@@ -447,45 +440,61 @@ async function mountTrainers() {
     root.innerHTML = '<div role="alert"></div><div id="proBody"><div class="skel" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></div>';
     const body = root.querySelector('#proBody');
     if (view.p==='thread') {
-      body.innerHTML = '<div class="chat-wrap"><div id="citaStrip" class="w-strip" hidden></div><div id="bubbles" role="log"></div>'+'<div id="chatDock"></div></div>'+
-        '<div class="row between">'+reportLink(id)+proButton('Bloquear','block')+'</div>';
+      body.innerHTML = '<div class="chat-wrap"><div id="citaStrip" class="w-strip" hidden></div><div id="bubbles" role="log"></div><div id="chatDock"></div></div>';
       await refresh(true);
       root.querySelector('#chatDock').innerHTML=(data.pro?plusMenu():'')+chatBar(data.pro);
       $('#title').textContent = data.name;
       Citas.thread();
-      if (!data.pro && data.messages.some(m=>m.status==='accepted')) {
-        body.insertAdjacentHTML('beforeend',proButton('Ver perfil y dejar una reseña','professional',data.trainer,true));
-      }
-      if (!data.pro) {
-        body.insertAdjacentHTML('beforeend',`<label class="card share-act"><input type="checkbox" id="shareAct"${data.shared?' checked':''}>
-          <span><b>Compartir mi actividad</b><small class="muted">Tu entrenador verá solo qué días has entrenado, no tus ejercicios ni pesos. Puedes dejar de compartir cuando quieras.</small></span></label>`);
-        if (data.shared) shareActivity(true).catch(()=>{});
-      }
+      if (!data.pro && data.shared) shareActivity(true).catch(()=>{});
+      const moreBtn = $('#chatMoreBtn');
+      if (moreBtn) moreBtn.onclick = () => {
+        const canReview = !data.pro && data.messages.some(m=>m.status==='accepted');
+        const opts = `<div class="chat-opts">
+          ${canReview?`<button type="button" class="chat-opt" data-d="review">${uiIcon('star')}Ver perfil y dejar una reseña</button>`:''}
+          ${!data.pro?`<label class="card share-act"><input type="checkbox" id="shareAct"${data.shared?' checked':''}>
+            <span><b>Compartir mi actividad</b><small class="muted">Tu entrenador verá solo qué días has entrenado, no tus ejercicios ni pesos. Puedes dejar de compartir cuando quieras.</small></span></label>`:''}
+          <a class="chat-opt" href="mailto:soporte@harderflame.com?subject=Revisar%20${encodeURIComponent(id)}">${uiIcon('info')}Informar de un problema</a>
+          <button type="button" class="chat-opt bad" data-d="block">${uiIcon('ban')}Bloquear</button>
+        </div>`;
+        const el = Panel.openDialog('Opciones del chat', opts, null, async (d, _k, _b, dlg) => {
+          if (d==='review') { dlg.close(); go('professional',{id:data.trainer}); }
+          if (d==='block') {
+            dlg.close();
+            if (!await confirmForja('Bloquear','Se cerrará esta conversación y no podréis volver a escribiros.',{danger:true})) return;
+            try { await api('block',{id}); go('trainers'); } catch(err) { showError(err); }
+          }
+        });
+        const cb = el.querySelector('#shareAct');
+        if (cb) cb.onchange = async () => {
+          cb.disabled=true;
+          try { await shareActivity(cb.checked); data.shared=cb.checked; }
+          catch(err) { cb.checked=!cb.checked; showError(err); }
+          cb.disabled=false;
+        };
+      };
       chatTimer=setTimeout(poll,7000);
     } else if (view.p==='trainers' || view.p==='messages') {
       data = await api('directory');
-      if (view.p==='messages') body.innerHTML=Citas.homeCard()+trainerList(data,true);
-      else {
-        displayDirectory();
-
-      }
+      if (view.p==='messages') body.innerHTML=Citas.homeCard()+inboxList(data);
+      else await Mercado.mount(body,{api,view,alive:active},data);
       $('#view').scrollTop = view.scroll || 0;
     } else if (Object.hasOwn(Panel.VIEWS,view.p)) {
       try { await Panel.mount(body, api); } catch (e) { if (body.querySelector('.skel')) body.innerHTML = ''; throw e; }
     } else if (view.p==='alta') {
       const {mine}=await api('directory'); // con anuncio ya creado no se empieza de cero
       if (mine) { V={p:'professional',tab:view.tab,root:view.root,id:mine}; return render(); }
-      zone=null; gallery=[]; photo='';
+      zone=null; gallery=[]; certDoc=''; photo='';
       body.innerHTML=altaForm(altaDraft());
       altaShow(body.querySelector('form'),0);
     } else {
       data = id ? await api('profile') : {};
       zone=data.profile?.lat!=null ? {lat:data.profile.lat,lng:data.profile.lng} : null;
       gallery=data.profile?.gallery||[];
+      certDoc='';
       photo=data.profile?.photo || '';
-      body.innerHTML = view.p==='editPro' ? editProForm(data.profile,data.services) : professionalPage(data);
+      body.innerHTML = view.p==='editPro' ? editProForm(data.profile,data.services,data.credential) : professionalPage(data);
       if (view.welcome) {
-        body.insertAdjacentHTML('afterbegin','<section class="alta-ok" role="status"><h2>Ya eres entrenador</h2><p>Tu anuncio está publicado. Abajo tienes tus menús de entrenador: chats, panel y anuncio. Para volver a tus entrenamientos, cambia a modo atleta desde Perfil.</p></section>');
+        body.insertAdjacentHTML('afterbegin',`<section class="alta-ok" role="status"><h2>Certificado en revisión</h2><p>Tu anuncio no saldrá en el directorio hasta que verifiquemos tu titulación. Mientras tanto puedes preparar rutinas, dietas y calendario desde tu panel. Para volver a tus entrenamientos, cambia a modo atleta desde Perfil.</p><button type="button" class="btn wide" data-pro="dashboard">Abrir mi panel</button></section>`);
         view.welcome=false;
       }
     }
@@ -498,16 +507,21 @@ async function mountTrainers() {
     try { await fn(); } catch(err) { showError(err); } finally { busy=false; }
   }
   root.oninput = e => {
+    if (e.target.name==='vurl') askRights();
     const alta=e.target.closest('form.alta');
-    if (alta) { e.target.setCustomValidity?.(''); return altaSave(alta); }
-    if (e.target.id!=='findPro') return;
-    view.filter = e.target.value;
-    showResults();
+    if (alta) { e.target.setCustomValidity?.(''); altaSave(alta); }
   };
   root.onsubmit = e => {
     e.preventDefault();
     const form=e.target, action=form.dataset.task;
-    if (form.matches('.alta') && !altaNext(form)) return;
+    if (form.matches('.alta')) {
+      if (+form.dataset.step===3 && !certDoc) {
+        const status=$('#certStatus');
+        if (status) status.textContent='Sube una imagen de tu certificado o titulación para continuar.';
+        return;
+      }
+      if (!altaNext(form)) return;
+    }
     run(async()=>{
       const values=Object.fromEntries(new FormData(form));
       if (action==='publish') {
@@ -518,11 +532,18 @@ async function mountTrainers() {
         values.cents=Math.round(Number(values.price)*100);
         if (values.mode==='online') values.location='Online';
         if (!values.location.trim()) throw Error('Indica la ciudad o el barrio.');
+        const cTitle=(values.certTitle||'').trim(), cIssuer=(values.certIssuer||'').trim();
+        if (cTitle || certDoc || !data?.credential?.hasDocument) {
+          values.credential={title:cTitle,issuer:cIssuer,document:certDoc||undefined,declared:!!form.elements.certDeclared?.checked};
+        }
+        delete values.certTitle; delete values.certIssuer; delete values.certDeclared;
+        values.info=Mercado.read(form);
+        for (const k of ['goals','specs','avail','langs','years','method','clients','vurl','vtitle']) delete values[k];
         values.photo=photo;
         if (zone) Object.assign(values,zone);
       }
       if (action==='review') values.rating=Number(values.rating);
-      if (action==='offer') values.cents=Math.round(Number(values.price)*100);
+      if (action==='offer') { values.cents=Math.round(Number(values.price)*100); values.places=values.places?Number(values.places):null; }
       if (action==='nutrition') {
         const meals=String(values.meals).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
           const i=l.indexOf(':'); return i>0 ? {n:l.slice(0,i).trim(),t:l.slice(i+1).trim()} : {n:'Comida',t:l};
@@ -580,27 +601,26 @@ async function mountTrainers() {
     const button = e.target.closest('[data-pro]');
     if (!button) return;
     const action=button.dataset.pro, key=button.dataset.key;
-    if (action==='choose' || action==='locate') {
-      if (action==='choose' && view.mode===key) return;
-      revision++;
-      view.mode=key || 'local';
-      view.origin=null;
-      view.radius=25;
-      view.filter='';
-      view.order='';
-      view.notice='';
-      displayDirectory();
-      if (view.mode==='local') locate();
-      return;
-    }
-    if (action==='city') {
-      revision++;
-      view.origin=null; view.filter=''; view.notice='';
-      displayDirectory();
-      $('#findPro').focus();
-      return;
-    }
     run(async()=>{
+      if (action==='fav') {
+        const on=!data.profile.fav;
+        await api('fav',{on});
+        data.profile.fav=on;
+        button.setAttribute('aria-pressed',String(on));
+        button.setAttribute('aria-label',on?'Quitar de favoritos':'Guardar en favoritos');
+        toast(on?'Guardado en favoritos':'Quitado de favoritos');
+        return;
+      }
+      if (action==='photo') return Mercado.viewer(data.profile.gallery,Number(key),data.profile.name);
+      const saved=async(task,fields,text)=>{ await api(task,fields); toast(text); const top=$('#view').scrollTop; load().then(()=>{ $('#view').scrollTop=top; }).catch(showError); };
+      if (action==='title') return Mercado.titleDialog(data.titles.find(t=>t.id===key),v=>saved('title',v,v.document?'Enviada para comprobar':'Titulación guardada'));
+      if (action==='reply') { const r=data.reviews.find(x=>String(x.id)===key); return r && Mercado.replyDialog(r,body=>saved('replyReview',{review:r.id,body},body?'Respuesta publicada':'Respuesta quitada')); }
+      if (action==='dropCert') {
+        certDoc='';
+        renderCert();
+        $('#certStatus').textContent='';
+        return;
+      }
       if (action==='dropImage') {
         gallery.splice(Number(key),1);
         renderGallery();
@@ -675,23 +695,28 @@ async function mountTrainers() {
         save(); toast('Rutina añadida a Entreno');
         return;
       }
-      if (Object.hasOwn(trainerViews,action)) return go(action,{id:key,serviceMode:view.mode});
+      if (Object.hasOwn(trainerViews,action)) return go(action,{id:key});
       if (action==='contact' || action==='request') {
         const offer=data.services.find(s=>s.id===key);
         if (offer && !await confirmForja('Solicitar '+offer.title,
-          priceText(offer.cents)+' · '+offer.details+'. El entrenador debe aceptar. Acordaréis el pago directamente en el chat.',{accept:'Solicitar'})) return;
+          priceText(offer.cents)+' · '+offer.details+(offer.condiciones?' Condiciones: '+offer.condiciones:'')+'. El entrenador debe aceptar. Acordaréis el pago directamente en el chat.',{accept:'Solicitar'})) return;
         const alias=await textForja('Cómo te verá el entrenador','Usa tu nombre o un alias. Solo se compartirá en esta conversación.',{value:S.profile.name,accept:'Continuar'});
         if (!alias || !active()) return;
         const chat=await api('contact',{alias});
         if (offer) await api('request',{id:chat.id,offer:key});
         go('thread',{id:chat.id});
       } else if (['accepted','declined','cancelled'].includes(action)) {
-        if (!await confirmForja(button.textContent,'Se actualizará la solicitud para ambos. El pago se gestiona fuera de FORJA.')) return;
+        if (!await confirmForja(button.textContent,'Se actualizará la solicitud para ambos. El pago se gestiona fuera de Harder Flame.')) return;
         await api('resolve',{status:action,message:key});
         await refresh();
       } else if (action==='retry') await load();
+      else if (action==='pauseOffer' || action==='resumeOffer') { await api('pauseOffer',{id:key,paused:action==='pauseOffer'}); await load(); }
+      else if (action==='finish') {
+        if (!await confirmForja('Marcar como finalizado','Quedará como terminado para los dos y la plaza volverá a estar libre.',{accept:'Finalizar'})) return;
+        await api('finish',{message:key}); await refresh();
+      }
       else {
-        const message=action==='block'?'Se cerrará esta conversación y no podréis volver a escribiros.':'Se retirará de la vista de otros usuarios.';
+        const message=action==='block'?'Se cerrará esta conversación y no podréis volver a escribiros.':action==='removeTitle'?'Se borrará de tu perfil, con su documento.':'Se retirará de la vista de otros usuarios.';
         if (!await confirmForja(button.textContent,message,{danger:true})) return;
         await api(action,{id:key||id});
         if (action==='block') go('trainers');
