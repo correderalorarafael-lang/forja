@@ -1677,16 +1677,16 @@ html.intro.noche #intro{background:#0c1122}
     const [hot, cv] = el.querySelectorAll('canvas'), f = hot.getContext('2d'), c = cv.getContext('2d'); // el fuego debajo y la marca encima
     const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.6), M = Math.min(W, H);
     cv.width = W * dpr; cv.height = H * dpr;
-    const low = .6; hot.width = W * low; hot.height = H * low; // el fuego es difuso: a menos resolución se ve igual y cuesta mucho menos
+    const low = .42; hot.width = W * low; hot.height = H * low; // el fuego es difuso: a menos resolución se ve igual y cuesta mucho menos
     const rnd = (a, b) => a + Math.random() * (b - a), clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
     const seg = (t, a, b) => clamp((t - a) / (b - a)), out = x => 1 - (1 - x) ** 3, inOut = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 
     // Solo colores de la app y del logotipo: sobre oscuro, los del icono y el tema nocturno; sobre claro, los azules del tema de día.
     const rgba = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
     const glow = stops => {
-      const s = document.createElement('canvas'); s.width = s.height = 128;
-      const x = s.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-      stops.forEach(([p, col, a = 1]) => g.addColorStop(p, rgba(col, a))); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return s;
+      const s = document.createElement('canvas'); s.width = s.height = 64;
+      const x = s.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      stops.forEach(([p, col, a = 1]) => g.addColorStop(p, rgba(col, a))); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return s;
     };
     const K = night ? {
       heat: [['#ffffff', '#eef2fd', '#a4d5ff'], ['#eef2fd', '#a4d5ff', '#8eaeff'], ['#8fb0ff', '#3a52f5', '#113de2'], ['#3a52f5', '#113de2', '#263a78']],
@@ -1698,6 +1698,7 @@ html.intro.noche #intro{background:#0c1122}
       hot: ['#a4d5ff', '#3a52f5', '#1f2de6'], mark: '#214ae2', core: '#112041', halo: '#8eaeff', text: '#101216'
     };
     const HEAT = K.heat.map(([a, b, d], i) => glow([[0, a], [i ? .4 : .28, b, i < 2 ? .9 : .7], [.7, d, .35], [1, d, 0]]));
+    const halo = glow([[0, K.halo, .55], [.45, K.halo, .22], [1, K.halo, 0]]); // en vez de sombra difusa, que en móvil cuesta mucho
     const light = glow([[0, K.ambient[0], night ? .3 : .16], [.4, K.ambient[1], night ? .2 : .08], [1, K.ambient[1], 0]]);
     const blob = (img, x, y, r, a = 1, c = f) => { if (a <= 0 || r <= 0) return; c.globalAlpha = a > 1 ? 1 : a; c.drawImage(img, x - r, y - r, r * 2, r * 2); };
 
@@ -1706,7 +1707,7 @@ html.intro.noche #intro{background:#0c1122}
     const CORE = new Path2D('M42 89Q41 81 53 73L56 65Q66 84 42 89Z');
     const size = Math.min(M * .42, 210), shape = []; // puntos de dentro de la llama, adonde se recoge la explosión
     c.setTransform(1, 0, 0, 1, 0, 0);
-    while (shape.length < 260) { const x = rnd(10, 92), y = rnd(8, 87); if (c.isPointInPath(FLAME, x, y)) shape.push([(x - 50) / 100, (y - 50) / 100]); }
+    while (shape.length < 120) { const x = rnd(10, 92), y = rnd(8, 87); if (c.isPointInPath(FLAME, x, y)) shape.push([(x - 50) / 100, (y - 50) / 100]); }
 
     // Recorrido: rebota en los bordes, cada tramo más rápido que el anterior.
     const R = Math.max(21, Math.min(M * .07, 40)), e = R * 1.15;
@@ -1723,7 +1724,7 @@ html.intro.noche #intro{background:#0c1122}
     const fire = [], sparks = [];
     const flame = (x, y, vx, vy, r, life, drag = 3, to = null) => fire.push({ x, y, vx, vy, r, life, age: 0, drag, to, seed: rnd(0, 6.3) });
     const spark = (x, y, a, v, life) => sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life, w: rnd(.8, 2.2) });
-    let px = P[0][0], py = P[0][1], hits = 0, boomed = false, owed = 0, T = 0;
+    let px = P[0][0], py = P[0][1], hits = 0, boomed = false, owed = 0, T = 0, detail = 1; // baja solo si el móvil no llega
 
     const step = dt => {
       T += dt;
@@ -1733,11 +1734,11 @@ html.intro.noche #intro{background:#0c1122}
         const vx = (x - px) / dt, vy = (y - py) / dt, born = seg(T, .06, START);
         px = x; py = y;
         if (T < HIT) { // llamas que se desprenden de la bola y quedan atrás
-          owed += dt * (flying ? 460 : 230) * born;
+          owed += dt * (flying ? 260 : 140) * born * detail;
           while (owed >= 1) {
             owed--;
             const a = rnd(0, 6.3), d = rnd(0, R * .65), k = Math.random();
-            flame(x + Math.cos(a) * d - vx * dt * k, y + Math.sin(a) * d - vy * dt * k, vx * .12 + Math.cos(a) * rnd(8, 45), vy * .12 + Math.sin(a) * rnd(8, 45) - rnd(30, 90), R * rnd(.34, .86) * (.4 + .6 * born), rnd(.17, .42));
+            flame(x + Math.cos(a) * d - vx * dt * k, y + Math.sin(a) * d - vy * dt * k, vx * .12 + Math.cos(a) * rnd(8, 45), vy * .12 + Math.sin(a) * rnd(8, 45) - rnd(30, 90), R * rnd(.46, 1.08) * (.4 + .6 * born), rnd(.17, .42));
             if (Math.random() < (flying ? .16 : .05)) spark(x, y, rnd(0, 6.3), rnd(40, 190), rnd(.25, .6));
           }
           if (T < START && Math.random() < .7) { const a = rnd(0, 6.3), d = R * rnd(1.5, 3.4); sparks.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d * 6, vy: -Math.sin(a) * d * 6, age: 0, life: .16, w: 1.6 }); }
@@ -1749,11 +1750,11 @@ html.intro.noche #intro{background:#0c1122}
       }
       if (!boomed && T >= BOOM) {
         boomed = true;
-        for (let i = 0; i < 270; i++) { // la llamarada: sale en todas direcciones y luego se recoge en la forma de la marca
+        for (let i = 0; i < 160; i++) { // la llamarada: sale en todas direcciones y luego se recoge en la forma de la marca
           const a = rnd(0, 6.3), v = rnd(.15, 1) ** .6 * M * 3.1;
-          flame(W / 2, H / 2, Math.cos(a) * v, Math.sin(a) * v, R * rnd(.6, 1.7), rnd(.55, .85), 6.5, i < 200 ? shape[i] : null);
+          flame(W / 2, H / 2, Math.cos(a) * v, Math.sin(a) * v, R * rnd(.6, 1.7), rnd(.55, .85), 6.5, i < 120 ? shape[i] : null);
         }
-        for (let i = 0; i < 150; i++) spark(W / 2, H / 2, rnd(0, 6.3), rnd(120, M * 3), rnd(.35, 1));
+        for (let i = 0; i < 80; i++) spark(W / 2, H / 2, rnd(0, 6.3), rnd(120, M * 3), rnd(.35, 1));
       }
       for (let i = fire.length - 1; i >= 0; i--) {
         const p = fire[i]; p.age += dt;
@@ -1762,7 +1763,7 @@ html.intro.noche #intro{background:#0c1122}
         if (p.to && T > BOOM + .13) { // muelle hacia su sitio dentro de la llama
           const k = 190 * seg(T, BOOM + .13, BOOM + .3), f = Math.exp(-14 * dt);
           p.vx = p.vx * f + (W / 2 + p.to[0] * size - p.x) * k * dt; p.vy = p.vy * f + (H / 2 + p.to[1] * size - p.y) * k * dt;
-          p.r += (size * .045 - p.r) * Math.min(1, dt * 9);
+          p.r += (size * .064 - p.r) * Math.min(1, dt * 9);
         } else { p.vy -= 190 * dt; p.vx += Math.sin(p.seed + T * 17) * 120 * dt; }
         p.x += p.vx * dt; p.y += p.vy * dt;
       }
@@ -1820,12 +1821,12 @@ html.intro.noche #intro{background:#0c1122}
       const cool = inOut(seg(T, BOOM + .46, BOOM + .76)), slide = inOut(seg(T, BOOM + .56, BOOM + .9));
       const s = size + (icon - size) * slide, x = W / 2 - slide * (gap + wide) / 2, y = H / 2;
       blob(light, x, y, s * 1.5, a * (1 - cool * .7), c);
+      blob(halo, x, y, s * .85, a * (1 - cool * .45), c);
       c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.translate(-50, -50); c.globalAlpha = a;
       const g = c.createLinearGradient(0, 90, 0, 8); // recién formada está al rojo vivo; al enfriarse toma el azul de la marca
       K.hot.forEach((h, i) => g.addColorStop(i / 2, mix(h, K.mark, cool)));
-      c.shadowColor = K.halo; c.shadowBlur = (30 - 16 * cool) * dpr;
       c.fillStyle = g; c.fill(FLAME);
-      c.shadowBlur = 0; c.globalAlpha = a * seg(T, BOOM + .4, BOOM + .62); c.fillStyle = mix('#ffffff', K.core, cool); c.fill(CORE);
+      c.globalAlpha = a * seg(T, BOOM + .4, BOOM + .62); c.fillStyle = mix('#ffffff', K.core, cool); c.fill(CORE);
       c.restore();
       const n = out(seg(T, BOOM + .66, BOOM + .96)); if (!n) return;
       const k = .92 + .08 * n, left = x + icon / 2 + gap;
@@ -1835,7 +1836,7 @@ html.intro.noche #intro{background:#0c1122}
     };
 
     const draw = () => {
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      if (boomed) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); } // antes del estallido esta capa está vacía
       f.setTransform(low, 0, 0, low, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, W, H);
       f.globalCompositeOperation = K.blend;
       const after = T - BOOM, fade = 1 - seg(after, .34, .6); // lo que forma la marca se apaga bajo el logotipo
@@ -1843,10 +1844,11 @@ html.intro.noche #intro{background:#0c1122}
       for (const p of fire) {
         const q = p.age / p.life, i = q < .14 ? 0 : q < .36 ? 1 : q < .68 ? 2 : 3;
         const v = Math.hypot(p.vx, p.vy), k = 1 + Math.min(v / 230, 1.9); // cuanto más rápido, más alargada: lengua de fuego y no punto
-        f.save(); f.translate(p.x, p.y); f.rotate(Math.atan2(p.vy, p.vx) + Math.sin(p.seed + T * 29) * .25); f.scale(k, 1 / k ** .45);
+        const an = Math.atan2(p.vy, p.vx) + Math.sin(p.seed + T * 29) * .25, cos = Math.cos(an) * low, sin = Math.sin(an) * low, thin = 1 / k ** .45;
+        f.setTransform(cos * k, sin * k, -sin * thin, cos * thin, p.x * low, p.y * low); // sin guardar y restaurar en cada llama
         blob(HEAT[i], 0, 0, p.r * (1.25 - q * .6) * (1 + .18 * Math.sin(p.seed * 3 + T * 41)), (1 - q * q) * (boomed ? (p.to ? fade : 1) * .8 : .72));
-        f.restore();
       }
+      f.setTransform(low, 0, 0, low, 0, 0);
       if (T < BOOM) ball(); // la bola, por encima de su estela
       f.lineCap = 'round';
       for (const p of sparks) {
@@ -1866,6 +1868,7 @@ html.intro.noche #intro{background:#0c1122}
       let last = 0, first = 0;
       const tick = now => {
         const dt = last ? Math.min((now - last) / 1000, .07) : 1 / 60; last = now; first ||= now; // un tirón no se salta escenas
+        if (dt > .024) detail = Math.max(.5, detail - .08);
         advance(T + dt * 1.15); draw(); // 1,15: toda la secuencia cabe en unos 2,6 s
         if (T >= TOTAL || now - first > 3800) return leave(); // en un móvil muy lento no se alarga
         raf = requestAnimationFrame(tick);
@@ -1931,7 +1934,7 @@ html.intro.noche #intro{background:#0c1122}
 <script src="citas.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 138; // súbelo junto con C en sw.js
+const VERSION = 139; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
