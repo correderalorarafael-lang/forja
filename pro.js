@@ -125,7 +125,7 @@ const Pro = (() => {
   function renew(r) {
     if (!r) return '';
     const why = r.parados ? `${r.parados} de los ${r.de} ejercicios que podemos comparar llevan semanas sin mejorar` : '', long = r.meses ? `llevas más de ${plural(r.meses, 'mes', 'meses')} con casi los mismos ejercicios` : '', t = [why, long].filter(Boolean).join(', y ');
-    return `<section class="pr-sec"><h2>Puede ser buen momento para cambiar de rutina</h2><p>${t[0].toUpperCase() + t.slice(1)}. Te hacemos otra con ejercicios distintos; la de ahora no se borra.</p><button class="btn wide" data-a="proRenew">Hacer una rutina nueva</button></section>`;
+    return `<section class="pr-sec"><h2>Puede ser buen momento para cambiar de rutina</h2><p>${t[0].toUpperCase() + t.slice(1)}. ${generated()?.usada === false ? 'Te hacemos otra con ejercicios distintos; la de ahora no se borra.</p><button class="btn wide" data-a="proRenew">Hacer una rutina nueva</button>' : 'Un entrenador personal puede adaptártela a tu evolución.</p><button class="btn wide" data-a="goSub" data-p="trainers">Ver entrenadores</button>'}</section>`;
   }
   function informe() {
     const span = SPAN.some(x => x[0] === V.dias) ? V.dias : 28, r = ask('informe', '/pro/informe', { dias: span, zona: new Date().getTimezoneOffset() }), title = 'Tu informe', alt = ['Ver mi progreso', 'data-a="goSub" data-p="stats"'];
@@ -181,20 +181,30 @@ const Pro = (() => {
 
   // Rutina a medida
   const GOALS = [['musculo', 'Ganar músculo'], ['fuerte', 'Ganar fuerza'], ['forma', 'Estar en forma']], PRIO = [['', 'Nada en especial'], ['pecho', 'Pecho'], ['espalda', 'Espalda'], ['hombros', 'Hombros'], ['brazos', 'Brazos'], ['piernas', 'Piernas'], ['gluteos', 'Glúteos'], ['abdomen', 'Abdomen']], HURT = [['knee', 'Rodilla'], ['back', 'Espalda'], ['shoulder', 'Hombro']];
-  let form = null, made = null, making = false;
+  let form = null, made = null, making = false, used = null, usedBy = '';
+  // Solo hay una rutina automática por cuenta y lo decide el servidor; aquí solo se pregunta para no enseñar un formulario que no sirve.
+  function generated() {
+    const t = acct?.token || '';
+    if (t !== usedBy) { usedBy = t; used = made = null; }
+    if (t && !used) { used = { wait: true }; Planes.pide('/rutina').then(r => { if (t !== usedBy) return; used = r.ok ? r.d : { fail: r.text }; if (V.p === 'medida' || V.p === 'informe') render(); }); }
+    return used;
+  }
   const START = () => ({ objetivo: 'musculo', dias: 3, division: 'torso', minutos: 60, nivel: Planes.level(), tengo: Object.keys(Planes.LABEL), prioridad: '', molesta: [] });
   const chips = (k, list, many) => `<div class="mb-chips" role="group">${list.map(([v, n]) => { const on = many ? form[k].includes(v) : form[k] === v; return `<button class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-a="proPick" data-k="${k}" data-v="${v}">${n}</button>`; }).join('')}</div>`;
   function medida() {
-    form ||= START(); const title = 'Rutina a medida', alt = ['Crear un plan gratis', 'data-plan="open"'];
+    form ||= START(); const title = 'Rutina a medida', alt = ['Crear un plan gratis', 'data-plan="open"'], u = generated();
+    if (u?.usada && !made) return [title, `<div class="pr"><section class="pr-sec pr-top"><h2>${Plan.TAKEN.title}</h2><p>${Plan.TAKEN.text}</p></section><div class="pr-dock"><button class="btn wide" data-a="proHome">Volver al inicio</button>${Plan.lost(u.rutina) ? '<button class="gx-text" data-a="proRecover">Recuperar mi rutina</button>' : ''}</div></div>`];
+    if (u?.wait && !made) return [title, '<div class="pr"><p class="muted" role="status">Un momento…</p></div>'];
+    if (u?.fail && !made) return [title, `<div class="pr"><p class="muted" role="status">${esc(u.fail)}</p><button class="btn wide" data-a="proCheck">Reintentar</button></div>`];
     if (!acct || Planes.state()?.pro === false) return [title, gate({ why: acct ? 'gratis' : 'cuenta' }, { what: 'Una rutina con tu material y tu tiempo', alt, name: 'medida' }).replace('Sale de tus entrenos guardados: necesitas', 'Para hacerla necesitas')];
-    if (made) return [title, `<div class="pr pr-made"><section class="pr-sec pr-top"><h2>${made.rutinas.length === 1 ? 'Tu rutina está lista' : `Tus ${made.rutinas.length} días están listos`}</h2><p>Revísalo antes de guardar. ${form.renovar ? 'Al guardarla pasa a ser tu rutina activa; la de ahora se queda guardada.' : 'Tus otras rutinas no cambian.'}</p></section>
+    if (made) return [title, `<div class="pr pr-made"><section class="pr-sec pr-top"><h2>${made.rutinas.length === 1 ? 'Tu rutina está lista' : `Tus ${made.rutinas.length} días están listos`}</h2><p>Ya está guardada en Entreno. ${form.renovar ? 'Es tu rutina activa; la anterior se queda guardada.' : 'Tus otras rutinas no cambian.'}</p></section>
       ${made.rutinas.map(r => `<section class="pr-sec"><h2>${esc(r.name)}</h2><p>Unos ${r.minutos} minutos con el calentamiento</p><div class="pg-exs">${r.items.map(it => `<button data-a="openEx" data-id="${it.ex}">${thumb(ex(it.ex))}<span>${esc(ex(it.ex).name)}<small>${it.sets} series de ${it.reps}${/segundos/i.test(ex(it.ex).name) ? ' segundos' : ''}</small></span></button>`).join('')}</div></section>`).join('')}
       <p class="pr-note">El peso: el de tu última vez. Si un ejercicio es nuevo para ti, empieza ligero.${made.faltan.length ? ' Con tu material no hay ejercicios para todo: es normal que se repitan algunos.' : ''}${made.evitados?.length ? ' Hemos dejado fuera ejercicios que cargan la zona que te molesta, así que puede haber menos variedad. Si algo te duele, para.' : ''}</p>
-      <div class="pr-dock"><button class="btn wide" data-a="proSave">Guardar</button><button class="gx-text" data-a="proAgain">Cambiar algo</button></div></div>`];
+      <div class="pr-dock"><button class="btn wide" data-a="proDone">Ver mi rutina</button></div></div>`];
     return [title, `<div class="pr-form"><h2>¿Qué buscas?</h2>${chips('objetivo', GOALS)}<h2>Días por semana</h2>${chips('dias', [1, 2, 3, 4, 5, 6].map(n => [n, n]))}${form.dias === 4 ? `<h2>Cómo repartirlos</h2>${chips('division', [['torso', 'Torso y pierna'], ['anterior', 'Delante y detrás']])}` : ''}<h2>Minutos cada día</h2>${chips('minutos', [30, 45, 60, 75, 90].map(n => [n, n]))}
       <h2>¿Qué tienes?</h2><p>Está todo marcado: quita lo que no haya.</p>${chips('tengo', Object.entries(Planes.LABEL), true)}
       <details class="more-opts" ${form.prioridad || form.molesta.length || V.more ? 'open' : ''}><summary>Más opciones</summary><h2>Dar prioridad a</h2>${chips('prioridad', PRIO)}<h2>Me molesta</h2><p>Evitamos los ejercicios que más lo cargan. No se guarda.</p>${chips('molesta', HURT, true)}<h2>Experiencia</h2>${chips('nivel', [[1, 'Empiezo ahora'], [2, 'Un poco'], [3, 'Mucha']])}</details>
-      <div class="pr-dock"><button class="btn wide" data-a="proMake" ${making ? 'disabled aria-busy="true"' : ''}>${making ? 'Preparando…' : 'Crear mi rutina'}</button></div><p class="muted">Si tienes una lesión o una enfermedad, pregunta antes a tu médico.</p></div>`];
+      <div class="pr-dock"><button class="btn wide" data-a="proMake" ${making ? 'disabled aria-busy="true"' : ''}>${making ? 'Preparando…' : 'Crear mi rutina'}</button></div><p class="muted">Solo puedes generar una rutina automática: revisa tus respuestas. Si tienes una lesión o una enfermedad, pregunta antes a tu médico.</p></div>`];
   }
   const stay = () => { const top = $('#view').scrollTop, act = document.activeElement?.dataset || {}; V.more = !!$('#view .more-opts')?.open; render(); $('#view').scrollTop = top; if (act.k) $(`[data-a="proPick"][data-k="${act.k}"][data-v="${act.v}"]`)?.focus({ preventScroll: true }); };
 
@@ -210,17 +220,15 @@ const Pro = (() => {
     proMake: async () => {
       if (making) return; making = true; stay();
       const r = await Planes.pide('/pro/rutina', { ...form, prioridad: form.prioridad || null }); making = false;
-      if (!r.ok) { if (V.p === 'medida') stay(); return toast(r.text); }
+      if (!r.ok) { if (r.why === 'usada') used = { usada: true, rutina: r.d.rutina }; if (V.p === 'medida') stay(); return r.why === 'usada' ? undefined : toast(r.text); }
+      used = { usada: true, rutina: r.d.guardar }; Plan.keep(r.d.guardar, !!form.renovar || !S.folders.some(f => f.on));
       r.d.rutinas = r.d.rutinas.map(x => ({ ...x, items: x.items.filter(i => ex(i.ex)) })); made = r.d; Planes.hurt(form.molesta); if (V.p === 'medida') { render(); $('#view').scrollTop = 0; }
     },
     proRenew: () => { form = { ...START(), renovar: true }; made = null; go('medida'); },
-    proAgain: () => { made = null; render(); $('#view').scrollTop = 0; },
-    proSave: () => {
-      if (!made) return; const u = Date.now(), id = uid(), on = !!form.renovar || !S.folders.some(f => f.on), name = 'A medida: ' + GOALS.find(g => g[0] === form.objetivo)[1].toLowerCase();
-      if (form.renovar) S.folders.forEach(f => { if (f.on) { f.on = false; f.u = u; } }); // la nueva pasa a ser la activa; la anterior se queda guardada
-      S.folders.push({ id, name, on, u }); made.rutinas.forEach(r => S.routines.push({ id: uid(), folder: id, u, name: r.name, items: r.items.map(it => ({ exId: it.ex, sets: it.sets, reps: it.reps, rest: it.rest })) }));
-      made = form = null; save(); go('entreno'); toast(`Guardada en «${name}»`);
-    }
+    proDone: () => { made = form = null; go('entreno'); },
+    proHome: () => go('inicio'),
+    proCheck: () => { used = null; render(); },
+    proRecover: () => { Plan.keep(used.rutina, !S.folders.some(f => f.on)); go('entreno'); toast('Rutina recuperada'); }
   };
   const menuActions = { proSin: d => without(d.m), noGear, fCheck: d => go('repaso', { id: d.id }) };
   // Accesos, siempre en su sitio y sin interrumpir nada.

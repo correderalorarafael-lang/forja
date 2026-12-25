@@ -18,9 +18,10 @@ const Planes = (() => {
   async function pide(path, body) {
     const no = (why, text) => ({ ok: false, why, text: text || WHY[why] });
     if (!acct) return no('cuenta'); if (!navigator.onLine) return no('red');
-    let r; try { r = await accountFetch(path, { method: 'POST', headers: { Authorization: 'Bearer ' + acct.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { return no('red'); }
+    let r; try { r = await accountFetch(path, body === undefined ? { headers: { Authorization: 'Bearer ' + acct.token } } : { method: 'POST', headers: { Authorization: 'Bearer ' + acct.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { return no('red'); }
     const d = await r.json().catch(() => null);
     if (r.ok && d) return { ok: true, d };
+    if (r.status === 409 && d?.usada) return { ...no('usada', d.error), d };
     if (r.status === 402) { keep({ pro: false, plan: 'gratis' }); return no('gratis'); }
     return r.status === 401 ? no('cuenta') : r.status === 422 || r.status === 429 ? no('aviso', d?.error) : no('fallo');
   }

@@ -8,58 +8,35 @@ const Plan = (() => {
     fit:{label:'Ponerme en forma', reps:'10-12', rest:90}
   };
   const PLACE = {gym:'Gimnasio', db:'Casa con mancuernas', none:'Casa sin material'};
-  const SPLIT = {1:['A'], 2:['A', 'B'], 3:['A', 'B', 'C'], 4:['T1', 'P1', 'T2', 'P2'], 5:['E', 'Ti', 'P1', 'T2', 'P2'], 6:['E', 'Ti', 'P1', 'E', 'Ti', 'P2']};
-  const SPLIT_NONE = {5:['T1', 'P1', 'T2', 'P2', 'A'], 6:['T1', 'P1', 'T2', 'P2', 'T1', 'P1']};
-  const EX = {
-    gym:{A:[39, 6, 10, 20, 44, 25, 51], B:[133, 83, 13, 21, 42, 52], C:[38, 1, 14, 140, 28, 118, 21], T1:[6, 10, 20, 13, 21, 28, 118], T2:[83, 14, 74, 21, 25, 29, 32],
-      P1:[39, 133, 42, 44, 47, 51], P2:[38, 140, 43, 49, 48, 151], E:[6, 83, 20, 21, 118], Ti:[10, 13, 25, 28, 29]},
-    db:{A:[123, 77, 12, 19, 138, 24, 51], B:[133, 79, 12, 130, 21, 147], C:[129, 77, 12, 19, 28, 73, 21], T1:[77, 12, 19, 21, 24, 28, 73], T2:[79, 12, 21, 24, 29, 73],
-      P1:[123, 133, 138, 129, 145, 51], P2:[130, 139, 133, 123, 145, 147], E:[77, 19, 79, 21, 73], Ti:[12, 24, 28, 29, 148]},
-    none:{A:[125, 79, 138, 148, 146], B:[129, 103, 139, 81, 147], C:[131, 79, 136, 148, 150], T1:[79, 103, 148, 147, 150], T2:[81, 103, 148, 146, 152],
-      P1:[125, 138, 129, 145, 146], P2:[131, 139, 136, 145, 150]}
-  };
-
-  // Quien empieza: menos series y ejercicios fáciles de aprender. Quien ya entrena: una serie más en los dos primeros.
   const LEVEL = {new:'No, nunca', some:'Un poco', pro:'Sí, a menudo'};
-  // Zonas que molestan: qué ejercicios se quitan y por cuáles se cambian (el primero que no esté ya en la rutina).
+  // Zonas que se pueden marcar. La rutina la genera el servidor (una sola vez por cuenta), no el teléfono.
   const HURT = {knee:'Rodilla', back:'Espalda baja', shoulder:'Hombro'};
-  const AVOID = {knee:[38, 39, 42, 81, 123, 125, 129, 130, 131], back:[12, 38, 51, 52, 130, 133, 147, 150, 151, 152], shoulder:[1, 19, 20, 21, 77, 83, 103], new:[1, 38, 103, 130, 133]};
-  const SWAP = {gym:[140, 39, 6, 44, 14, 10, 49, 28, 118, 47], db:[138, 123, 79, 12, 28, 145, 148, 29], none:[138, 79, 148, 125, 145, 139, 146]};
-  // Orden de la sesión: primero los que mueven varias articulaciones, luego los aislados y al final el abdomen de aguantar.
-  const ONE = [4, 5, 21, 24, 28, 29, 30, 32, 42, 43, 44, 47, 48, 49, 52, 73, 118, 136, 145, 150, 151, 152], HOLD = [51, 146, 147, 148], turn = k => HOLD.includes(k) ? 2 : ONE.includes(k) ? 1 : 0;
-  function adapt(list, place, level, hurts) {
-    const bad = new Set([...hurts, level].flatMap(k => AVOID[k] || [])), out = [];
-    list.forEach((k, i) => {
-      const n = bad.has(k) ? SWAP[place].find(x => !bad.has(x) && !out.includes(x) && !list.includes(x)) : k;
-      if (n) out.push(n);
-    });
-    const sorted = out.map((k, i) => [turn(k), i, k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-    return level === 'new' ? sorted.slice(0, 5) : sorted;
-  }
 
-  /* days: índices de la semana, 0 = lunes. Devuelve las rutinas sin guardar. */
-  function build(goal, days, place, level = 'some', hurts = []) {
-    const g = GOAL[goal], list = [...new Set(days)].sort((a, b) => a - b), n = list.length;
-    if (!g || !EX[place] || n < 1 || n > 6) return [];
-    const split = (place === 'none' && SPLIT_NONE[n]) || SPLIT[n];
-    return list.map((d, i) => ({
-      name: `${DAY[d]} · ${NAME[split[i]]}`,
-      items: adapt(EX[place][split[i]], place, level, hurts).map(k => ex('b' + k)).filter(Boolean)
-        .map((e, j) => ({exId:e.id, sets:level === 'new' || (n > 4 && ONE.includes(+e.id.slice(1))) ? 2 : level === 'pro' && !j ? 4 : 3, // con 5 o 6 días, los aislados llevan 2: ya se repiten
-          reps:/\(segundos\)/.test(e.name) ? (level === 'new' ? '15-30' : '30-45') : g.reps, rest:g.rest}))
-    }));
-  }
-
-  function create(goal, days, place, level, hurts) {
-    const routines = build(goal, days, place, level, hurts);
-    if (!routines.length) return null;
-    const u = Date.now(), id = uid();
-    S.folders.forEach(f => { if (f.on) { f.on = false; f.u = u; } });
-    S.folders.push({id, name:`Mi plan: ${GOAL[goal].label.toLowerCase()}`, on:true, u});
-    routines.forEach(r => S.routines.push(Object.assign(r, {id:uid(), folder:id, u})));
+  // Guarda la rutina que manda el servidor. Trae sus identificadores, así que recuperarla dos veces no la duplica.
+  function keep(g, on = true, level) {
+    if (S.folders.some(f => f.id === g.id)) return;
+    const u = Date.now(), gone = !!S.deleted['f:' + g.id], id = gone ? uid() : g.id; // lo borrado no vuelve con el mismo identificador
+    if (on) S.folders.forEach(f => { if (f.on) { f.on = false; f.u = u; } });
+    S.folders.push({id, name:g.nombre, on, u});
+    g.rutinas.forEach(r => S.routines.push({id:gone ? uid() : r.id, folder:id, u, name:r.name, items:r.items.filter(it => ex(it.exId)).map(it => ({...it}))}));
     if (level) S.profile.level = level; // las molestias no se guardan
     save();
-    return routines;
+  }
+  const TAKEN = {title:'Tu rutina ya está creada', text:'Ya has utilizado tu generación gratuita de rutinas. Puedes seguir entrenando con tu planificación actual o trabajar con un entrenador personal para recibir una programación adaptada a tu evolución.'};
+  const lost = g => !!g && !S.folders.some(f => f.id === g.id) && !S.routines.some(r => r.id.startsWith(g.id));
+  function taken(g) {
+    if ($('#asis')) return;
+    const d = document.createElement('dialog');
+    d.id = 'asis'; d.setAttribute('aria-labelledby', 'asTaken');
+    d.innerHTML = `<div class="as-body as-in"><h2 id="asTaken" tabindex="-1">${TAKEN.title}</h2><p class="as-sub">${TAKEN.text}</p></div>
+      <div class="as-foot"><button type="button" class="as-go" data-as="home">Volver al inicio</button>${lost(g) ? '<button type="button" class="as-text" data-as="recover">Recuperar mi rutina</button>' : ''}</div>`;
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.as === 'recover') { keep(g, !S.folders.some(f => f.on)); d.close(); d.remove(); go('entreno'); toast('Rutina recuperada'); }
+      else { d.close(); d.remove(); go('inicio'); }
+    });
+    document.body.append(d); d.showModal(); d.querySelector('h2').focus({preventScroll:true});
   }
 
   /* ---------- Las preguntas ---------- */
@@ -125,7 +102,7 @@ const Plan = (() => {
     return `<svg viewBox="0 0 96 48" aria-hidden="true"><path d="M3 24h90" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/><path d="M26 19v10M70 19v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g fill="#1f2de6">${disc}</g></svg>`;
   };
   const STEPS = ['goal', 'level', 'days', 'place', 'hurt'];
-  let box = null, step = 0, pick = null, made = null, after = null;
+  let box = null, step = 0, pick = null, made = null, after = null, busy = false;
 
   const RHYTHM = ['', 'Un día ya cuenta.', 'Buen comienzo.', 'El ritmo ideal para empezar.', 'Buen ritmo.', 'Mucho ritmo. Duerme y come bien.', 'Muy exigente. Un día para descansar.'];
   const screens = {
@@ -133,7 +110,7 @@ const Plan = (() => {
     level: () => ['¿Has entrenado antes?', 'Así ponemos un entreno a tu medida.', `<div class="as-ops">${[['new', 'Te explicamos cada paso', 0], ['some', 'Alguna vez o hace tiempo', 1], ['pro', 'Todas o casi todas las semanas', 3]].map(([k, s, n]) => `<button type="button" class="as-op${pick.level === k ? ' on' : ''}" data-level="${k}" aria-pressed="${pick.level === k}"><span class="im">${bar(n)}</span><span>${LEVEL[k]}<small>${s}</small></span></button>`).join('')}</div>`],
     days: () => ['¿Qué días puedes?', 'Toca los días. Los puedes cambiar luego.', `<div class="as-days" role="group" aria-label="Días para entrenar">${DAY.map((d, i) => `<button type="button" class="as-day${pick.days.includes(i) ? ' on' : ''}" data-day="${i}" aria-pressed="${pick.days.includes(i)}" aria-label="${d}">${'LMXJVSD'[i]}${uiIcon('check')}</button>`).join('')}</div><div aria-live="polite" class="as-live"></div>`, 'Continuar'],
     place: () => ['¿Dónde vas a entrenar?', '', `<div class="as-ops">${[['gym', 'En el gimnasio', 'Con máquinas y pesas', 10], ['db', 'En casa, con pesas', 'Un par de mancuernas', 19], ['none', 'En casa, sin nada', 'Solo con tu cuerpo', 79]].map(([k, n, s, b]) => `<button type="button" class="as-op${pick.place === k ? ' on' : ''}" data-place="${k}" aria-pressed="${pick.place === k}"><span class="im"><img src="img/mov/b${b}-tn.jpg" alt=""></span><span>${n}<small>${s}</small></span></button>`).join('')}</div>`],
-    hurt: () => ['¿Te molesta alguna zona?', 'Cambiaremos los ejercicios que más la cargan. No guardamos esta respuesta.', `<div class="as-zones" role="group" aria-label="Zonas que te molestan">${[['knee', 'rodilla'], ['back', 'espalda'], ['shoulder', 'hombro']].map(([k, f]) => `<button type="button" class="as-zone${pick.hurts.includes(k) ? ' on' : ''}" data-hurt="${k}" aria-pressed="${pick.hurts.includes(k)}"><img src="img/plan/${f}.webp" alt="">${HURT[k]}</button>`).join('')}</div><p class="as-note">Si tienes una lesión o una enfermedad, pregunta a tu médico antes de empezar.</p>`, pick.hurts.length ? 'Crear mi plan' : 'No, crear mi plan'],
+    hurt: () => ['¿Te molesta alguna zona?', 'Cambiaremos los ejercicios que más la cargan. No guardamos esta respuesta. Solo puedes generar una rutina automática: revisa tus respuestas.', `<div class="as-zones" role="group" aria-label="Zonas que te molestan">${[['knee', 'rodilla'], ['back', 'espalda'], ['shoulder', 'hombro']].map(([k, f]) => `<button type="button" class="as-zone${pick.hurts.includes(k) ? ' on' : ''}" data-hurt="${k}" aria-pressed="${pick.hurts.includes(k)}"><img src="img/plan/${f}.webp" alt="">${HURT[k]}</button>`).join('')}</div><p class="as-note">Si tienes una lesión o una enfermedad, pregunta a tu médico antes de empezar.</p>`, pick.hurts.length ? 'Crear mi plan' : 'No, crear mi plan'],
     done: () => {
       const on = new Set(pick.days), t = todayIdx(), r = first(), sets = r.items.reduce((n, it) => n + it.sets, 0), min = Math.max(5, Math.round(r.items.reduce((n, it) => n + it.sets * (45 + it.rest), 0) / 300) * 5);
       return ['Tu plan está listo', `${made.length === 1 ? 'Un día' : made.length + ' días'} a la semana. Lo puedes cambiar cuando quieras.`,
@@ -160,10 +137,14 @@ const Plan = (() => {
     box.querySelector('.as-live').innerHTML = `<p class="as-count">${!n ? 'Elige al menos un día' : n > 6 ? 'Deja un día de descanso' : n === 1 ? '1 día a la semana' : n + ' días a la semana'}</p><p class="as-sub">${n && n < 7 ? RHYTHM[n] : ''}</p>`;
     box.querySelector('[data-as=next]').disabled = !n || n > 6;
   }
-  function next() {
+  async function next() {
     if (STEPS[step] !== 'hurt') { step++; paint(); return; }
-    made = create(pick.goal, pick.days, pick.place, pick.level, pick.hurts);
-    if (made) { render(); paint(); }
+    if (busy) return; busy = true;
+    const mine = box, r = await Planes.pide('/rutina/generar', {objetivo:pick.goal, dias:pick.days, lugar:pick.place, nivel:pick.level, molesta:pick.hurts});
+    busy = false;
+    if (r.ok) { keep(r.d.guardar, true, pick.level); if (box === mine) { made = S.routines.filter(x => r.d.guardar.rutinas.some(y => y.id === x.id)); render(); paint(); } return; }
+    if (r.why === 'usada') { if (box === mine) leave(() => taken(r.d.rutina)); return; }
+    toast(r.text);
   }
   const leave = then => { if (after) return; after = then || (() => {}); history.back(); };
   // «Atrás» del móvil: vuelve a la pregunta anterior; en la primera (o con el plan hecho) cierra.
@@ -176,8 +157,11 @@ const Plan = (() => {
     if (!then && had) go('inicio');
   });
 
-  function dialog(goal) {
-    if (box) return;
+  async function dialog(goal) {
+    if (box || busy || $('#asis')) return;
+    busy = true; const r = await Planes.pide('/rutina'); busy = false;
+    if (!r.ok) return toast(r.text);
+    if (r.d.usada) return taken(r.d.rutina);
     pick = {goal:GOAL[goal] ? goal : '', level:LEVEL[S.profile.level] ? S.profile.level : '', days:[0, 2, 4], place:'', hurts:[]};
     step = pick.goal ? 1 : 0; // desde la portada el objetivo ya viene elegido
     made = after = null;
@@ -224,5 +208,5 @@ const Plan = (() => {
       }, 300);
     }
   } catch {}
-  return {build, create, dialog, GOAL, PLACE};
+  return {dialog, keep, taken, TAKEN, lost, GOAL, PLACE};
 })();
