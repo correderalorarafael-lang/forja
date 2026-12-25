@@ -1,6 +1,6 @@
 // La app (HTML/JS) se pide siempre a internet y solo se usa la copia guardada sin conexión;
 // las fotos de ejercicios se sirven desde la copia (no cambian). Cambia C en cada versión.
-const C = 'forja-v134';
+const C = 'forja-v135';
 const SHELL = ['app', 'ejercicios.js', 'motion.js', 'panel.js', 'citas.js', 'mercado.js', 'entrenadores.js', 'manifest.json', 'equivalencias.webp', 'brasa.svg', 'brasa-dark.svg', 'icon.svg', 'icon-512.png', 'icon-192.png', 'apple-touch-icon.png'];
 SHELL.push('guia.html', 'visor.js', 'recetas.js', 'alimentos.js', 'nutricion.js', 'semana.js', 'plan.js', 'musculos.js', 'compartir.js', 'progreso.js', 'planes.js', 'pro.js', 'bienvenida.js', 'aviso-legal.html', 'cookies.html', 'condiciones.html', 'privacidad.html');
 SHELL.push(...['inicio', 'perder', 'ganar', 'forma', 'rodilla', 'espalda', 'hombro', 'cuerpo', 'cuerpo-rojo'].map(n => `img/plan/${n}.webp`));

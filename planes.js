@@ -30,22 +30,24 @@ const Planes = (() => {
   const LABEL = { barra: 'Barra', mancuernas: 'Mancuernas', banco: 'Banco', rack: 'Soporte de barra', polea: 'Polea', multipower: 'Multipower', maquina: 'Máquina', 'barra-fija': 'Barra fija', paralelas: 'Paralelas', banda: 'Goma', cajon: 'Cajón', rueda: 'Rueda' };
   const GEAR = { 'Mancuernas': ['mancuernas'], 'Barra': ['barra'], 'Polea': ['polea'], 'Máquinas': ['maquina', 'multipower'], 'Bandas elásticas': ['banda'] };
   const libId = id => { const e = ex(id), k = /^b\d+$/.test(id) ? id : e?.imageId; return /^b\d+$/.test(k || '') ? k : null; };
+  const HURT = { knee: 'Rodilla', back: 'Espalda baja', shoulder: 'Hombro' };
+  let hurt = []; // lo que molesta hoy: solo en memoria, no se guarda ni se sincroniza
   let swap = null; // { of, i, ask, sin, list, material, state: 'wait' | 'ok' | 'off' }
   // i: posición en el entreno. question: lo que se pregunta sobre el material. mount: función que vuelve a pintar donde se esté viendo.
   function open(i, question, mount) {
     const exId = S.active.items[i].exId, of = libId(exId);
-    if (swap?.exId === exId && swap.entry === S.active.id && swap.i === i && swap.state === 'ok') return Object.assign(swap, { question, mount });
+    if (swap?.exId === exId && swap.entry === S.active.id && swap.i === i && swap.state === 'ok' && swap.hurt === hurt.join()) return Object.assign(swap, { question, mount });
     swap = of && acct && navigator.onLine && isPro() ? { of, exId, i, entry: S.active.id, question, mount, sin: [], state: 'wait' } : null;
     if (swap) ask();
   }
   async function ask() {
-    const me = swap, n = me.n = (me.n || 0) + 1; me.state = 'wait';
+    const me = swap, n = me.n = (me.n || 0) + 1; me.state = 'wait'; me.hurt = hurt.join();
     const items = S.active?.items || [], it = items[me.i], noGear = (gymNow()?.excluded || []).flatMap(g => GEAR[g] || []);
     const used = [...new Set(S.workouts.slice(0, 60).flatMap(w => w.items.map(x => x.exId)))].map(libId).filter(Boolean).slice(0, 200);
     try {
       const r = await accountFetch('/pro/cambio', { method: 'POST', headers: { Authorization: 'Bearer ' + acct.token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ex: me.of, sin: [...new Set([...me.sin, ...noGear])], sesion: items.map(x => libId(x.exId)).filter(Boolean).slice(0, 40), usados: used,
-          nivel: level(), reps: parseInt(it?.target) || 10 }) });
+          nivel: level(), reps: parseInt(it?.target) || 10, molesta: hurt }) });
       if (me !== swap || n !== me.n) return;
       if (r.status === 402) keep({ pro: false, plan: 'gratis' });
       if (!r.ok) throw 0;
@@ -62,10 +64,11 @@ const Planes = (() => {
     if (!active()) return '';
     const free = (swap.material || []).filter(m => m !== 'maquina' || swap.question !== 'busy'); // hay muchas máquinas: que una esté ocupada no quita las demás
     const busy = free.length ? `<div class="pl-busy"><b>${swap.question === 'cant' ? '¿Qué no puedes usar?' : '¿Qué está ocupado?'}</b><div>${free.map(m => `<button data-a="plBusy" data-m="${m}" aria-pressed="${swap.sin.includes(m)}">${LABEL[m]}</button>`).join('')}</div></div>` : '';
+    const sore = `<div class="pl-busy"><b>¿Te molesta algo?</b><div>${Object.entries(HURT).map(([z, n]) => `<button data-a="plHurt" data-z="${z}" aria-pressed="${hurt.includes(z)}">${n}</button>`).join('')}</div></div>`;
     const body = !swap.list ? '<p class="muted" role="status">Buscando lo que mejor encaja…</p>'
       : swap.list.length ? swap.list.map((x, i) => { const e = ex(x.id); return `<button class="pl-alt${i ? '' : ' best'}" ${inMenu ? `data-mi="gSwap" data-i="${swap.i}"` : 'data-a="pickEx"'} data-id="${e.id}">${thumb(e)}<span><b>${esc(e.name)}</b><small>${esc(x.por)}</small><small>${esc(x.cambia)}</small></span></button>`; }).join('')
-      : '<p class="muted">No hay ninguno que lo sustituya bien con lo que queda libre. Elige uno de la lista o déjalo para el final.</p>';
-    return `<section class="pl-swap" aria-busy="${swap.state === 'wait'}">${busy}<h3 class="pick-heading">Lo que mejor encaja</h3>${body}<p class="muted">Solo cambia el entreno de hoy.</p></section>`;
+      : '<p class="muted">No hay ninguno que lo sustituya bien con lo que has marcado. Elige uno de la lista o déjalo para el final.</p>';
+    return `<section class="pl-swap" aria-busy="${swap.state === 'wait'}">${busy}${sore}<h3 class="pick-heading">Lo que mejor encaja</h3>${body}<p class="muted">Solo cambia el entreno de hoy. Lo que te molesta no se guarda.</p></section>`;
   }
   // --- «Mejorar suscripción» (gratis) y «Tu suscripción» (Pro) ---
   const eur = n => n.toFixed(2).replace('.', ',') + ' €';
@@ -138,9 +141,10 @@ const Planes = (() => {
   const entry = () => isPro() ? `<button class="pref-row pref-link su-entry-on" data-a="goSub" data-p="planes"><b>Tu suscripción</b><small>Pro ›</small></button>`
     : `<button class="su-entry" data-a="goSub" data-p="planes"><span><b>Mejorar suscripción</b><small>Descubre Harder Flame Pro</small></span>${uiIcon('chevron')}</button>`;
   const actions = {
+    plHurt: d => { if (!swap || !HURT[d.z]) return; hurt = hurt.includes(d.z) ? hurt.filter(z => z !== d.z) : [...hurt, d.z]; ask(); swap.mount(); document.querySelector(`.pl-busy [data-z="${d.z}"]`)?.focus({ preventScroll: true }); },
     plBusy: d => { if (!swap) return; swap.sin = swap.sin.includes(d.m) ? swap.sin.filter(m => m !== d.m) : [...swap.sin, d.m]; ask(); swap.mount(); document.querySelector(`.pl-busy [data-m="${d.m}"]`)?.focus({ preventScroll: true }); },
     suBuy: () => document.querySelector('#suPrice')?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }),
     suPlan: (d, el) => el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === el)))
   };
-  return { pide, state: fits, isPro, level, libId, LABEL, page, panel, open, sheet, picked, active, refresh, entry, actions };
+  return { hurt: l => l ? hurt = [...l] : hurt, pide, state: fits, isPro, level, libId, LABEL, page, panel, open, sheet, picked, active, refresh, entry, actions };
 })();

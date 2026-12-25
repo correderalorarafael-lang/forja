@@ -72,12 +72,12 @@ const Pro = (() => {
   async function without(m) {
     const session = S.active, items = session?.items; if (!items) return;
     const sin = [...new Set([...(session.sin || []), m])], used = [...new Set(S.workouts.slice(0, 60).flatMap(w => w.items.map(x => x.exId)))].map(Planes.libId).filter(Boolean).slice(0, 200);
-    const r = await Planes.pide('/pro/adaptar', { items: payload(), sin, nivel: Planes.level(), usados: used });
+    const r = await Planes.pide('/pro/adaptar', { items: payload(), sin, nivel: Planes.level(), usados: used, molesta: Planes.hurt() });
     if (!still(session, items)) return;
     if (!r.ok) return swapByHand();
     const yes = r.d.cambios.filter(c => c.a && ex(c.a)), no = r.d.cambios.filter(c => !c.a).map(c => ex(items[c.i].exId).name);
     if (!yes.length) return toast(no.length ? 'No hay un buen cambio para esos ejercicios. Puedes quitarlos desde el menú ⋮ del ejercicio.' : 'Ya puedes hacerlo todo');
-    if (await confirmForja(yes.length === 1 ? 'Cambiar un ejercicio' : `Cambiar ${yes.length} ejercicios`, yes.map(c => `${ex(items[c.i].exId).name} → ${ex(c.a).name}`).join('. ') + `.${no.length ? ` Sin buen cambio: ${no.join(', ')}.` : ''} Solo cambia hoy.`, { accept: 'Cambiar hoy', icon: 'swap' }) && still(session, items)) {
+    if (await confirmForja(yes.length === 1 ? 'Cambiar un ejercicio' : `Cambiar ${yes.length} ejercicios`, yes.map(c => `${ex(items[c.i].exId).name} → ${ex(c.a).name}${c.zona ? ` (${c.zona.replace(/\.$/, '').toLowerCase()})` : ''}`).join('. ') + `.${no.length ? ` Sin buen cambio: ${no.join(', ')}.` : ''} Solo cambia hoy.`, { accept: 'Cambiar hoy', icon: 'swap' }) && still(session, items)) {
       const before = structuredClone(items); session.sin = sin;
       yes.sort((a, b) => b.i - a.i).forEach(c => replacePending(c.i, c.a)); save(); render();
       nuUndo('Ejercicios cambiados', () => { if (S.active !== session) return; session.items = before; session.sin = sin.filter(x => x !== m); save(); });
@@ -183,7 +183,7 @@ const Pro = (() => {
     if (!acct || Planes.state()?.pro === false) return [title, gate({ why: acct ? 'gratis' : 'cuenta' }, { what: 'Una rutina con tu material y tu tiempo', alt, name: 'medida' }).replace('Sale de tus entrenos guardados: necesitas', 'Para hacerla necesitas')];
     if (made) return [title, `<div class="pr pr-made"><section class="pr-sec pr-top"><h2>${made.rutinas.length === 1 ? 'Tu rutina está lista' : `Tus ${made.rutinas.length} días están listos`}</h2><p>Revísalo antes de guardar. Tus otras rutinas no cambian.</p></section>
       ${made.rutinas.map(r => `<section class="pr-sec"><h2>${esc(r.name)}</h2><p>Unos ${r.minutos} minutos con el calentamiento</p><div class="pg-exs">${r.items.map(it => `<button data-a="openEx" data-id="${it.ex}">${thumb(ex(it.ex))}<span>${esc(ex(it.ex).name)}<small>${it.sets} series de ${it.reps}${/segundos/i.test(ex(it.ex).name) ? ' segundos' : ''}</small></span></button>`).join('')}</div></section>`).join('')}
-      <p class="pr-note">El peso: el de tu última vez. Si un ejercicio es nuevo para ti, empieza ligero.${made.faltan.length ? ' Con tu material no hay ejercicios para todo: es normal que se repitan algunos.' : ''}</p>
+      <p class="pr-note">El peso: el de tu última vez. Si un ejercicio es nuevo para ti, empieza ligero.${made.faltan.length ? ' Con tu material no hay ejercicios para todo: es normal que se repitan algunos.' : ''}${made.evitados?.length ? ' Hemos dejado fuera ejercicios que cargan la zona que te molesta, así que puede haber menos variedad. Si algo te duele, para.' : ''}</p>
       <div class="pr-dock"><button class="btn wide" data-a="proSave">Guardar</button><button class="gx-text" data-a="proAgain">Cambiar algo</button></div></div>`];
     return [title, `<div class="pr-form"><h2>¿Qué buscas?</h2>${chips('objetivo', GOALS)}<h2>Días por semana</h2>${chips('dias', [1, 2, 3, 4, 5, 6].map(n => [n, n]))}<h2>Minutos cada día</h2>${chips('minutos', [30, 45, 60, 75, 90].map(n => [n, n]))}
       <h2>¿Qué tienes?</h2><p>Está todo marcado: quita lo que no haya.</p>${chips('tengo', Object.entries(Planes.LABEL), true)}
@@ -205,7 +205,7 @@ const Pro = (() => {
       if (making) return; making = true; stay();
       const r = await Planes.pide('/pro/rutina', { ...form, prioridad: form.prioridad || null }); making = false;
       if (!r.ok) { if (V.p === 'medida') stay(); return toast(r.text); }
-      r.d.rutinas = r.d.rutinas.map(x => ({ ...x, items: x.items.filter(i => ex(i.ex)) })); made = r.d; if (V.p === 'medida') { render(); $('#view').scrollTop = 0; }
+      r.d.rutinas = r.d.rutinas.map(x => ({ ...x, items: x.items.filter(i => ex(i.ex)) })); made = r.d; Planes.hurt(form.molesta); if (V.p === 'medida') { render(); $('#view').scrollTop = 0; }
     },
     proAgain: () => { made = null; render(); $('#view').scrollTop = 0; },
     proSave: () => {
