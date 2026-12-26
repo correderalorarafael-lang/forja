@@ -1954,7 +1954,7 @@ html.intro.noche #intro{background:#0c1122}
 <script src="citas.js"></script>
 <script src="entrenadores.js"></script>
 <script>
-const VERSION = 141; // súbelo junto con C en sw.js
+const VERSION = 142; // súbelo junto con C en sw.js
 const MUSCLES =['Pecho','Espalda','Hombros','Brazos','Piernas','Core'];
 const RESTS = Array.from({ length: 41 }, (_, i) => i * 15); // 0 a 10 min, de 15 en 15 s
 const RING = 119.38; // perímetro del anillo de descanso (2π·19)
@@ -3436,7 +3436,7 @@ function askForja(config) {
   $('#ask').innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askBody">
     <div class="handle"></div><div class="ask-mark" aria-hidden="true">${uiIcon(config.icon || 'info')}</div>
     <h2 id="askTitle">${esc(config.title)}</h2><p id="askBody">${esc(config.body || '')}</p>
-    <form id="askForm" novalidate>${config.mode === 'text' ? `<label class="muted" for="askInput">${esc(config.label || 'Nombre')}</label><input id="askInput" name="value" type="text" maxlength="40" placeholder="${esc(config.placeholder || '')}" value="${esc(config.value || '')}" autocomplete="off" required><small class="ask-error" id="askError" hidden>Escribe un nombre para continuar.</small>` : config.mode === 'consent' ? consentFields(config.value) : ''}
+    <form id="askForm" novalidate>${config.mode === 'text' ? `<label class="muted" for="askInput">${esc(config.label || 'Nombre')}</label><input id="askInput" name="value" type="text" maxlength="${config.max || 40}" placeholder="${esc(config.placeholder || '')}" value="${esc(config.value || '')}" autocomplete="off" ${config.optional ? '' : 'required'}><small class="ask-error" id="askError" hidden>${esc(config.error || 'Escribe un nombre para continuar.')}</small>` : config.mode === 'consent' ? consentFields(config.value) : ''}
       <div class="ask-actions"><button class="btn ghost" type="button" data-ask-cancel>${esc(config.cancel || 'Cancelar')}</button><button class="btn ${config.danger ? 'danger' : ''}" type="submit">${esc(config.accept || (config.mode === 'text' ? 'Guardar' : 'Continuar'))}</button></div></form>
   </div>`;
   $('#ask').hidden = false;
@@ -3464,7 +3464,7 @@ $('#ask').addEventListener('submit', e => {
   e.preventDefault();
   if (askConfig?.mode === 'text') {
     const input = $('#askInput'), value = input.value.trim();
-    if (!value) { $('#askError').hidden = false; input.focus(); return; }
+    if (!value && !askConfig.optional) { $('#askError').hidden = false; input.focus(); return; }
     closeAsk(value);
   } else if (askConfig?.mode === 'consent') {
     const a = Object.fromEntries(new FormData(e.target));

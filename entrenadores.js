@@ -1,5 +1,5 @@
 // Directorio y conversaciones. Los mensajes solo se mantienen en la vista activa.
-const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', alta:'Hazte entrenador', ...Panel.VIEWS };
+const trainerViews = { trainers:'Entrenadores', professional:'Entrenador', messages:'Mensajes', thread:'Chat', editPro:'Anuncio de entrenador', adminCobros:'Cobros', alta:'Hazte entrenador', ...Panel.VIEWS };
 function trainerScreen() {
   if (!acct) return [trainerViews[V.p], '<section id="trainers"><div class="pro-land"><h2>Encuentra entrenador</h2><p>Elige entre presencial y online, compara precios y habla con los entrenadores.</p>'+
     '<div class="pro-land-cta"><button type="button" class="btn wide" data-pro="find">Buscar entrenador</button><button type="button" class="btn ghost wide" data-pro="alta">Soy entrenador</button></div>'+
@@ -282,7 +282,7 @@ function bubbles(data) {
       proButton('Aceptar','accepted',m.id)+proButton('Rechazar','declined',m.id) : proButton('Cancelar solicitud','cancelled',m.id);
     const finish = data.pro && m.status==='accepted' && !m.done ? proButton('Marcar como finalizado','finish',m.id) : '';
     const content = m.status ? `<b>${esc(m.title)} · ${priceText(m.cents)}</b><p>${esc(m.details)}</p>${m.incluye?`<p>Incluye: ${esc(m.incluye)}</p>`:''}${m.condiciones?`<p>Condiciones: ${esc(m.condiciones)}</p>`:''}<b>Solicitud · ${m.done?'Finalizada':states[m.status]}</b>
-      <p>Pago directo con el entrenador. Harder Flame no realiza cargos.</p>${buttons}${finish}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m,data) : esc(m.body);
+      <p>${m.online?'Pagado con tarjeta. Las devoluciones se piden en Mensajes, en «Mis pagos».':'Pago directo con el entrenador. Harder Flame no realiza cargos.'}</p>${buttons}${finish}` : m.kind==='routine' ? routineCard(m,data) : m.kind==='nutrition' ? nutritionCard(m,data) : esc(m.body);
     const time=new Date(m.created).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
     return `${sep}<article class="bubble ${mine?'mine':''}">${content}<small>${time}${mine?' ✓':''}</small></article>`;
   }).join('') || '<p class="muted">Escribe tu primer mensaje.</p>';
@@ -299,6 +299,136 @@ function plusMenu() {
     <div class="chat-menu-list"><details><summary>Rutina</summary>${routines.map(r=>`<button type="button" class="btn ghost sm" data-pro="sendRoutine" data-key="${esc(r.id)}">${esc(r.name)}</button>`).join('')||'<p class="muted">Aún no tienes rutinas. Créalas en la pestaña Entreno.</p>'}</details>
     <button type="button" class="btn ghost sm" data-pro="menuBuilder">Menú con recetas</button>
     <button type="button" class="btn ghost sm" data-pro="nutrition">Plan escrito</button></div></div>${nutritionForm()}`;
+}
+// ---- Cobro online con Stripe Connect. Con los pagos apagados el servidor responde activo:false y no se ve nada. ----
+async function stripeApi(action,fields={}) {
+  const r=await accountFetch('/stripe',{method:'POST',headers:{Authorization:'Bearer '+acct.token,'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
+  const d=await r.json().catch(()=>({}));
+  if (!r.ok) throw Error(d.error || 'Vuelve a intentarlo.');
+  return d;
+}
+const loadConnect=()=>new Promise((ok,ko)=>{
+  if (window.StripeConnect?.init) return ok();
+  window.StripeConnect={onLoad:ok};
+  const el=document.createElement('script');
+  el.src='https://connect-js.stripe.com/v1.0/connect.js';
+  el.onerror=()=>{ delete window.StripeConnect; el.remove(); ko(Error('No se ha podido cargar Stripe. Revisa la conexión.')); };
+  document.head.append(el);
+});
+const cuentaTexto={iniciada:'Sin terminar',verificando:'En revisión',falta_informacion:'Stripe necesita más datos',habilitada:'Lista para cobrar',restringida:'Restringida',deshabilitada:'Desactivada'};
+const cobroTexto={pagado:'Pagado',activo:'Activo',cancelacion_solicitada:'Devolución pedida',reembolso_parcial:'Devuelto en parte',reembolsado:'Devuelto',disputa:'En disputa',finalizado:'Finalizado'};
+const fechaCobro=c=>new Date(c.creado).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+const adminBoton='<button type="button" class="btn ghost" data-pro="adminCobros">Administrar cobros</button>';
+// Lo que ha pagado el cliente, con la petición de devolución.
+async function comprasBox(body) {
+  let d;
+  try { d=await stripeApi('estado'); } catch { return; }
+  if (!d.activo || !body.isConnected || (!d.compras.length && !d.admin)) return;
+  const box=document.createElement('section');
+  box.className='w-card'; box.style.margin='16px 0';
+  box.innerHTML='<h2>Mis pagos</h2>'+(d.compras.map(c=>{
+    const puede=!c.disputada && ['pagado','activo','reembolso_parcial','finalizado'].includes(c.estado);
+    return `<div class="w-line"><span><b>${esc(c.concepto)}</b><small>${esc(c.entrenador||'Entrenador')} · ${fechaCobro(c)} · ${priceText(c.precio)}</small>${c.rechazo?`<small>Devolución rechazada: ${esc(c.rechazo)}. Si no estás de acuerdo, escribe a <a href="mailto:soporte@harderflame.com">soporte@harderflame.com</a>.</small>`:''}</span><em>${esc(cobroTexto[c.estado]||c.estado)}</em></div>
+      ${puede && !c.rechazo?`<div class="w-acts"><button type="button" class="btn ghost sm" data-devolver="${esc(c.id)}">Pedir devolución</button></div>`:''}`;
+  }).join('') || '<p class="muted">Aún no has pagado nada.</p>')+(d.admin?adminBoton:'');
+  body.append(box);
+  box.onclick=async e=>{
+    const b=e.target.closest('button[data-devolver]');
+    if (!b) return;
+    e.stopPropagation();
+    const motivo=await textForja('Pedir devolución','El entrenador verá tu petición. El motivo es opcional.',{accept:'Pedir devolución',label:'Motivo',optional:true,max:300});
+    if (motivo===null) return;
+    b.disabled=true;
+    try { await stripeApi('pedir_devolucion',{contratacion:b.dataset.devolver,motivo}); toast('Petición enviada'); box.remove(); comprasBox(body); }
+    catch(err) { toast(err.message); b.disabled=false; }
+  };
+}
+// Administración: solo responde a las cuentas autorizadas en el servidor.
+const accionTexto={pago_fallido:'Pago rechazado',ingreso_fallido:'Ingreso al banco fallido',ingreso_ok:'Ingreso recuperado',importe_distinto:'Importe distinto',disputa_sin_pago:'Disputa sin pago',reembolso:'Devolución hecha',disputa_repasada:'Disputa repasada',movimiento_rechazado:'Stripe rechazó un movimiento',devolucion_pedida:'Devolución pedida',devolucion_rechazada:'Devolución rechazada'};
+const disputaTexto={needs_response:'Responder en Stripe',under_review:'En revisión',won:'Ganada',lost:'Perdida',warning_needs_response:'Consulta: responder',warning_under_review:'Consulta en revisión',warning_closed:'Consulta cerrada'};
+async function adminPanel(body) {
+  const d=await stripeApi('admin'), hora=t=>new Date(t).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
+  const lista=(titulo,filas,vacio)=>`<section class="w-card"><h2>${titulo}</h2>${filas.join('') || `<p class="muted">${vacio}</p>`}</section>`;
+  const linea=(titulo,detalle,estado,botones='')=>`<div class="w-line"><span><b>${esc(titulo)}</b><small>${esc(detalle)}</small></span><em>${esc(estado)}</em></div>${botones?`<div class="w-acts">${botones}</div>`:''}`;
+  body.innerHTML=`<section class="w-card"><h2>Resumen</h2>${linea('Cobrado',d.totales.pagos+' pagos',priceText(d.totales.cobrado))}${linea('Devuelto','',priceText(d.totales.devuelto))}${linea('Comisiones','Antes de costes de Stripe, sin contar lo devuelto',priceText(d.totales.comisiones))}</section>`
+    +lista('Disputas',d.disputas.map(x=>linea(priceText(x.importe),hora(x.creado)+(x.falta?' · falta reponer su parte al entrenador':''),disputaTexto[x.estado]||x.estado,`<button type="button" class="btn ghost sm" data-admin="repasar" data-id="${esc(x.proveedor_id)}">Actualizar</button>`)),'Ninguna.')
+    +lista('Pagos',d.contrataciones.map(c=>linea(c.concepto,`${c.entrenador||'Entrenador borrado'} · ${hora(c.creado)} · ${priceText(c.precio)} · comisión ${priceText(c.comision)}${c.devuelto?' · devuelto '+priceText(c.devuelto):''}${c.motivo?' · motivo: '+c.motivo:''}${c.rechazo?' · rechazada: '+c.rechazo:''}`,cobroTexto[c.estado]||c.estado,
+      !c.disputada && c.devuelto<c.precio?`<button type="button" class="btn ghost sm" data-admin="reembolsar" data-id="${esc(c.id)}" data-max="${c.precio-c.devuelto}">Devolver dinero</button>`:'')),'Todavía no hay pagos.')
+    +lista('Cuentas sin terminar',d.cuentas.map(k=>linea(k.entrenador,hora(k.actualizado),cuentaTexto[k.estado]||k.estado)),'Ninguna.')
+    +(d.atascados.length?lista('Avisos de Stripe sin procesar',d.atascados.map(x=>linea(x.tipo,x.evento,hora(x.recibido))),''):'')
+    +lista('Registro',d.registro.map(x=>linea(accionTexto[x.accion]||x.accion,(x.detalle?x.detalle+' · ':'')+x.objeto,hora(x.creado))),'Vacío.');
+  body.onclick=async e=>{
+    const b=e.target.closest('button[data-admin]');
+    if (!b) return;
+    e.stopPropagation();
+    const op=b.dataset.admin, max=+b.dataset.max;
+    let extra={disputa:b.dataset.id};
+    if (op==='reembolsar') {
+      const v=await textForja('Devolver dinero','Euros que se devuelven al cliente. Se recupera la parte del entrenador y no se puede deshacer.',{value:(max/100).toFixed(2).replace('.',','),accept:'Devolver',label:'Importe en euros',error:'Escribe el importe.'});
+      if (v===null) return;
+      const importe=Math.round(Number(v.replace(',','.'))*100);
+      if (!(importe>0 && importe<=max)) return toast('Escribe un importe hasta '+priceText(max)+'.');
+      extra={contratacion:b.dataset.id,importe};
+    }
+    b.disabled=true;
+    try { await stripeApi('admin',{op,...extra}); toast('Hecho'); await adminPanel(body); }
+    catch(err) { toast(err.message); b.disabled=false; }
+  };
+}
+async function cobrosBox(body) {
+  let d;
+  try { d=await stripeApi('estado'); } catch { return; }
+  if (!d.activo || !d.entrenador || !body.isConnected) return;
+  const box=document.createElement('section');
+  box.className='w-card'; box.style.margin='16px 0';
+  box.innerHTML=`<h2>Cobrar online</h2><p class="muted" role="status">${esc(cuentaTexto[d.cuenta] || 'Sin activar')}</p>`
+    +(d.ingresoFallido?'<p class="muted" role="alert"><b>Tu banco ha rechazado un ingreso.</b> Revisa tu cuenta bancaria en Stripe.</p>':'')
+    +(d.debe?`<p class="muted">Pendiente por costes de disputas: ${priceText(d.debe)}. Se descuenta de tus próximos cobros.</p>`:'')
+    +(d.cuenta==='habilitada'?'':'<button type="button" class="btn" data-cobro="alta">'+(d.cuenta?'Completar mis datos':'Activar cobros')+'</button>')
+    +'<div data-cobro="stripe"></div>'
+    +d.cobros.map(c=>{
+      const pide=c.estado==='cancelacion_solicitada';
+      return `<div class="w-line"><span><b>${esc(c.concepto)}</b><small>${fechaCobro(c)} · ${priceText(c.precio)}${['disputa','reembolsado','reembolso_parcial'].includes(c.estado)?'':` · recibes ${priceText(c.precio-c.comision-c.descuento)}${c.descuento?' (menos '+priceText(c.descuento)+' de disputas)':''}`}</small>
+        ${pide?`<small>${c.motivo?'Motivo: '+esc(c.motivo):'Sin motivo'}${Date.now()-c.creado<14*864e5?'. Está en sus 14 días de desistimiento: solo puedes negarte por lo ya prestado.':''}</small>`:''}</span><em>${esc(cobroTexto[c.estado]||c.estado)}</em></div>
+        ${!c.disputada && (pide || ['pagado','activo','reembolso_parcial'].includes(c.estado))?`<div class="w-acts"><button type="button" class="btn ghost sm" data-cobro="reembolsar" data-id="${esc(c.id)}">Devolver el dinero</button>${pide?`<button type="button" class="btn ghost sm" data-cobro="rechazar" data-id="${esc(c.id)}">Rechazar</button>`:''}</div>`:''}`;
+    }).join('')
+    +(d.admin?adminBoton:'');
+  body.prepend(box);
+  box.onclick=async e=>{
+    const b=e.target.closest('button[data-cobro]');
+    if (!b) return;
+    e.stopPropagation();
+    b.disabled=true;
+    try {
+      if (b.dataset.cobro==='reembolsar') {
+        if (await confirmForja('Devolver el dinero','Se devuelve al cliente todo lo que queda por devolver y se descuenta de tu saldo.',{accept:'Devolver',danger:true})) {
+          await stripeApi('reembolsar',{contratacion:b.dataset.id}); toast('Devolución solicitada');
+        } else b.disabled=false;
+        return;
+      }
+      if (b.dataset.cobro==='rechazar') {
+        const motivo=await textForja('Rechazar la devolución','Explica el motivo. Lo verá el cliente, que podrá reclamar a soporte.',{accept:'Rechazar',label:'Motivo',error:'Escribe el motivo.',max:300});
+        if (motivo) { await stripeApi('rechazar_devolucion',{contratacion:b.dataset.id,motivo}); toast('Respuesta enviada'); box.remove(); cobrosBox(body); }
+        else b.disabled=false;
+        return;
+      }
+      await loadConnect();
+      const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
+      let primera=await stripeApi('alta');
+      const connect=window.StripeConnect.init({publishableKey:primera.clave,locale:'es-ES',
+        fetchClientSecret:async()=>{ const x=primera || await stripeApi('alta'); primera=null; return x.secreto; },
+        appearance:{variables:{colorPrimary:v('--acc'),colorBackground:v('--card'),colorText:v('--txt'),colorSecondaryText:v('--mut'),colorBorder:v('--line'),colorDanger:v('--bad'),borderRadius:'12px',fontFamily:getComputedStyle(document.body).fontFamily}}});
+      const alta=connect.create('account-onboarding');
+      alta.setOnExit(async()=>{ try { await stripeApi('actualizar'); box.remove(); cobrosBox(body); } catch(err) { toast(err.message); } });
+      box.querySelector('[data-cobro="stripe"]').replaceChildren(connect.create('notification-banner'),alta);
+      b.hidden=true;
+    } catch(err) { toast(err.message); b.disabled=false; }
+  };
+}
+if (/[?&]pago=(ok|cancelado)/.test(location.search)) {
+  const ok=location.search.includes('pago=ok');
+  history.replaceState(null,'',location.pathname);
+  addEventListener('load',()=>toast(ok?'Pago enviado. Aparecerá en el chat en cuanto Stripe lo confirme.':'Pago cancelado.'));
 }
 let chatTimer;
 async function mountTrainers() {
@@ -475,9 +605,11 @@ async function mountTrainers() {
       chatTimer=setTimeout(poll,7000);
     } else if (view.p==='trainers' || view.p==='messages') {
       data = await api('directory');
-      if (view.p==='messages') body.innerHTML=Citas.homeCard()+inboxList(data);
+      if (view.p==='messages') { body.innerHTML=Citas.homeCard()+inboxList(data); comprasBox(body); }
       else await Mercado.mount(body,{api,view,alive:active},data);
       $('#view').scrollTop = view.scroll || 0;
+    } else if (view.p==='adminCobros') {
+      await adminPanel(body);
     } else if (Object.hasOwn(Panel.VIEWS,view.p)) {
       try { await Panel.mount(body, api); } catch (e) { if (body.querySelector('.skel')) body.innerHTML = ''; throw e; }
     } else if (view.p==='alta') {
@@ -493,6 +625,7 @@ async function mountTrainers() {
       certDoc='';
       photo=data.profile?.photo || '';
       body.innerHTML = view.p==='editPro' ? editProForm(data.profile,data.services,data.credential) : professionalPage(data);
+      if (view.p==='professional' && data.own) cobrosBox(body);
       if (view.welcome) {
         body.insertAdjacentHTML('afterbegin',`<section class="alta-ok" role="status"><h2>Certificado en revisión</h2><p>Tu anuncio no saldrá en el directorio hasta que verifiquemos tu titulación. Mientras tanto puedes preparar rutinas, dietas y calendario desde tu panel. Para volver a tus entrenamientos, cambia a modo atleta desde Perfil.</p><button type="button" class="btn wide" data-pro="dashboard">Abrir mi panel</button></section>`);
         view.welcome=false;
@@ -698,11 +831,14 @@ async function mountTrainers() {
       if (Object.hasOwn(trainerViews,action)) return go(action,{id:key});
       if (action==='contact' || action==='request') {
         const offer=data.services.find(s=>s.id===key);
-        if (offer && !await confirmForja('Solicitar '+offer.title,
-          priceText(offer.cents)+' · '+offer.details+(offer.condiciones?' Condiciones: '+offer.condiciones:'')+'. El entrenador debe aceptar. Acordaréis el pago directamente en el chat.',{accept:'Solicitar'})) return;
+        const cobro=offer ? await stripeApi('estado',{trainer:data.profile.id}).catch(()=>null) : null;
+        const pagar=!!(cobro?.activo && cobro.cobra && offer.cents>=3000);
+        if (offer && !await confirmForja((pagar?'Contratar ':'Solicitar ')+offer.title,
+          priceText(offer.cents)+' · '+offer.details+(offer.condiciones?' Condiciones: '+offer.condiciones:'')+(pagar?'. Pagas ahora con tarjeta en la página de Stripe.':'. El entrenador debe aceptar. Acordaréis el pago directamente en el chat.'),{accept:pagar?'Ir a pagar':'Solicitar'})) return;
         const alias=await textForja('Cómo te verá el entrenador','Usa tu nombre o un alias. Solo se compartirá en esta conversación.',{value:S.profile.name,accept:'Continuar'});
         if (!alias || !active()) return;
         const chat=await api('contact',{alias});
+        if (pagar) { const {url}=await stripeApi('contratar',{id:chat.id,offer:key}); location.assign(url); return; }
         if (offer) await api('request',{id:chat.id,offer:key});
         go('thread',{id:chat.id});
       } else if (['accepted','declined','cancelled'].includes(action)) {
